@@ -5,7 +5,7 @@ export const fr: Messages = {
   closeSettings: 'Fermer les paramètres',
   settingsDescription: 'Les modifications sont enregistrées automatiquement.',
   favorites: 'Favoris',
-  allBookmarks: 'Tous les favoris Chrome',
+  allBookmarks: 'Tous les favoris',
   bookmarkNavigation: 'Navigation des favoris',
   reference: 'Source',
   retry: 'Réessayer',

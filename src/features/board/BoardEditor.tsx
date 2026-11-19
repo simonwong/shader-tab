@@ -146,8 +146,10 @@ function EditItem({
   onRemove: () => void;
 }) {
   const { t } = useI18n();
+  // The row holds its remove button, so it is a group to drag rather than a button in a button.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
+    attributes: { role: 'group' },
   });
   return (
     <div
@@ -275,7 +277,12 @@ function EditGroup({
           <HugeiconsIcon aria-hidden="true" icon={DragDropVerticalIcon} size={16} />
         </button>
         {group.kind === 'folder' && (
-          <span className="board-follows" title={t('boardFollows')}>
+          <span
+            className="board-follows"
+            role="img"
+            aria-label={t('boardFollows')}
+            title={t('boardFollows')}
+          >
             <FolderMark />
           </span>
         )}

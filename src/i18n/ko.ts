@@ -47,7 +47,7 @@ export const ko: Messages = {
   boardEmptyHint: '폴더 하나가 그룹 하나가 됩니다.',
   boardEmptyHintOne: '안의 페이지가 그룹 하나가 됩니다.',
   boardFill: '이 폴더들로 시작',
-  boardFillOne: '{title}에서 시작',
+  boardFillOne: '“{title}” 폴더로 시작',
   boardArrange: '직접 배치',
   boardNoBookmarks: '먼저 Chrome에서 페이지를 북마크하세요.',
   boardGroupsLimit: '그룹은 최대 {count}개입니다.',

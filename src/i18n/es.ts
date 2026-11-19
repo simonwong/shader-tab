@@ -123,7 +123,7 @@ export const es: Messages = {
   pinnedVariant: 'Fondo fijado',
   hideVariant: 'No volver a mostrar este estilo',
   hiddenVariants: 'Estilos ocultos: {count}',
-  restoreHidden: 'Restaurar todas',
+  restoreHidden: 'Restaurar todos',
   selectedCount: '{count}/{total} seleccionados',
   openSettings: 'Abrir ajustes',
   gotIt: 'Entendido',

@@ -107,11 +107,14 @@ export function Board({
     },
     [saved, board, tree, onChange],
   );
+  // The offer stays while the pointer or the focus is on it, so it cannot vanish under a hand.
+  const [undoHeld, setUndoHeld] = useState(false);
   useEffect(() => {
-    if (!undo) return;
+    if (!undo || undoHeld) return;
     const timer = setTimeout(() => setUndo(undefined), UNDO_MS);
     return () => clearTimeout(timer);
-  }, [undo]);
+  }, [undo, undoHeld]);
+  if (!undo && undoHeld) setUndoHeld(false);
 
   const resolved = useMemo(() => resolveBoard(board, tree, untitled), [board, tree, untitled]);
   const columns = useMemo(() => fitColumns(resolved, fit), [resolved, fit]);
@@ -159,16 +162,31 @@ export function Board({
 
   // The bookmarks panel mounts in the zone, beside the board rather than inside its glass.
   const [zone, setZone] = useState<HTMLDivElement | null>(null);
-  const toast = undo && (
-    <div className="glass board-toast ui-surface" role="status">
-      <span>{t(UNDO_NOTES[undo.note], { count: MAX_GROUP_ITEMS })}</span>
-      <button
-        className="text-button"
-        onClick={() => change({ type: 'restore', board: undo.board })}
-      >
-        {t('undo')}
-      </button>
-    </div>
+  const undoNote = undo && t(UNDO_NOTES[undo.note], { count: MAX_GROUP_ITEMS });
+  const toast = (
+    <>
+      {/* Screen readers announce text put into a live region that is already there, not one that arrives with it. */}
+      <div className="sr-only" role="status">
+        {undoNote}
+      </div>
+      {undo && (
+        <div
+          className="glass board-toast ui-surface"
+          onPointerEnter={() => setUndoHeld(true)}
+          onPointerLeave={() => setUndoHeld(false)}
+          onFocus={() => setUndoHeld(true)}
+          onBlur={() => setUndoHeld(false)}
+        >
+          <span aria-hidden="true">{undoNote}</span>
+          <button
+            className="text-button"
+            onClick={() => change({ type: 'restore', board: undo.board })}
+          >
+            {t('undo')}
+          </button>
+        </div>
+      )}
+    </>
   );
 
   if (empty && !editing) {

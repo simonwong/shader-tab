@@ -15,6 +15,13 @@ const PAGE_LAYOUTS = [
   ['board', 'pageBoard', 'pageBoardHint'],
 ] as const;
 
+const RADIO_STEPS: Record<string, number | undefined> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
+
 const FAVORITE_LAYOUTS = [
   ['dock', 'layoutDock'],
   ['tray', 'layoutTray'],
@@ -26,13 +33,29 @@ export function PageSettings({ preferences, disabled, onChange, onEditBoard }: P
   const board = preferences.pageLayout === 'board';
   return (
     <>
-      <div className="page-styles" role="radiogroup" aria-label={t('pageLayout')}>
+      <div
+        className="page-styles"
+        role="radiogroup"
+        aria-label={t('pageLayout')}
+        // Arrow keys move the choice, as in any radio group; Tab reaches only the chosen one.
+        onKeyDown={event => {
+          const step = RADIO_STEPS[event.key];
+          if (!step || disabled) return;
+          event.preventDefault();
+          const radios = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')];
+          const at = PAGE_LAYOUTS.findIndex(([value]) => value === preferences.pageLayout);
+          const next = (at + step + PAGE_LAYOUTS.length) % PAGE_LAYOUTS.length;
+          onChange({ pageLayout: PAGE_LAYOUTS[next]![0] });
+          radios[next]?.focus();
+        }}
+      >
         {PAGE_LAYOUTS.map(([value, label, hint]) => (
           <button
             key={value}
             className="page-style"
             role="radio"
             aria-checked={preferences.pageLayout === value}
+            tabIndex={preferences.pageLayout === value ? 0 : -1}
             disabled={disabled}
             onClick={() => onChange({ pageLayout: value })}
           >
