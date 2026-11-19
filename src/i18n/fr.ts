@@ -44,6 +44,13 @@ export const fr: Messages = {
   boardGroupTitle: 'Titre du groupe',
   boardGroupsLimit: 'La page contient au plus {count} groupes.',
   boardNewColumn: 'Déposez ici pour créer une colonne',
+  boardNewGroup: 'Nouveau groupe',
+  boardUntitledGroup: 'Groupe sans titre',
+  boardToList: 'Rendre personnalisé',
+  boardToListHint: 'Ne suit plus le dossier ; vous choisissez et ordonnez ensuite ses favoris.',
+  boardAddBookmarks: 'Ajouter des favoris',
+  boardListEmpty: 'Ajoutez des favoris ou faites-les glisser depuis un autre groupe.',
+  boardGroupFull: 'Un groupe contient au plus {count} favoris.',
   favoritesHint:
     'Directement dans le dock ou derrière l’étoile. Glissez pour les trier, jusqu’à 10.',
   dragLabel: 'Déplacer {title}',

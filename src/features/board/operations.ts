@@ -13,6 +13,7 @@ import {
   type Board,
   type BoardGroup,
   type FolderGroup,
+  type ListGroup,
 } from './model';
 
 /** Columns a board starts with when its first groups are added. */
@@ -29,7 +30,21 @@ export type BoardAction =
    * after a drag. Ids not on the board are skipped; groups it leaves out (added
    * in another tab meanwhile) keep their place at the end of the last column.
    */
-  | { type: 'arrange'; columns: string[][] };
+  | { type: 'arrange'; columns: string[][] }
+  /** Adds an empty list group under `id`, which the caller makes up, to the shortest column. */
+  | { type: 'addList'; id: string }
+  /**
+   * Turns a folder group into a list group `listId` holding the links directly in
+   * the folder, in place and under the title it showed. The folder can then be
+   * added again.
+   */
+  | { type: 'toList'; id: string; listId: string; untitledFolder: string }
+  /**
+   * Sets what list groups hold: bookmark ids in order, by group id. One action
+   * covers adding, removing, reordering and moving between groups. Bookmarks
+   * that no longer exist and repeats are skipped.
+   */
+  | { type: 'setItems'; items: Record<string, string[]> };
 
 export const folderGroupId = (folderId: string) => `folder:${folderId}`;
 
@@ -152,6 +167,28 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
     if (rest.length)
       (next.findLast(column => column.length) ?? next[next.push([]) - 1]!).push(...rest);
     columns = next;
+  } else if (action.type === 'addList') {
+    const count = columns.reduce((sum, column) => sum + column.length, 0);
+    if (count >= MAX_GROUPS || find(action.id)) return { columns };
+    const weights = columns.map(column =>
+      column.reduce((sum, group) => sum + groupWeight(group, folders), 0),
+    );
+    const target = weights.indexOf(Math.min(...weights));
+    const group: ListGroup = { id: action.id, kind: 'list', items: [] };
+    columns = target < 0 ? [[group]] : columns.with(target, [...columns[target]!, group]);
+  } else if (action.type === 'setItems') {
+    const bookmarks = new Map(flattenBookmarks(tree).map(bookmark => [bookmark.id, bookmark]));
+    columns = columns.map(column =>
+      column.map(group => {
+        const wanted = Object.hasOwn(action.items, group.id) ? action.items[group.id] : undefined;
+        if (group.kind !== 'list' || !wanted) return group;
+        const items = [...new Set(wanted)].flatMap(id => {
+          const bookmark = bookmarks.get(id);
+          return bookmark ? [{ id, url: bookmark.url }] : [];
+        });
+        return { ...group, items: items.slice(0, MAX_GROUP_ITEMS) };
+      }),
+    );
   } else {
     const found = find(action.id);
     if (!found) return { columns };
@@ -162,6 +199,17 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
       const { title: _title, ...rest } = found.group;
       const title = action.title.trim();
       columns[found.column]![found.index] = title ? { ...rest, title } : rest;
+    } else if (found.group.kind === 'folder' && !find(action.listId)) {
+      const folder = folders.get(found.group.folderId)!;
+      const links = (folder.node.children ?? []).filter(node => node.url !== undefined);
+      columns[found.column]![found.index] = {
+        id: action.listId,
+        title: found.group.title ?? (folder.node.title || action.untitledFolder),
+        kind: 'list',
+        items: flattenBookmarks(links)
+          .slice(0, MAX_GROUP_ITEMS)
+          .map(bookmark => ({ id: bookmark.id, url: bookmark.url })),
+      };
     }
   }
   return { columns: columns.filter(column => column.length) };

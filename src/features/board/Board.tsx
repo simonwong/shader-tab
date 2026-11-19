@@ -39,6 +39,9 @@ const useColumnsThatFit = () =>
     ),
   );
 
+/** A list group's id: unlike a folder group's, it stands for nothing but the group. */
+const newListId = () => `list:${crypto.randomUUID()}`;
+
 /** Dragging, renaming and the folder picker; loaded when the user first edits. */
 type Editor = typeof import('./BoardEditor');
 
@@ -159,6 +162,16 @@ export function Board({ board: saved, tree, saving, onChange, onOpenUrl }: Props
           >
             {t('boardAddFolders')}
           </button>
+          <button
+            className="text-button"
+            disabled={groupIds.size >= MAX_GROUPS}
+            onClick={() => {
+              change({ type: 'addList', id: newListId() });
+              setEditing(true);
+            }}
+          >
+            {t('boardNewGroup')}
+          </button>
           <button className="text-button" onClick={() => setEditing(!editing)}>
             {t(editing ? 'boardDone' : 'boardEdit')}
           </button>
@@ -166,10 +179,15 @@ export function Board({ board: saved, tree, saving, onChange, onOpenUrl }: Props
         {editing && editor ? (
           <editor.BoardEditor
             columns={columns}
+            tree={tree}
             spare={spare}
             onArrange={arranged => change({ type: 'arrange', columns: arranged })}
             onRename={(id, title) => change({ type: 'renameGroup', id, title })}
             onRemove={id => change({ type: 'removeGroup', id })}
+            onToList={id =>
+              change({ type: 'toList', id, listId: newListId(), untitledFolder: untitled })
+            }
+            onItems={items => change({ type: 'setItems', items })}
           />
         ) : (
           columns.map((column, index) => (

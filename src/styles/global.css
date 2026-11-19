@@ -2030,6 +2030,61 @@ input.board-title-input:focus-visible {
   cursor: grabbing;
 }
 
+/* A list group's rows are its bookmarks: each one drags, and drops its remove button on hover. */
+.board-list-edit {
+  display: flex;
+  flex-direction: column;
+  min-height: 28px;
+  border-radius: var(--radius-sm);
+}
+
+.board-list-edit[data-over] {
+  background: var(--field);
+}
+
+.board-group-edit .board-item {
+  padding-right: 2px;
+  opacity: 1;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.board-group-edit .board-item[data-dragging] {
+  opacity: 0.35;
+}
+
+.board-item .icon-button {
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+}
+
+.board-item:hover .icon-button,
+.board-item .icon-button:focus-visible {
+  opacity: 1;
+}
+
+.board-item-lifted {
+  height: 28px;
+  background: var(--fill-surface);
+  cursor: grabbing;
+}
+
+.board-group-action {
+  align-self: flex-start;
+  margin: 2px var(--space-1) 0;
+  padding: var(--space-1) 6px;
+  border-radius: 6px;
+}
+
+.board-group-action:hover {
+  background: var(--on);
+  color: var(--fg);
+}
+
 /* ---------- Navigation page: folder picker ---------- */
 
 .board-picker {

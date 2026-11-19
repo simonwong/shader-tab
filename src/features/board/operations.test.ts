@@ -164,6 +164,52 @@ describe('changing the board', () => {
   });
 });
 
+describe('list groups', () => {
+  const list = (id: string, ...items: string[]): BoardGroup => ({
+    id,
+    kind: 'list',
+    items: items.map(item => ({ id: item, url: `https://${item}.example/` })),
+  });
+
+  it('adds an empty list group to the shortest column, once', () => {
+    const start: Board = { columns: [[group('work')], [group('read')]] };
+    const added = changeBoard(start, { type: 'addList', id: 'list:1' }, tree);
+    expect(ids(added)).toEqual([['folder:work'], ['folder:read', 'list:1']]);
+    expect(ids(changeBoard(added, { type: 'addList', id: 'list:1' }, tree))).toEqual(ids(added));
+    expect(ids(changeBoard(EMPTY_BOARD, { type: 'addList', id: 'list:1' }, tree))).toEqual([
+      ['list:1'],
+    ]);
+  });
+
+  it('turns a folder group into a list of the links directly in the folder', () => {
+    const start: Board = { columns: [[group('read'), group('work')]] };
+    const turned = changeBoard(
+      start,
+      { type: 'toList', id: 'folder:work', listId: 'list:1', untitledFolder: 'Untitled' },
+      tree,
+    );
+    expect(turned.columns).toEqual([
+      [group('read'), { ...list('list:1', 'a', 'b'), title: 'work' }],
+    ]);
+    // The folder is free to be added again.
+    const again = changeBoard(turned, { type: 'addFolders', folderIds: ['work'] }, tree);
+    expect(ids(again).flat()).toContain('folder:work');
+  });
+
+  it('sets what list groups hold, skipping repeats, missing bookmarks and other groups', () => {
+    const start: Board = { columns: [[list('list:1', 'a', 'b'), list('list:2'), group('read')]] };
+    const next = changeBoard(
+      start,
+      {
+        type: 'setItems',
+        items: { 'list:1': ['b'], 'list:2': ['a', 'gone', 'd', 'a'], 'folder:read': ['a'] },
+      },
+      tree,
+    );
+    expect(next.columns).toEqual([[list('list:1', 'b'), list('list:2', 'a', 'd'), group('read')]]);
+  });
+});
+
 describe('a first board', () => {
   it('uses the folders in the bookmarks bar that hold links', () => {
     expect(starterFolders(tree)).toEqual(['work', 'read']);
