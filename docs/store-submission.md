@@ -1,6 +1,6 @@
 # Shader Tab 商店提交资料
 
-版本：0.7.1。支持邮箱：support@moonunder.app。
+版本：0.8.0。支持邮箱：support@moonunder.app。
 
 ## 单一用途
 
@@ -12,14 +12,14 @@
 
 ## 功能说明
 
-15 类本地渲染背景共 42 种变体，支持日夜主题、指针交互、静 / 柔 / 活三档动效与新标签页随机变体；可在页面角落固定、隐藏或切换背景。查看 Chrome 书签文件夹、搜索并收藏常用书签、调整展示排序；常用书签可平铺在底栏或收在星标里，首次安装可从书签栏一键导入。系统开启减少动态效果或没有显卡加速时，背景停在一帧静止画面；页面隐藏时停止绘制。
+15 类本地渲染背景共 42 种变体，支持日夜主题、指针交互、静 / 柔 / 活三档动效与新标签页随机变体；可在页面角落固定、隐藏或切换背景。查看 Chrome 书签文件夹、搜索并收藏常用书签、调整展示排序；常用书签可平铺在底栏或收在星标里，首次安装可从书签栏一键导入。页面样式可切换为导航页：书签按分组铺在页面上，分组可以跟随 Chrome 书签文件夹，也可以自己挑选条目，在页面上拖动编辑。系统开启减少动态效果或没有显卡加速时，背景停在一帧静止画面；页面隐藏时停止绘制。
 
 ## 权限理由
 
 | 权限         | 用途                                                                                                                 |
 | ------------ | -------------------------------------------------------------------------------------------------------------------- |
 | bookmarks    | 在新标签页读取、搜索和展示书签树，监听原书签变化，支持名称、添加时间和 Chrome 提供的最近打开时间排序。不修改原书签。 |
-| storage      | 将收藏 ID、顺序、界面偏好和随机队列保存在当前浏览器的本地扩展存储中。                                                |
+| storage      | 将收藏 ID、顺序、导航页的分组、界面偏好和随机队列保存在当前浏览器的本地扩展存储中。                                  |
 | favicon      | 从 Chrome 已有缓存读取展开书签的图标，不调用第三方图标服务。                                                         |
 | 新标签页替换 | 通过 chrome_url_overrides 将上述功能显示在新标签页。                                                                 |
 
@@ -35,13 +35,13 @@
 
 `public/privacy.html`、`public/legal.css`、`public/licenses.html` 及构建后的 `licenses/`、`icon/` 可作为静态网站托管。政策页面无需登录，不包含追踪脚本。商店字段填写托管后的完整 HTTPS 隐私政策 URL；`chrome-extension://` 地址不能作为公开网址。
 
-政策页面随官网托管在 https://shadertab.moonunder.app/ 。商店图标、截图和宣传文案需与 0.7.1 实际功能一致，不使用蓝屏或暗示其他品牌授权的素材。
+政策页面随官网托管在 https://shadertab.moonunder.app/ 。商店图标、截图和宣传文案需与 0.8.0 实际功能一致，不使用蓝屏或暗示其他品牌授权的素材。
 
 0.4.1 已在 Chrome 网上应用店发布；审核与发布状态以开发者后台为准。
 
 ## 商店描述
 
-全球通用的英文详细描述，0.7.0 起使用：
+全球通用的英文详细描述，0.8.0 起使用（新增 Bookmark board 一节，隐私一段提到导航页）：
 
 ```text
 Shader Tab replaces Chrome's new tab page with an animated background and quick access to your bookmarks. The controls appear when you move the pointer near the bottom of the page and fade out when you stop.
@@ -60,6 +60,12 @@ Bookmarks
 • Site icons come from Chrome's own favicon cache. No third-party icon service is used.
 • Show or hide the favorites and bookmarks buttons, and choose how long the controls stay visible.
 
+Bookmark board
+• An optional page style that lays your bookmarks out on the new tab in groups, in up to four columns.
+• A group can follow a Chrome bookmark folder and stay up to date with it, or hold a list you pick yourself. Subfolders open as menus.
+• The first time, Shader Tab proposes a board made from your bookmarks. Untick the groups you don't want and add the rest.
+• Edit right on the page: drag groups and bookmarks to rearrange them, drag bookmarks and folders in from the bookmark list, rename groups, and undo.
+
 Performance
 • Rendering stops when the tab is hidden. The frame rate drops on battery power or when the window is not focused.
 • If your system is set to reduce motion, or Chrome has no graphics acceleration, the background holds a still frame.
@@ -67,7 +73,7 @@ Performance
 Languages: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, French, German and Spanish.
 
 Privacy
-Shader Tab needs no account and shows no ads. It has no analytics or tracking and works offline. Bookmarks are read locally and are never modified or uploaded. Favorites and preferences are stored only in the current Chrome profile and are not synced. Uninstalling the extension removes these settings; your Chrome bookmarks are not affected.
+Shader Tab needs no account and shows no ads. It has no analytics or tracking and works offline. Bookmarks are read locally and are never modified or uploaded. Favorites, your bookmark board and preferences are stored only in the current Chrome profile and are not synced. Uninstalling the extension removes these settings; your Chrome bookmarks are not affected.
 
 Website: https://shadertab.moonunder.app/
 Support: support@moonunder.app
@@ -92,6 +98,12 @@ Shader Tab 把 Chrome 的新标签页换成动态背景，并提供书签的快�
 • 网站图标来自 Chrome 本地的图标缓存，不使用第三方图标服务。
 • 可以分别隐藏常用书签和全部书签按钮，并设置按钮在鼠标静止多久后隐藏。
 
+导航页
+• 可选的页面样式：把书签按分组铺在新标签页上，最多四列。
+• 分组可以跟随一个 Chrome 书签文件夹并随它更新，也可以是自己挑选的一组书签。子文件夹点开是菜单。
+• 第一次使用时，Shader Tab 会用你的书签摆出一张导航页，取消不想要的分组再添加即可。
+• 直接在页面上编辑：拖动分组和书签调整位置，从书签列表拖入书签和文件夹，给分组改名，操作可以撤销。
+
 性能
 • 标签页不可见时停止绘制；使用电池或窗口未聚焦时降低帧率。
 • 系统开启“减少动态效果”或 Chrome 没有显卡加速时，背景停在一帧静止画面。
@@ -99,13 +111,25 @@ Shader Tab 把 Chrome 的新标签页换成动态背景，并提供书签的快�
 语言：简体中文、繁体中文、英文、日文、韩文、法文、德文、西班牙文。
 
 隐私
-Shader Tab 无需账号，没有广告、统计或跟踪，可离线使用。书签只在本地读取，不会被修改或上传。常用书签和偏好只保存在当前 Chrome 用户资料中，不同步。卸载扩展会清除这些设置，Chrome 书签本身不受影响。
+Shader Tab 无需账号，没有广告、统计或跟踪，可离线使用。书签只在本地读取，不会被修改或上传。常用书签、导航页和偏好只保存在当前 Chrome 用户资料中，不同步。卸载扩展会清除这些设置，Chrome 书签本身不受影响。
 
 官网：https://shadertab.moonunder.app/
 支持：support@moonunder.app
 ```
 
 ## 截图与宣传图
+
+0.8.0 的截图在 `artifacts/store-assets/0.8.0/screenshots/`，均为 1280×800 RGB PNG、无透明通道，界面为英文，各语言共用。宣传图沿用下面 0.6.0 的两张。
+
+| 文件                                          | 用途   | 内容                                         |
+| --------------------------------------------- | ------ | -------------------------------------------- |
+| `shader-tab-0.8.0-01-board-1280x800.png`      | 截图 1 | Grain Gradient 日间，导航页                  |
+| `shader-tab-0.8.0-02-board-edit-1280x800.png` | 截图 2 | Fluted Glass 日间，导航页编辑模式与书签面板  |
+| `shader-tab-0.8.0-03-favorites-1280x800.png`  | 截图 3 | Grain Gradient 日间，收藏栏展开              |
+| `shader-tab-0.8.0-04-bookmarks-1280x800.png`  | 截图 4 | Fluted Glass 日间，书签菜单展开              |
+| `shader-tab-0.8.0-05-settings-1280x800.png`   | 截图 5 | Grain Gradient 夜间，设置的背景一栏（15 类） |
+
+截图来自 0.8.0 生产构建，做法与 0.6.0 相同，脚本是 `artifacts/store-assets/0.8.0/source/store-shots.mjs`。导航页用的是空白页建议的布局，未作调整。同目录 `alternates/` 里还有没选用的几张：导航页夜间、空白页的建议布局、设置的页面一栏、右下角背景按钮、夜间收藏栏。
 
 0.6.0 素材在 `artifacts/store-assets/0.6.0/`，均为 RGB PNG、无透明通道，界面为英文，各语言共用：
 
