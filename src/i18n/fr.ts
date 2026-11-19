@@ -44,7 +44,7 @@ export const fr: Messages = {
   favoritesBoardHint: 'Affichés uniquement sur la page « Épuré ».',
   boardEmptyTitle: 'Vos favoris sur une page',
   boardEmptyHint:
-    'Une proposition à partir de votre barre de favoris. Décochez les groupes dont vous ne voulez pas.',
+    'Une proposition à partir de vos favoris. Décochez les groupes dont vous ne voulez pas.',
   boardFill: 'Ajouter {count} groupes',
   boardFillOne: 'Ajouter 1 groupe',
   boardArrange: 'Commencer à vide',

@@ -43,7 +43,7 @@ export const zhTW: Messages = {
   shuffleOff: '只用選取的一種，樣式仍會變化',
   favoritesBoardHint: '只在「簡潔」頁面顯示。',
   boardEmptyTitle: '把常用書籤擺在這一頁',
-  boardEmptyHint: '這是用書籤列擺出的樣子，取消不想要的群組再加入。',
+  boardEmptyHint: '這是用你的書籤擺出的樣子，取消不想要的群組再加入。',
   boardFill: '加入 {count} 個群組',
   boardFillOne: '加入 1 個群組',
   boardArrange: '從空白開始',

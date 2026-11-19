@@ -97,17 +97,17 @@ agent-browser install
 
 加载 `.output/chrome-mv3` 的脚本需要先 `pnpm build`；标注「开发服务」的脚本需要 `pnpm dev` 在 4317 端口运行。
 
-| 命令                                    | 前提     | 覆盖范围                                                                                           |
-| --------------------------------------- | -------- | -------------------------------------------------------------------------------------------------- |
-| `pnpm capture:effects [id…]`            | 开发服务 | 全部背景类别日夜、横竖屏截图                                                                       |
-| `pnpm review:effects`                   | 开发服务 | 动画、指针交互、快速切换、静态回退、上下文丢失                                                     |
-| `pnpm review:motion [id…]`              | 开发服务 | 每个变体静止、指针、点击时一秒内的画面变化，超出动效上限时退出码为 1；`--theme night` 测夜间       |
-| `pnpm review:board`                     | 开发服务 | 导航页：空白页、列随窗口折叠、子文件夹菜单、编辑模式（书签面板、拖到新列、改名、从面板拖入、撤销） |
-| `pnpm review:variants [id…]`            | 自动构建 | 每个变体的日夜渲染、单类随机、窄屏设置                                                             |
-| `pnpm review:locales`                   | 自动构建 | 八语切换、持久化、布局与离线政策页                                                                 |
-| `pnpm perf:measure [name]`              | 自动构建 | 冷启动、各背景绘制次数、空闲帧率、后台 GPU 释放；结果写入 `artifacts/performance/<name>.json`      |
-| `node scripts/review-favicons.mjs`      | 构建产物 | 离线图标缓存、缺图与 Retina 渲染                                                                   |
-| `node scripts/diagnose-favicon-api.mjs` | 无       | `_favicon` 接口在有无 `favicon` 权限时的行为                                                       |
+| 命令                                    | 前提     | 覆盖范围                                                                                                                                         |
+| --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm capture:effects [id…]`            | 开发服务 | 全部背景类别日夜、横竖屏截图                                                                                                                     |
+| `pnpm review:effects`                   | 开发服务 | 动画、指针交互、快速切换、静态回退、上下文丢失                                                                                                   |
+| `pnpm review:motion [id…]`              | 开发服务 | 每个变体静止、指针、点击时一秒内的画面变化，超出动效上限时退出码为 1；`--theme night` 测夜间                                                     |
+| `pnpm review:board`                     | 开发服务 | 导航页：空白页的建议布局（取消勾选、添加、撤销）、列随窗口折叠、子文件夹菜单、编辑模式（书签面板、拖到新列、改名、从面板拖入书签和文件夹、撤销） |
+| `pnpm review:variants [id…]`            | 自动构建 | 每个变体的日夜渲染、单类随机、窄屏设置                                                                                                           |
+| `pnpm review:locales`                   | 自动构建 | 八语切换、持久化、布局与离线政策页                                                                                                               |
+| `pnpm perf:measure [name]`              | 自动构建 | 冷启动、各背景绘制次数、空闲帧率、后台 GPU 释放；结果写入 `artifacts/performance/<name>.json`                                                    |
+| `node scripts/review-favicons.mjs`      | 构建产物 | 离线图标缓存、缺图与 Retina 渲染                                                                                                                 |
+| `node scripts/diagnose-favicon-api.mjs` | 无       | `_favicon` 接口在有无 `favicon` 权限时的行为                                                                                                     |
 
 其余 `review-*.mjs`（导航、设置、书签排序、玻璃模糊、品牌图标、发布页、升级）用法相同，直接用 `node` 运行。
 

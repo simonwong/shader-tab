@@ -760,6 +760,8 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
     const to =
       source.kind === 'link' && groups.has(overId) ? overId : listOf(resting.lists, overId);
     const into = to === undefined ? undefined : resting.lists[to];
+    // A folder is not a row of the group that follows it: over its own group it lands nowhere.
+    if (source.kind !== 'link' && to === folderGroupId(source.id)) return base;
     if (to !== undefined && into) {
       // A group holds a bookmark or folder once, and only so many.
       if (into.length >= MAX_GROUP_ITEMS) return base;

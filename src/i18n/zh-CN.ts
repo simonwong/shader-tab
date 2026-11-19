@@ -43,7 +43,7 @@ export const zhCN: Messages = {
   shuffleOff: '只用选中的一种，样式仍会变化',
   favoritesBoardHint: '只在「简洁」页面显示。',
   boardEmptyTitle: '把常用书签摆在这一页',
-  boardEmptyHint: '这是用书签栏摆出的样子，取消不想要的分组再添加。',
+  boardEmptyHint: '这是用你的书签摆出的样子，取消不想要的分组再添加。',
   boardFill: '添加 {count} 个分组',
   boardFillOne: '添加 1 个分组',
   boardArrange: '从空白开始',

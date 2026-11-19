@@ -348,14 +348,19 @@ describe('a first board', () => {
     expect(starterBoard(chrome([])).columns).toEqual([]);
   });
 
-  it('is kept as shown, without the groups left out', () => {
+  it('is kept through restore, which checks it like any stored board', () => {
     const draft = starterBoard(tree);
-    const kept = changeBoard(
-      EMPTY_BOARD,
-      { type: 'restore', board: { columns: draft.columns.slice(0, 2) } },
-      tree,
-    );
-    expect(ids(kept)).toEqual([['folder:1'], ['folder:work']]);
+    // What the page saves with one group left out: its column closes.
+    const columns = draft.columns
+      .map(column => column.filter(item => item.id !== 'folder:work'))
+      .filter(column => column.length);
+    const kept = changeBoard(EMPTY_BOARD, { type: 'restore', board: { columns } }, tree);
+    expect(ids(kept)).toEqual([['folder:1'], ['folder:read']]);
+    // A folder deleted since the proposal was drawn is not kept.
+    const stale = { columns: [[group('1')], [group('gone')]] };
+    expect(ids(changeBoard(EMPTY_BOARD, { type: 'restore', board: stale }, tree))).toEqual([
+      ['folder:1'],
+    ]);
   });
 });
 

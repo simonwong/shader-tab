@@ -2,9 +2,10 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { browserSession, fromRoot } from './lib/browser.mjs';
-// Reviews the navigation page: the empty board, columns folding with the window, the subfolder
-// menu, and edit mode (the bookmarks panel, drags within the board and from the panel, rename,
-// a group leaving its folder, undo, Escape during a drag, adding while the columns are folded).
+// Reviews the navigation page: the empty board's proposal (leaving a group out, keeping it, undo),
+// columns folding with the window, the subfolder menu, and edit mode (the bookmarks panel, drags
+// within the board and from the panel, a folder dropped in as a row, rename, a group leaving its
+// folder, undo, Escape during a drag, adding while the columns are folded).
 // Needs `pnpm dev` serving the preview on port 4317.
 const output = fromRoot('artifacts/board-review');
 const { run, evaluate, waitFor: wait, sleep, errors, close } = browserSession('glass-board');
@@ -67,7 +68,8 @@ try {
   run('find', 'role', 'button', 'click', '--name', '完成', '--exact');
   wait('document.querySelector(".board-proposal") !== null');
 
-  // A group left out folds where it stands and is not added, which Undo of the whole start shows.
+  // A group left out folds where it stands and is not added. Undo brings the proposal back with
+  // the same group still left out.
   click('.board-pick:nth-of-type(2)');
   assert.equal(count('.board-pick[aria-checked=true]'), 4);
   assert.equal(count('.board-proposal .board-column'), 3);
@@ -78,11 +80,15 @@ try {
   click('.board-toast button');
   wait('document.querySelector(".board-proposal") !== null');
   assert.equal(stored().length, 0);
+  assert.equal(count('.board-pick[aria-checked=true]'), 4);
+  click('.board-pick[aria-checked=false]');
 
-  // Keeping it lands on the finished page, not in the editor, every group following its folder.
+  // Keeping it lands on the finished page, not in the editor, every group following its folder,
+  // with focus on the first row now that the button is gone.
   click('.board-proposal-actions .primary-button');
   wait(`${board}.flat().length === 5`);
   wait('document.querySelector(".board-proposal") === null');
+  wait('document.activeElement?.classList.contains("board-row")');
   assert.equal(count('.board-source'), 0);
   assert.equal(count('.board-group'), 5);
   assert.equal(count('.board-column'), 3);
@@ -149,6 +155,15 @@ try {
 
   // The panel marks the folders that are groups already.
   assert.equal(count('.board-source .picker-folder .picker-add:disabled'), 5);
+
+  // A folder dragged onto the rows of the group that follows it changes nothing.
+  const own = evaluate(
+    `(()=>{const row=[...document.querySelectorAll('.board-source .picker-folder:has(.picker-add:disabled) .truncate')].at(-1);const group=[...document.querySelectorAll('.board-group-edit')].find(item=>{const input=item.querySelector('.board-title-input');return (input.value||input.placeholder)===row.textContent;});const at=element=>{const r=element.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};};return {from:at(row),to:at(group.querySelector('.board-item'))};})()`,
+  );
+  const untouched = JSON.stringify(stored());
+  drag(own.from, own.to);
+  sleep(300);
+  assert.equal(JSON.stringify(stored()), untouched, 'a folder became a row of its own group');
 
   // A bookmark dragged from the panel into a group that follows a folder: the group keeps it
   // and becomes a list of its own, which Undo takes back.

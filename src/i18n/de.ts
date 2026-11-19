@@ -43,8 +43,7 @@ export const de: Messages = {
   shuffleOff: 'Bleibt beim gewählten; sein Stil wechselt weiter',
   favoritesBoardHint: 'Nur auf der Seite „Schlicht“ zu sehen.',
   boardEmptyTitle: 'Lesezeichen auf einer Seite',
-  boardEmptyHint:
-    'Ein Vorschlag aus der Lesezeichenleiste. Nicht gewünschte Gruppen einfach abwählen.',
+  boardEmptyHint: 'Ein Vorschlag aus Ihren Lesezeichen. Nicht gewünschte Gruppen einfach abwählen.',
   boardFill: '{count} Gruppen hinzufügen',
   boardFillOne: '1 Gruppe hinzufügen',
   boardArrange: 'Leer beginnen',

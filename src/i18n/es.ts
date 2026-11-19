@@ -43,8 +43,7 @@ export const es: Messages = {
   shuffleOff: 'Mantiene el que elijas; su estilo sigue variando',
   favoritesBoardHint: 'Solo se muestran en la página «Sencillo».',
   boardEmptyTitle: 'Marcadores en una página',
-  boardEmptyHint:
-    'Una propuesta a partir de tu barra de marcadores. Desmarca los grupos que no quieras.',
+  boardEmptyHint: 'Una propuesta a partir de tus marcadores. Desmarca los grupos que no quieras.',
   boardFill: 'Añadir {count} grupos',
   boardFillOne: 'Añadir 1 grupo',
   boardArrange: 'Empezar en blanco',

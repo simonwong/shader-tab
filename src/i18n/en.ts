@@ -42,7 +42,7 @@ export const en = {
   shuffleOff: 'Keeps the one you pick; its style still varies',
   favoritesBoardHint: 'Shown on the Minimal page only.',
   boardEmptyTitle: 'Your bookmarks on one page',
-  boardEmptyHint: 'A start made from your bookmarks bar. Untick the groups you don’t want.',
+  boardEmptyHint: 'A start made from your bookmarks. Untick the groups you don’t want.',
   boardFill: 'Add {count} groups',
   boardFillOne: 'Add 1 group',
   boardArrange: 'Start empty',

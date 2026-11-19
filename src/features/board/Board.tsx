@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -102,6 +103,10 @@ export function Board({
   );
   // The offer stays while the pointer or the focus is on it, so it cannot vanish under a hand.
   const [undoHeld, setUndoHeld] = useState(false);
+  // The groups left out of a first board, kept here so Undo brings the same picks back.
+  const [left, setLeft] = useState<ReadonlySet<string>>(() => new Set());
+  // A first board was just kept: its button is gone, so focus moves on to the board's first row.
+  const started = useRef(false);
   useEffect(() => {
     if (!undo || undoHeld) return;
     const timer = setTimeout(() => setUndo(undefined), UNDO_MS);
@@ -143,6 +148,11 @@ export function Board({
 
   // The bookmarks panel mounts in the zone, beside the board rather than inside its glass.
   const [zone, setZone] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!started.current || !zone) return;
+    started.current = false;
+    zone.querySelector<HTMLElement>('.board-row')?.focus();
+  }, [zone]);
   const undoNote = undo && t(UNDO_NOTES[undo.note], { count: MAX_GROUP_ITEMS });
   const toast = (
     <>
@@ -177,8 +187,13 @@ export function Board({
           tree={tree}
           fit={fit}
           disabled={saving}
+          left={left}
+          onLeftChange={setLeft}
           // The user has seen and trimmed it already: it lands as the finished page, with a way back.
-          onKeep={kept => change({ type: 'restore', board: kept }, 'started')}
+          onKeep={kept => {
+            started.current = true;
+            change({ type: 'restore', board: kept }, 'started');
+          }}
           onArrange={() => setEditing(true)}
         />
         {toast}

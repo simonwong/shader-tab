@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type CSSProperties } from 'react';
+import { useId, useMemo, type CSSProperties } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Tick02Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
@@ -19,6 +19,9 @@ interface Props {
   /** Columns the window has room for. */
   fit: number;
   disabled: boolean;
+  /** Ids of the groups the user left out. The page holds them, so Undo of a kept board brings the same picks back. */
+  left: ReadonlySet<string>;
+  onLeftChange: (left: ReadonlySet<string>) => void;
   /** Keeps the board as shown, without the groups the user left out. */
   onKeep: (board: Board) => void;
   /** Starts with nothing on the board. */
@@ -29,9 +32,10 @@ interface Props {
  * An empty board: the board the user's bookmarks would make, at full size but
  * not saved. Every group is a checkbox, picked to begin with; one left out
  * folds to its title where it stands, so the rest do not move. The two ways on
- * sit under the groups, inside the sheet; keeping it saves exactly what shows.
+ * sit under the groups, inside the sheet. Keeping it saves the groups still
+ * picked in the columns of a wide window, which a narrow one shows folded.
  */
-export function BoardStart({ tree, fit, disabled, onKeep, onArrange }: Props) {
+export function BoardStart({ tree, fit, disabled, left, onLeftChange, onKeep, onArrange }: Props) {
   const { t } = useI18n();
   const untitled = t('untitledFolder');
   const heading = useId();
@@ -40,16 +44,14 @@ export function BoardStart({ tree, fit, disabled, onKeep, onArrange }: Props) {
     () => fitColumns(resolveBoard(draft, tree, untitled), fit),
     [draft, tree, untitled, fit],
   );
-  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const groups = columns.flat();
   const picked = groups.filter(group => !left.has(group.id)).length;
   const rows = groups.length <= FEW_GROUPS ? ROWS_FEW : ROWS_MANY;
-  const toggle = (id: string) =>
-    setLeft(current => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = (id: string) => {
+    const next = new Set(left);
+    if (!next.delete(id)) next.add(id);
+    onLeftChange(next);
+  };
 
   if (!groups.length)
     return (

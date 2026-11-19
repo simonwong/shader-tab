@@ -43,7 +43,7 @@ export const ja: Messages = {
   shuffleOff: '選んだ 1 つだけを使い、スタイルは変わります',
   favoritesBoardHint: '「シンプル」のページにだけ表示されます。',
   boardEmptyTitle: 'ブックマークを 1 ページに',
-  boardEmptyHint: 'ブックマークバーから作った案です。不要なグループは外してから追加してください。',
+  boardEmptyHint: 'ブックマークから作った案です。不要なグループは外してから追加してください。',
   boardFill: '{count} 個のグループを追加',
   boardFillOne: '1 個のグループを追加',
   boardArrange: '空の状態から始める',

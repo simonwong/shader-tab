@@ -259,43 +259,28 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
 }
 
 const holdsLinks = (node: BookmarkNode) => flattenBookmarks([node]).length > 0;
+const isFilledFolder = (node: BookmarkNode) => node.url === undefined && holdsLinks(node);
 
 /**
- * A first board, not saved: a group that follows the bookmarks bar when links
- * sit directly in it, then a group for each of the bar's folders that holds
- * something. With neither, a group for the first root that holds links. The
- * bar's folders show twice then, as its rows and as groups of their own: the
- * bar group is the bar as the user knows it, and the groups are what they open.
- * Groups go each into the shortest of up to three columns, as added folders do.
+ * A first board, not saved: what adding these folders to an empty board makes.
+ * They are the bookmarks bar itself when links sit directly in it, then each of
+ * the bar's folders that holds something; the bar's folders show twice then, as
+ * rows of the bar's group and as groups of their own. A bar with neither gives
+ * way to the first root that holds links.
  */
 export function starterBoard(tree: BookmarkNode[]): Board {
   const { roots, bar } = bookmarkRoots(tree);
   const children = bar?.children ?? [];
-  const follow = (node: BookmarkNode): FolderGroup => ({
-    id: folderGroupId(node.id),
-    kind: 'folder',
-    folderId: node.id,
-  });
-  const holds = (node: BookmarkNode) => node.url === undefined && holdsLinks(node);
-  const groups: BoardGroup[] = [
-    ...(bar && children.some(node => node.url !== undefined) ? [follow(bar)] : []),
-    ...children.filter(holds).map(follow),
+  const starters = [
+    ...(bar && children.some(node => node.url !== undefined) ? [bar] : []),
+    ...children.filter(isFilledFolder),
   ];
-  if (!groups.length) groups.push(...roots.filter(holds).slice(0, 1).map(follow));
-
-  const kept = groups.slice(0, MAX_GROUPS);
-  const folders = folderIndex(tree);
-  const columns: BoardGroup[][] = Array.from(
-    { length: Math.min(STARTING_COLUMNS, kept.length) },
-    () => [],
+  const folders = starters.length ? starters : roots.filter(isFilledFolder).slice(0, 1);
+  return changeBoard(
+    { columns: [] },
+    { type: 'addFolders', folderIds: folders.map(node => node.id) },
+    tree,
   );
-  const weights = columns.map(() => 0);
-  for (const group of kept) {
-    const target = weights.indexOf(Math.min(...weights));
-    columns[target]!.push(group);
-    weights[target]! += groupWeight(group, folders);
-  }
-  return { columns };
 }
 
 /**

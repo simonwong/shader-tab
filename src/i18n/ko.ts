@@ -43,7 +43,7 @@ export const ko: Messages = {
   shuffleOff: '고른 하나만 쓰며 스타일은 바뀝니다',
   favoritesBoardHint: '‘심플’ 페이지에서만 표시됩니다.',
   boardEmptyTitle: '북마크를 한 페이지에',
-  boardEmptyHint: '북마크바로 만든 초안입니다. 필요 없는 그룹은 선택을 해제한 뒤 추가하세요.',
+  boardEmptyHint: '북마크로 만든 초안입니다. 필요 없는 그룹은 선택을 해제한 뒤 추가하세요.',
   boardFill: '그룹 {count}개 추가',
   boardFillOne: '그룹 1개 추가',
   boardArrange: '빈 페이지로 시작',
