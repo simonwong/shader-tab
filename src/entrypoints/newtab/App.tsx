@@ -11,7 +11,7 @@ import {
 import { I18nContext, useLanguage } from '../../i18n/react';
 import { errorMessage, MessageError } from '../../i18n/core';
 import { GlassPanel } from '../../components/GlassPanel';
-import { SettingsBoundary, SettingsLoading } from '../../components/SettingsBoundary';
+import { SettingsBoundary } from '../../components/SettingsBoundary';
 import { AmbientBackground } from '../../effects/AmbientBackground';
 import { SourceBadge } from '../../effects/SourceBadge';
 import { resolveVariant } from '../../effects/variants';
@@ -389,7 +389,7 @@ export function App({ platform, boot }: Props) {
               settingsFailed.current = true;
             }}
           >
-            <Suspense fallback={settings ? <SettingsLoading onClose={closeSettings} /> : null}>
+            <Suspense fallback={null}>
               <SettingsDialog
                 open={settings}
                 onOpenChange={setSettings}

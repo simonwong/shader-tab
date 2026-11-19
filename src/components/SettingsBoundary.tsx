@@ -10,19 +10,6 @@ interface Props {
   children: ReactNode;
 }
 
-export function SettingsLoading({ onClose }: Pick<Props, 'onClose'>) {
-  const { t } = useI18n();
-  return createPortal(
-    <div className="settings-loading">
-      <p role="status">{t('loadingSettings')}</p>
-      <button className="small-button" onClick={onClose}>
-        {t('cancel')}
-      </button>
-    </div>,
-    document.body,
-  );
-}
-
 /** Keeps a settings failure from taking down the page. Reopening settings tries again. */
 export class SettingsBoundary extends Component<Props, { failed: boolean }> {
   override state = { failed: false };

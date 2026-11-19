@@ -80,10 +80,15 @@ function sourceOf(id: unknown): Source | undefined {
   return { kind: rest.slice(0, cut) === 'folder' ? 'folder' : 'link', id: rest.slice(cut + 1) };
 }
 
-const links = (group: BoardGroupView) =>
-  group.entries.flatMap(entry => (entry.type === 'link' ? [entry.id] : []));
-const subfolders = (group: BoardGroupView) =>
-  group.entries.filter(entry => entry.type === 'folder');
+/** Ids of the rows a group holds: bookmarks, and folders shown as one row each. */
+const rowsOf = (group: BoardGroupView) =>
+  group.entries.flatMap(entry => (entry.type === 'divider' ? [] : [entry.id]));
+
+/** What a row shows: a bookmark, or a folder by its name. */
+interface RowInfo {
+  title: string;
+  bookmark?: Bookmark;
+}
 
 type Lists = Record<string, string[]>;
 
@@ -108,8 +113,8 @@ function depth(id: unknown) {
 }
 
 /**
- * A bookmark lands on rows and lists, a group or folder on groups and columns,
- * and a bookmark from the panel on any of them: the innermost under the
+ * A row lands on rows and lists, a group on groups and columns, and a bookmark
+ * or folder from the panel on any of them: the innermost under the
  * pointer. The keyboard, which has no pointer, takes the nearest; a row dragged
  * from the panel lands nowhere once it leaves the board.
  */
@@ -117,7 +122,7 @@ const collide: CollisionDetection = args => {
   const source = sourceOf(args.active.id);
   const item = isItem(args.active.id);
   const droppableContainers = args.droppableContainers.filter(({ id }) => {
-    if (source?.kind === 'link') return true;
+    if (source) return true;
     return item === depth(id) < 2;
   });
   const hits = pointerWithin({ ...args, droppableContainers });
@@ -126,25 +131,17 @@ const collide: CollisionDetection = args => {
   return hits.filter(({ id }) => depth(id) === inner);
 };
 
-function ItemRow({ bookmark, children }: { bookmark: Bookmark; children?: ReactNode }) {
+function ItemRow({ row, children }: { row: RowInfo; children?: ReactNode }) {
   return (
     <>
-      <SiteMark bookmark={bookmark} size="menu" />
-      <span className="truncate">{bookmark.title}</span>
+      {row.bookmark ? <SiteMark bookmark={row.bookmark} size="menu" /> : <FolderMark />}
+      <span className="truncate">{row.title}</span>
       {children}
     </>
   );
 }
 
-function EditItem({
-  id,
-  bookmark,
-  onRemove,
-}: {
-  id: string;
-  bookmark: Bookmark;
-  onRemove: () => void;
-}) {
+function EditItem({ id, row, onRemove }: { id: string; row: RowInfo; onRemove: () => void }) {
   const { t } = useI18n();
   // The row holds its remove button, so it is a group to drag rather than a button in a button.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -157,14 +154,14 @@ function EditItem({
       {...attributes}
       {...listeners}
       className="board-row board-item"
-      aria-label={t('dragLabel', { title: bookmark.title })}
-      data-dragging={isDragging || id === sourceKey(bookmark.id) || undefined}
+      aria-label={t('dragLabel', { title: row.title })}
+      data-dragging={isDragging || id === sourceKey(bookmarkOf(id)) || undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
-      <ItemRow bookmark={bookmark}>
+      <ItemRow row={row}>
         <button
           className="icon-button remove-button"
-          aria-label={t('removeLabel', { title: bookmark.title })}
+          aria-label={t('removeLabel', { title: row.title })}
           // The row is the drag handle; a press on the button is only a click.
           onPointerDown={event => event.stopPropagation()}
           onKeyDown={event => event.stopPropagation()}
@@ -177,19 +174,16 @@ function EditItem({
   );
 }
 
-/** A group's bookmarks: rows to drag, and room to drop one when it holds none. */
+/** A group's bookmarks and folders: rows to drag, and room to drop one when it holds none. */
 function EditList({
   groupId,
   keys,
-  bookmarks,
-  hint,
+  rows,
   onRemove,
 }: {
   groupId: string;
   keys: string[];
-  bookmarks: ReadonlyMap<string, Bookmark>;
-  /** Says where bookmarks come from, in a group that holds nothing. */
-  hint: boolean;
+  rows: ReadonlyMap<string, RowInfo>;
   onRemove: (key: string) => void;
 }) {
   const { t } = useI18n();
@@ -198,22 +192,17 @@ function EditList({
     <div ref={setNodeRef} className="board-list-edit" data-over={isOver || undefined}>
       <SortableContext items={keys} strategy={verticalListSortingStrategy}>
         {keys.map(key => {
-          const bookmark = bookmarks.get(bookmarkOf(key));
-          return (
-            bookmark && (
-              <EditItem key={key} id={key} bookmark={bookmark} onRemove={() => onRemove(key)} />
-            )
-          );
+          const row = rows.get(bookmarkOf(key));
+          return row && <EditItem key={key} id={key} row={row} onRemove={() => onRemove(key)} />;
         })}
       </SortableContext>
-      {hint && !keys.length && <p className="board-group-empty">{t('boardListEmpty')}</p>}
+      {!keys.length && <p className="board-group-empty">{t('boardListEmpty')}</p>}
     </div>
   );
 }
 
 function EditGroup({
   group,
-  count,
   standIn,
   target,
   fresh,
@@ -223,7 +212,6 @@ function EditGroup({
   onRemove,
 }: {
   group: BoardGroupView;
-  count: number;
   /** Shows where a row dragged from the panel would land; not on the board yet. */
   standIn: boolean;
   /** The group the panel's add buttons fill. */
@@ -302,7 +290,6 @@ function EditGroup({
             event.currentTarget.blur();
           }}
         />
-        <span className="folder-count">{count}</span>
         <button
           className="icon-button remove-button"
           aria-label={t('removeLabel', { title: shownTitle })}
@@ -382,10 +369,8 @@ function SourceFolder({
   const [expanded, setExpanded] = useState(level === 0);
   const open = searching || expanded;
   const added = props.onBoard.has(entry.id);
-  const { listeners, setNodeRef, isDragging } = useDraggable({
-    id: `${SOURCE}folder|${entry.id}`,
-    disabled: added || props.noGroups,
-  });
+  // A folder that is a group already still drags: into a group, it is one of its rows.
+  const { listeners, setNodeRef, isDragging } = useDraggable({ id: `${SOURCE}folder|${entry.id}` });
   return (
     <li>
       <details
@@ -561,9 +546,10 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Why a change can be undone: a group was removed, or one stopped following its
- * folder; `trimmed` when the folder held more than a group of its own can keep.
+ * folder; `trimmed` when the folder held more than a group of its own can keep;
+ * `started` when the first board was kept.
  */
-export type UndoNote = 'removed' | 'unfollowed' | 'trimmed';
+export type UndoNote = 'removed' | 'unfollowed' | 'trimmed' | 'started';
 
 interface EditorProps {
   /** The groups as shown, in the columns that fit the window. */
@@ -597,15 +583,25 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
   const { t } = useI18n();
   const untitledFolder = t('untitledFolder');
   const groups = useMemo(() => new Map(columns.flat().map(group => [group.id, group])), [columns]);
-  const bookmarks = useMemo(
-    () => new Map(flattenBookmarks(tree).map(bookmark => [bookmark.id, bookmark])),
-    [tree],
-  );
+  const rows = useMemo(() => {
+    const found = new Map<string, RowInfo>();
+    const walk = (nodes: readonly BookmarkNode[]) => {
+      for (const node of nodes) {
+        if (node.url !== undefined) continue;
+        found.set(node.id, { title: node.title || untitledFolder });
+        walk(node.children ?? []);
+      }
+    };
+    walk(tree);
+    for (const bookmark of flattenBookmarks(tree))
+      found.set(bookmark.id, { title: bookmark.title, bookmark });
+    return found;
+  }, [tree, untitledFolder]);
   const resting = useMemo<Layout>(() => {
     const ids = columns.map(column => column.map(group => group.id));
     const lists: Lists = {};
     for (const group of groups.values())
-      lists[group.id] = links(group).map(id => itemKey(group.id, id));
+      lists[group.id] = rowsOf(group).map(id => itemKey(group.id, id));
     return { columns: spare ? [...ids, []] : ids, lists };
   }, [columns, groups, spare]);
   const onBoard = useMemo(() => {
@@ -660,7 +656,7 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
   const titleOf = (id: unknown) => {
     const source = sourceOf(id);
     if (source?.kind === 'folder') return standIn?.title ?? '';
-    if (source || isItem(id)) return bookmarks.get(bookmarkOf(String(id)))?.title ?? '';
+    if (source || isItem(id)) return rows.get(bookmarkOf(String(id)))?.title ?? '';
     return groups.get(String(id))?.title || t('boardUntitledGroup');
   };
   const placeOf = (id: unknown) => {
@@ -706,11 +702,11 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
   function withGroup(id: string, index?: number) {
     const folded = stored.length > columns.length;
     const base = folded ? stored : resting.columns;
-    const rows = (ids: string[]) =>
+    const height = (ids: string[]) =>
       ids.reduce((sum, group) => sum + 2 + (resting.lists[group]?.length ?? 0), 0);
     let to: number;
     if (index === undefined) {
-      const filled = (folded ? stored : resting.columns.slice(0, columns.length)).map(rows);
+      const filled = (folded ? stored : resting.columns.slice(0, columns.length)).map(height);
       to = Math.max(0, filled.indexOf(Math.min(...filled)));
     } else {
       to = index;
@@ -758,19 +754,21 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
       const at = index < 0 ? into.length : index + (below ? 1 : 0);
       return [...into.slice(0, at), id, ...into.slice(at)];
     };
+    const key = sourceKey(source.id);
+    if (overId === key) return undefined;
+    // Over a group's rows, a folder is a row like a bookmark; a bookmark is one anywhere on a group.
+    const to =
+      source.kind === 'link' && groups.has(overId) ? overId : listOf(resting.lists, overId);
+    const into = to === undefined ? undefined : resting.lists[to];
+    if (to !== undefined && into) {
+      // A group holds a bookmark or folder once, and only so many.
+      if (into.length >= MAX_GROUP_ITEMS) return base;
+      if (into.some(other => bookmarkOf(other) === source.id)) return base;
+      base.lists[to] = insert(into, key);
+      return base;
+    }
     if (source.kind === 'link') {
-      const key = sourceKey(source.id);
-      if (overId === key || overId === NEW_GROUP || overId === `${ITEMS}${NEW_GROUP}`)
-        return undefined;
-      const to = groups.has(overId) ? overId : listOf(resting.lists, overId);
-      const into = to === undefined ? undefined : resting.lists[to];
-      if (to !== undefined && into) {
-        // A group holds a bookmark once, and only so many.
-        if (into.length >= MAX_GROUP_ITEMS) return base;
-        if (into.some(other => bookmarkOf(other) === source.id)) return base;
-        base.lists[to] = insert(into, key);
-        return base;
-      }
+      if (overId === NEW_GROUP || overId === `${ITEMS}${NEW_GROUP}`) return undefined;
       const column = base.columns[columnOf(base.columns, overId)];
       if (!column || noGroups) return base;
       column.push(NEW_GROUP);
@@ -778,11 +776,13 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
       return base;
     }
     const id = folderGroupId(source.id);
-    if (overId === id) return undefined;
+    // Over the group it would make, rows included, it stays where it is.
+    if (overId === id || overId === `${ITEMS}${id}` || overId.startsWith(itemKey(id, '')))
+      return undefined;
     const index = columnOf(base.columns, overId);
     if (!base.columns[index] || !standIn || groups.has(id) || noGroups) return base;
     base.columns[index] = insert(base.columns[index], id);
-    base.lists[id] = links(standIn).map(link => itemKey(id, link));
+    base.lists[id] = rowsOf(standIn).map(row => itemKey(id, row));
     return base;
   }
 
@@ -842,7 +842,8 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
     const id = String(active.id);
     const overId = String(over.id);
     const source = sourceOf(id);
-    if (source?.kind === 'folder') {
+    const row = source && listOf(drag.lists, sourceKey(source.id));
+    if (source?.kind === 'folder' && row === undefined) {
       const groupId = folderGroupId(source.id);
       if (!drag.columns.some(ids => ids.includes(groupId))) return;
       onChange({
@@ -896,7 +897,7 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
   const liftedGroup = drag && (groups.get(drag.id) ?? (dragged?.kind === 'folder' && standIn));
   const liftedItem =
     drag && (isItem(drag.id) || dragged?.kind === 'link')
-      ? bookmarks.get(bookmarkOf(drag.id))
+      ? rows.get(bookmarkOf(drag.id))
       : undefined;
   return (
     <DndContext
@@ -935,12 +936,10 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
             const group = groupOf(id);
             if (!group) return null;
             const keys = shown.lists[id] ?? [];
-            const folders = subfolders(group);
             return (
               <EditGroup
                 key={id}
                 group={group}
-                count={keys.length + folders.length}
                 standIn={group === standIn}
                 target={id === target}
                 fresh={id === fresh}
@@ -951,19 +950,11 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
                 <EditList
                   groupId={id}
                   keys={keys}
-                  bookmarks={bookmarks}
-                  hint={!folders.length}
+                  rows={rows}
                   onRemove={key =>
                     hold({ [id]: keys.filter(other => other !== key).map(bookmarkOf) })
                   }
                 />
-                {/* Subfolders come with the folder: they show while the group follows it. */}
-                {folders.map(entry => (
-                  <div key={entry.id} className="board-row">
-                    <FolderMark />
-                    <span className="truncate">{entry.title}</span>
-                  </div>
-                ))}
               </EditGroup>
             );
           })}
@@ -974,16 +965,13 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
         <DragOverlay dropAnimation={calm ? null : undefined}>
           {liftedItem ? (
             <div className="glass board-row board-item board-item-lifted ui-surface">
-              <ItemRow bookmark={liftedItem} />
+              <ItemRow row={liftedItem} />
             </div>
           ) : (
             liftedGroup && (
               <div className="glass board-row board-item-lifted ui-surface">
                 <FolderMark />
                 <span className="truncate">{liftedGroup.title || t('boardUntitledGroup')}</span>
-                <span className="folder-count">
-                  {links(liftedGroup).length + subfolders(liftedGroup).length}
-                </span>
               </div>
             )
           )}

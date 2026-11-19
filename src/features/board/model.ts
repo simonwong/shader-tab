@@ -9,7 +9,7 @@ import type { FavoriteRef } from '../favorites/model';
 export const BOARD_KEY = 'board:v1';
 export const MAX_COLUMNS = 4;
 export const MAX_GROUPS = 24;
-/** Bookmarks a list group may hold. Folder groups show whatever the folder holds. */
+/** Rows a list group may hold. Folder groups show whatever the folder holds. */
 export const MAX_GROUP_ITEMS = 60;
 
 interface GroupBase {
@@ -25,10 +25,18 @@ export interface FolderGroup extends GroupBase {
   folderId: string;
 }
 
-/** Bookmarks the user picked one by one, in their own order. */
+/** A folder shown as one row of a list group, which opens it as a menu. */
+export interface FolderRef {
+  id: string;
+  folder: true;
+}
+
+export type GroupItem = FavoriteRef | FolderRef;
+
+/** Bookmarks and folders the user picked one by one, in their own order. */
 export interface ListGroup extends GroupBase {
   kind: 'list';
-  items: FavoriteRef[];
+  items: GroupItem[];
 }
 
 export type BoardGroup = FolderGroup | ListGroup;
@@ -39,10 +47,11 @@ export interface Board {
 
 export const EMPTY_BOARD: Board = { columns: [] };
 
-function parseRef(value: unknown): FavoriteRef | undefined {
+function parseRef(value: unknown): GroupItem | undefined {
   if (!value || typeof value !== 'object') return undefined;
-  const { id, url } = value as { id?: unknown; url?: unknown };
+  const { id, url, folder } = value as { id?: unknown; url?: unknown; folder?: unknown };
   if (typeof id !== 'string' || !id) return undefined;
+  if (folder === true) return { id, folder };
   return typeof url === 'string' && url ? { id, url } : { id };
 }
 

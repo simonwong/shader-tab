@@ -14,6 +14,7 @@ import {
   type Board,
   type BoardGroup,
   type FolderGroup,
+  type GroupItem,
   readBoard,
 } from './model';
 
@@ -34,21 +35,22 @@ export type BoardAction =
    */
   | { type: 'arrange'; columns: string[][]; added?: NewGroup }
   /**
-   * Turns a folder group into a list group `listId` holding the links directly in
-   * the folder, in place and under the title it showed. The folder can then be
-   * added again. `items` are the bookmark ids it holds instead, when the change
-   * that stopped it following the folder also changed what it holds.
+   * Turns a folder group into a list group `listId` holding what is directly in
+   * the folder, links and subfolders, in place and under the title it showed.
+   * The folder can then be added again. `items` are the ids it holds instead,
+   * when the change that stopped it following the folder also changed what it
+   * holds.
    */
   | { type: 'toList'; id: string; listId: string; untitledFolder: string; items?: string[] }
   /**
-   * Sets what list groups hold: bookmark ids in order, by group id. One action
-   * covers adding, removing, reordering and moving between groups. Bookmarks
-   * that no longer exist and repeats are skipped.
+   * Sets what list groups hold: bookmark and folder ids in order, by group id.
+   * One action covers adding, removing, reordering and moving between groups.
+   * Ids that no longer exist and repeats are skipped.
    */
   | { type: 'setItems'; items: Record<string, string[]> }
   /** Several changes that one drop or click makes together. */
   | { type: 'all'; actions: BoardAction[] }
-  /** Puts back the board as it was before a change: what Undo does. */
+  /** Puts a whole board in place: the one before a change, which is what Undo does, or a first board the user kept. */
   | { type: 'restore'; board: Board };
 
 /** A group dragged onto the board: a folder, or a new list with its first bookmarks. */
@@ -89,7 +91,7 @@ export interface BoardGroupView {
 /**
  * The board against the current bookmark tree. A folder group whose folder is
  * gone drops out; a list group keeps the bookmarks that still exist, matched
- * like favorites (by id, then by URL).
+ * like favorites (by id, then by URL), and the folders that still exist.
  */
 export function resolveBoard(
   board: Board,
@@ -101,9 +103,25 @@ export function resolveBoard(
   return board.columns.flatMap(column => {
     const groups = column.flatMap((group): BoardGroupView[] => {
       if (group.kind === 'list') {
-        const entries = resolveFavorites(group.items, bookmarks, MAX_GROUP_ITEMS).map(
-          (bookmark): MenuEntry => ({ type: 'link', id: bookmark.id, bookmark }),
+        // Bookmarks resolve together, since one may stand in for another by URL; they come back in order.
+        const found = resolveFavorites(
+          group.items.filter(item => !isFolder(item)),
+          bookmarks,
+          MAX_GROUP_ITEMS,
         );
+        const entries = group.items.flatMap((item): MenuEntry[] => {
+          if (isFolder(item)) {
+            const folder = folders.get(item.id);
+            if (!folder) return [];
+            const above = folder.node.title ? folder.path.slice(0, -1) : folder.path;
+            return menuEntries([folder.node], untitledFolder, above);
+          }
+          const next = found[0];
+          if (!next || (next.id !== item.id && next.url !== (item as { url?: string }).url))
+            return [];
+          found.shift();
+          return [{ type: 'link', id: next.id, bookmark: next }];
+        });
         return [{ id: group.id, kind: 'list', title: group.title ?? '', name: '', entries }];
       }
       const folder = folders.get(group.folderId);
@@ -122,6 +140,8 @@ export function resolveBoard(
     return groups.length ? [groups] : [];
   });
 }
+
+const isFolder = (item: GroupItem) => 'folder' in item;
 
 /** Height a group takes in its column, in rows, for balancing columns. */
 const groupWeight = (group: BoardGroup, folders: ReturnType<typeof folderIndex>) =>
@@ -151,13 +171,14 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
     return undefined;
   };
 
-  /** List items for bookmark ids: those that exist, once each, up to the limit. */
+  /** List items for bookmark and folder ids: those that exist, once each, up to the limit. */
   const refs = (ids: readonly string[]) => {
     const bookmarks = new Map(flattenBookmarks(tree).map(bookmark => [bookmark.id, bookmark]));
     return [...new Set(ids)]
-      .flatMap(id => {
+      .flatMap((id): GroupItem[] => {
         const bookmark = bookmarks.get(id);
-        return bookmark ? [{ id, url: bookmark.url }] : [];
+        if (bookmark) return [{ id, url: bookmark.url }];
+        return folders.has(id) ? [{ id, folder: true }] : [];
       })
       .slice(0, MAX_GROUP_ITEMS);
   };
@@ -226,12 +247,11 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
       columns[found.column]![found.index] = title ? { ...rest, title } : rest;
     } else if (found.group.kind === 'folder' && !find(action.listId)) {
       const folder = folders.get(found.group.folderId)!;
-      const links = (folder.node.children ?? []).filter(node => node.url !== undefined);
       columns[found.column]![found.index] = {
         id: action.listId,
         title: found.group.title ?? (folder.node.title || action.untitledFolder),
         kind: 'list',
-        items: refs(action.items ?? links.map(node => node.id)),
+        items: refs(action.items ?? (folder.node.children ?? []).map(node => node.id)),
       };
     }
   }
@@ -241,19 +261,41 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
 const holdsLinks = (node: BookmarkNode) => flattenBookmarks([node]).length > 0;
 
 /**
- * Folders that make a first board: the bookmarks bar's folders that hold
- * something, or the bar itself (else the first root that holds links) when it
- * has none.
+ * A first board, not saved: a group that follows the bookmarks bar when links
+ * sit directly in it, then a group for each of the bar's folders that holds
+ * something. With neither, a group for the first root that holds links. The
+ * bar's folders show twice then, as its rows and as groups of their own: the
+ * bar group is the bar as the user knows it, and the groups are what they open.
+ * Groups go each into the shortest of up to three columns, as added folders do.
  */
-export function starterFolders(tree: BookmarkNode[]): string[] {
+export function starterBoard(tree: BookmarkNode[]): Board {
   const { roots, bar } = bookmarkRoots(tree);
-  const folders = (bar?.children ?? []).filter(node => node.url === undefined && holdsLinks(node));
-  if (folders.length) return folders.slice(0, MAX_GROUPS).map(node => node.id);
-  const fallback = [bar, ...roots].find(
-    (node): node is BookmarkNode =>
-      node !== undefined && node.url === undefined && holdsLinks(node),
+  const children = bar?.children ?? [];
+  const follow = (node: BookmarkNode): FolderGroup => ({
+    id: folderGroupId(node.id),
+    kind: 'folder',
+    folderId: node.id,
+  });
+  const holds = (node: BookmarkNode) => node.url === undefined && holdsLinks(node);
+  const groups: BoardGroup[] = [
+    ...(bar && children.some(node => node.url !== undefined) ? [follow(bar)] : []),
+    ...children.filter(holds).map(follow),
+  ];
+  if (!groups.length) groups.push(...roots.filter(holds).slice(0, 1).map(follow));
+
+  const kept = groups.slice(0, MAX_GROUPS);
+  const folders = folderIndex(tree);
+  const columns: BoardGroup[][] = Array.from(
+    { length: Math.min(STARTING_COLUMNS, kept.length) },
+    () => [],
   );
-  return fallback ? [fallback.id] : [];
+  const weights = columns.map(() => 0);
+  for (const group of kept) {
+    const target = weights.indexOf(Math.min(...weights));
+    columns[target]!.push(group);
+    weights[target]! += groupWeight(group, folders);
+  }
+  return { columns };
 }
 
 /**

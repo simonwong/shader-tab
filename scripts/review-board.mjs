@@ -20,6 +20,11 @@ const center = selector =>
   );
 const overflows = () => evaluate('document.documentElement.scrollWidth > innerWidth');
 const board = "JSON.parse(localStorage.getItem('glass-tab-preview:board:v1')).columns";
+const lists = `${board}.flat().filter(group=>group.kind==='list')`;
+const storedLists = () =>
+  stored()
+    .flat()
+    .filter(group => group.kind === 'list');
 const drag = (from, to) => {
   run('mouse', 'move', String(from.x), String(from.y));
   run('mouse', 'down');
@@ -43,27 +48,50 @@ try {
   );
   run('reload');
 
-  // An empty board names the folders its button adds, and has no dock under it.
-  wait('document.querySelector(".board-empty") !== null');
+  // An empty board shows the board the bookmarks would make, not saved yet, with no dock under it.
+  wait('document.querySelector(".board-proposal") !== null');
   const starters = evaluate(
-    '[...document.querySelectorAll(".board-starters li")].map(item=>item.textContent)',
+    '[...document.querySelectorAll(".board-pick[aria-checked=true] .board-group-title .truncate")].map(item=>item.textContent)',
   );
-  assert.deepEqual(starters, ['工作', '阅读', '设计', '工具']);
+  assert.deepEqual(starters, ['书签栏', '工作', '阅读', '设计', '工具']);
+  assert.equal(count('.board-proposal .board-column'), 3);
   assert.equal(count('.bookmark-dock'), 0);
+  assert.equal(stored().length, 0);
   shot('empty');
 
-  // "Arrange it myself" opens the editor on the empty board: the panel, and one column to fill.
-  run('find', 'role', 'button', 'click', '--name', '自己摆放', '--exact');
+  // "Start empty" opens the editor on the empty board: the panel, and one column to fill.
+  run('find', 'role', 'button', 'click', '--name', '从空白开始', '--exact');
   wait('document.querySelector(".board-source") !== null');
   assert.equal(count('.board-column-edit[data-empty]'), 1);
   shot('arrange');
   run('find', 'role', 'button', 'click', '--name', '完成', '--exact');
-  wait('document.querySelector(".board-empty") !== null');
+  wait('document.querySelector(".board-proposal") !== null');
 
-  click('.board-empty .primary-button');
-  wait('document.querySelectorAll(".board-group").length === 4');
-  assert.equal(stored().flat().length, 4);
+  // A group left out folds where it stands and is not added, which Undo of the whole start shows.
+  click('.board-pick:nth-of-type(2)');
+  assert.equal(count('.board-pick[aria-checked=true]'), 4);
+  assert.equal(count('.board-proposal .board-column'), 3);
+  shot('empty-one-out');
+  click('.board-proposal-actions .primary-button');
+  wait(`${board}.flat().length === 4`);
+  wait('document.querySelector(".board-toast") !== null');
+  click('.board-toast button');
+  wait('document.querySelector(".board-proposal") !== null');
+  assert.equal(stored().length, 0);
+
+  // Keeping it lands on the finished page, not in the editor, every group following its folder.
+  click('.board-proposal-actions .primary-button');
+  wait(`${board}.flat().length === 5`);
+  wait('document.querySelector(".board-proposal") === null');
+  assert.equal(count('.board-source'), 0);
+  assert.equal(count('.board-group'), 5);
   assert.equal(count('.board-column'), 3);
+  assert.deepEqual(
+    stored()
+      .flat()
+      .map(group => group.kind),
+    ['folder', 'folder', 'folder', 'folder', 'folder'],
+  );
   shot('board-day');
 
   // A subfolder is one row that opens the bookmark menu.
@@ -83,7 +111,7 @@ try {
   ]) {
     run('set', 'viewport', String(width), '900');
     wait(`document.querySelectorAll(".board-column").length === ${columns}`);
-    assert.equal(count('.board-group'), 4);
+    assert.equal(count('.board-group'), 5);
     assert.equal(overflows(), false, `sideways scroll at ${width}`);
     widths.push({ width, columns });
     if (width === 390) shot('board-narrow');
@@ -94,7 +122,7 @@ try {
 
   // Edit mode: the bookmarks panel beside the board, a spare column, and a group dragged into it.
   run('find', 'role', 'button', 'click', '--name', '编辑', '--exact');
-  wait('document.querySelectorAll(".board-group-edit").length === 4');
+  wait('document.querySelectorAll(".board-group-edit").length === 5');
   assert.equal(count('.board-source'), 1);
   assert.equal(count('.board-column-edit'), 4);
   assert.equal(count('.board-column-edit[data-empty]'), 1);
@@ -120,42 +148,46 @@ try {
   );
 
   // The panel marks the folders that are groups already.
-  assert.equal(count('.board-source .picker-folder .picker-add:disabled'), 4);
+  assert.equal(count('.board-source .picker-folder .picker-add:disabled'), 5);
 
   // A bookmark dragged from the panel into a group that follows a folder: the group keeps it
   // and becomes a list of its own, which Undo takes back.
   drag(center('.board-source .picker-bookmark'), center('.board-item'));
-  wait(`${board}.flat().some(group=>group.kind==='list')`);
-  const list = stored()
-    .flat()
-    .find(group => group.kind === 'list');
+  wait(`${lists}.length === 1`);
+  const list = storedLists()[0];
   assert.ok(list.id.startsWith('list:'));
   assert.ok(list.items.some(item => item.id === 'github'));
-  assert.ok(list.items.length > 1 && list.items.every(item => item.id && item.url));
+  assert.ok(
+    list.items.length > 1 && list.items.every(item => item.id && (item.url || item.folder)),
+  );
   wait('document.querySelector(".board-toast") !== null');
   shot('edit');
   click('.board-toast button');
-  wait(`${board}.flat().every(group=>group.kind==='folder')`);
+  wait(`${lists}.length === 0`);
 
   // A folder dragged from the panel becomes a group where it is dropped.
   click('.board-group-edit .remove-button');
-  wait(`${board}.flat().length === 3`);
+  wait(`${board}.flat().length === 4`);
   drag(
     center('.board-source .picker-folder:has(.picker-add:not(:disabled)) .truncate'),
     center('.board-slot'),
   );
-  wait(`${board}.flat().length === 4`);
-  assert.ok(
-    stored()
-      .flat()
-      .every(group => group.kind === 'folder'),
-  );
+  wait(`${board}.flat().length === 5`);
+  assert.equal(storedLists().length, 0);
 
   // A column's slot makes an empty group, and a bookmark's add button fills it.
   click('.board-slot');
-  wait(`${board}.flat().some(group=>group.kind==='list')`);
+  wait(`${lists}.length === 1`);
   click('.board-source .picker-bookmark .picker-add');
-  wait(`${board}.flat().find(group=>group.kind==='list').items.length === 1`);
+  wait(`${lists}.some(group=>group.items.length === 1)`);
+
+  // A folder dragged onto a group's rows becomes one of them, even one that is a group already.
+  drag(
+    center('.board-source .picker-folder:has(.picker-add:disabled) .truncate'),
+    center('.board-item'),
+  );
+  wait(`${board}.flat().some(group=>group.items?.some(item=>item.folder))`);
+  assert.equal(count('.board-toast'), 1);
 
   // Escape while dragging cancels the drag and stays in edit mode.
   const held = center('.board-column-edit .drag-handle');

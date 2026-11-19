@@ -71,7 +71,6 @@ export function Group({ group, onOpenUrl }: { group: BoardGroupView; onOpenUrl: 
     <section className="board-group" aria-labelledby={heading}>
       <h2 id={heading} className="board-group-title">
         <span className="truncate">{group.title || t('boardUntitledGroup')}</span>
-        <span className="folder-count">{entries.length}</span>
       </h2>
       {entries.length === 0 && <p className="board-group-empty">{t('noBookmarks')}</p>}
       {shown.map(entry =>

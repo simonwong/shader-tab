@@ -32,6 +32,20 @@ describe('reading the stored board', () => {
     ]);
   });
 
+  it('reads a list item as a bookmark, or as a folder when it is marked one', () => {
+    const items = [
+      { id: 'a', url: 'https://a.example/' },
+      { id: 'f', folder: true, url: 'x' },
+      { id: 'g', folder: 'yes' },
+    ];
+    const board = readBoard({ [BOARD_KEY]: { columns: [[{ id: 'mine', kind: 'list', items }]] } });
+    expect(board.columns[0]![0]).toEqual({
+      id: 'mine',
+      kind: 'list',
+      items: [{ id: 'a', url: 'https://a.example/' }, { id: 'f', folder: true }, { id: 'g' }],
+    });
+  });
+
   it('keeps at most the group limit', () => {
     const many = Array.from({ length: MAX_GROUPS + 5 }, (_, index) => group(`f${index}`));
     const board = readBoard({ [BOARD_KEY]: { columns: [many.slice(0, 20), many.slice(20)] } });

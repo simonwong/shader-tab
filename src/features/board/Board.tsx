@@ -9,19 +9,13 @@ import {
 import type { MessageKey } from '../../i18n/en';
 import { useI18n } from '../../i18n/react';
 import { GlassPanel } from '../../components/GlassPanel';
-import { bookmarkRoots, type BookmarkNode } from '../bookmarks/model';
+import type { BookmarkNode } from '../bookmarks/model';
 import type { OpenUrl } from '../navigation/open-bookmark';
 import type { UndoNote } from './BoardEditor';
+import { BoardStart } from './BoardStart';
 import { Group } from './Group';
 import { MAX_COLUMNS, MAX_GROUP_ITEMS, type Board as BoardData } from './model';
-import {
-  boardFolders,
-  changeBoard,
-  fitColumns,
-  resolveBoard,
-  starterFolders,
-  type BoardAction,
-} from './operations';
+import { changeBoard, fitColumns, resolveBoard, type BoardAction } from './operations';
 
 /** Narrowest column, the gap between columns, and the page margin and panel padding around them. */
 const COLUMN_MIN = 232;
@@ -47,8 +41,6 @@ const useColumnsThatFit = (panel: boolean) =>
     );
   });
 
-/** Folder names an empty board lists before "+N". */
-const STARTERS_SHOWN = 6;
 /** How long a change offers to be undone. */
 const UNDO_MS = 8000;
 
@@ -56,6 +48,7 @@ const UNDO_NOTES = {
   removed: 'boardRemoved',
   unfollowed: 'boardUnfollowed',
   trimmed: 'boardTrimmed',
+  started: 'boardStarted',
 } as const satisfies Record<UndoNote, MessageKey>;
 
 /** Dragging, renaming and the bookmarks panel; loaded when the user first edits. */
@@ -120,18 +113,6 @@ export function Board({
   const columns = useMemo(() => fitColumns(resolved, fit), [resolved, fit]);
   const stored = useMemo(() => resolved.map(column => column.map(group => group.id)), [resolved]);
   const empty = !columns.length;
-  // What an empty board offers to start from: folders by name, or the one folder that holds every bookmark.
-  const starters = useMemo(() => {
-    if (!empty) return { folders: [], whole: false };
-    const titles = new Map(boardFolders(tree, untitled).map(folder => [folder.id, folder.title]));
-    const ids = starterFolders(tree);
-    const roots = new Set(bookmarkRoots(tree).roots.map(node => node.id));
-    return {
-      folders: ids.map(id => ({ id, title: titles.get(id) ?? untitled })),
-      whole: ids.length === 1 && roots.has(ids[0]!),
-    };
-  }, [empty, tree, untitled]);
-
   const [editor, setEditor] = useState<Editor>();
   useEffect(() => {
     if (!editing || editor) return;
@@ -190,43 +171,16 @@ export function Board({
   );
 
   if (empty && !editing) {
-    const { folders, whole } = starters;
     return (
       <div className="board-zone">
-        <GlassPanel className="board board-empty ui-surface">
-          <h2>{t('boardEmptyTitle')}</h2>
-          {folders.length === 0 ? (
-            <p>{t('boardNoBookmarks')}</p>
-          ) : (
-            <>
-              <p>{t(whole ? 'boardEmptyHintOne' : 'boardEmptyHint')}</p>
-              {!whole && (
-                <ul className="board-starters">
-                  {folders.slice(0, STARTERS_SHOWN).map(folder => (
-                    <li key={folder.id} className="truncate">
-                      {folder.title}
-                    </li>
-                  ))}
-                  {folders.length > STARTERS_SHOWN && <li>+{folders.length - STARTERS_SHOWN}</li>}
-                </ul>
-              )}
-              <div className="board-empty-actions">
-                <button
-                  className="small-button primary-button"
-                  disabled={saving}
-                  onClick={() =>
-                    change({ type: 'addFolders', folderIds: folders.map(folder => folder.id) })
-                  }
-                >
-                  {whole ? t('boardFillOne', { title: folders[0]!.title }) : t('boardFill')}
-                </button>
-                <button className="small-button" onClick={() => setEditing(true)}>
-                  {t('boardArrange')}
-                </button>
-              </div>
-            </>
-          )}
-        </GlassPanel>
+        <BoardStart
+          tree={tree}
+          fit={fit}
+          disabled={saving}
+          // The user has seen and trimmed it already: it lands as the finished page, with a way back.
+          onKeep={kept => change({ type: 'restore', board: kept }, 'started')}
+          onArrange={() => setEditing(true)}
+        />
         {toast}
       </div>
     );

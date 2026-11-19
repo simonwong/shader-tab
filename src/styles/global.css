@@ -2053,7 +2053,7 @@ details[open] > .picker-folder .folder-chevron {
 }
 
 .board-empty p {
-  margin: 0 0 var(--space-3);
+  margin: 0;
   font-size: var(--text-md);
   line-height: 1.5;
   color: var(--fg-muted);
@@ -2176,12 +2176,6 @@ details[open] > .picker-folder .folder-chevron {
 
 .board-group-edit .board-row {
   height: 28px;
-}
-
-/* Subfolders only show that the folder holds them; they open again once editing is done. */
-.board-group-edit .board-row:not(.board-item) {
-  opacity: 0.6;
-  pointer-events: none;
 }
 
 .board-group-bar {
@@ -2392,31 +2386,105 @@ details[open] > .picker-folder .folder-chevron {
   }
 }
 
-.board-empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+/* A first board, shown before it is kept: the real groups, each one a checkbox. */
+.board-proposal-head {
+  grid-column: 1 / -1;
+  padding: var(--space-1) var(--space-3) var(--space-3);
+  text-align: center;
+}
+
+.board-proposal-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.board-proposal-head p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.board-proposal .board-column {
   gap: var(--space-2);
 }
 
-/* The folders the start button adds, so the first click holds no surprise. */
-.board-starters {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  list-style: none;
+.board-pick {
+  width: 100%;
+  padding: var(--space-2) 0 var(--space-1);
+  border: 1px dashed color-mix(in srgb, var(--fg) 24%, transparent);
+  border-radius: 14px;
+  text-align: left;
+  transition:
+    opacity 200ms ease,
+    border-color 200ms ease;
 }
 
-.board-starters li {
-  max-width: 140px;
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-  background: var(--field);
-  font-size: var(--text-sm);
+.board-pick:hover {
+  border-color: var(--fg-muted);
+}
+
+.board-pick .board-group-title {
+  color: var(--fg);
+}
+
+.board-pick-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The rows are a picture of the group: the whole group is the one thing to click. */
+.board-pick .board-row {
+  pointer-events: none;
+}
+
+.board-pick .board-more {
   color: var(--fg-muted);
+}
+
+.board-pick[aria-checked='false'] {
+  opacity: 0.5;
+}
+
+.board-pick[aria-checked='false'] .board-pick-rows {
+  display: none;
+}
+
+.board-pick-check {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--fg-muted);
+  border-radius: 50%;
+}
+
+.board-pick[aria-checked='true'] .board-pick-check {
+  border-color: transparent;
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* The two ways on close the sheet, under the groups they act on. */
+.board-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+}
+
+.board-proposal-actions .small-button {
+  height: 36px;
+  padding: 0 var(--space-5);
+  font-size: var(--text-md);
+}
+
+.board-proposal-actions .small-button:not(.primary-button) {
+  border-color: color-mix(in srgb, var(--fg) 24%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

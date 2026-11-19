@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BookmarkNode } from '../bookmarks/model';
 import { EMPTY_BOARD, MAX_GROUPS, type Board, type BoardGroup } from './model';
-import { boardFolders, changeBoard, fitColumns, resolveBoard, starterFolders } from './operations';
+import { boardFolders, changeBoard, fitColumns, resolveBoard, starterBoard } from './operations';
 
 const link = (id: string): BookmarkNode => ({ id, title: id, url: `https://${id}.example/` });
 const folder = (id: string, children: BookmarkNode[], title = id): BookmarkNode => ({
@@ -71,6 +71,36 @@ describe('showing the board', () => {
       'Untitled',
     );
     expect(shown[0]![0]!.entries.map(entry => entry.id)).toEqual(['d', 'a']);
+  });
+
+  it('shows a folder a list group holds as one row, where the list has it', () => {
+    const shown = resolveBoard(
+      {
+        columns: [
+          [
+            {
+              id: 'mine',
+              kind: 'list',
+              items: [
+                { id: 'd' },
+                { id: 'docs', folder: true },
+                { id: 'gone', folder: true },
+                { id: 'a' },
+              ],
+            },
+          ],
+        ],
+      },
+      tree,
+      'Untitled',
+    );
+    const entries = shown[0]![0]!.entries;
+    expect(entries.map(entry => `${entry.type}:${entry.id}`)).toEqual([
+      'link:d',
+      'folder:docs',
+      'link:a',
+    ]);
+    expect(entries[1]).toMatchObject({ title: 'docs', count: 1 });
   });
 });
 
@@ -208,7 +238,7 @@ describe('list groups', () => {
     items: items.map(item => ({ id: item, url: `https://${item}.example/` })),
   });
 
-  it('turns a folder group into a list of the links directly in the folder', () => {
+  it('turns a folder group into a list of what is directly in the folder, in its order', () => {
     const start: Board = { columns: [[group('read'), group('work')]] };
     const turned = changeBoard(
       start,
@@ -216,8 +246,24 @@ describe('list groups', () => {
       tree,
     );
     expect(turned.columns).toEqual([
-      [group('read'), { ...list('list:1', 'a', 'b'), title: 'work' }],
+      [
+        group('read'),
+        {
+          id: 'list:1',
+          title: 'work',
+          kind: 'list',
+          items: [
+            { id: 'a', url: 'https://a.example/' },
+            { id: 'b', url: 'https://b.example/' },
+            { id: 'docs', folder: true },
+          ],
+        },
+      ],
     ]);
+    // It shows what the folder group showed.
+    const entries = (board: Board) =>
+      resolveBoard(board, tree, 'Untitled')[0]![1]!.entries.map(entry => entry.id);
+    expect(entries(turned)).toEqual(entries(start));
     // The folder is free to be added again.
     const again = changeBoard(turned, { type: 'addFolders', folderIds: ['work'] }, tree);
     expect(ids(again).flat()).toContain('folder:work');
@@ -268,18 +314,48 @@ describe('list groups', () => {
       tree,
     );
     expect(next.columns).toEqual([[list('list:1', 'b'), list('list:2', 'a', 'd'), group('read')]]);
+    // A folder's id makes a row for the folder.
+    const held = changeBoard(start, { type: 'setItems', items: { 'list:2': ['docs', 'b'] } }, tree);
+    expect(held.columns[0]![1]).toMatchObject({
+      items: [
+        { id: 'docs', folder: true },
+        { id: 'b', url: 'https://b.example/' },
+      ],
+    });
   });
 });
 
 describe('a first board', () => {
-  it('uses the folders in the bookmarks bar that hold links', () => {
-    expect(starterFolders(tree)).toEqual(['work', 'read']);
+  it('follows the bookmarks bar when it holds links, then its folders that hold links', () => {
+    expect(starterBoard(tree).columns).toEqual([[group('1')], [group('work')], [group('read')]]);
+    // Without loose links there is no group for the bar.
+    const folders = starterBoard(chrome([folder('work', [link('a')]), folder('empty', [])]));
+    expect(ids(folders)).toEqual([['folder:work']]);
   });
 
-  it('falls back to the bar, then to another root, then to nothing', () => {
-    expect(starterFolders(chrome([link('a')]))).toEqual(['1']);
-    expect(starterFolders(chrome([], [link('a')]))).toEqual(['2']);
-    expect(starterFolders(chrome([]))).toEqual([]);
+  it('puts each group into the shortest of three columns', () => {
+    const bar = ['p', 'q', 'r', 's'].map(id => folder(id, [link(`${id}1`)]));
+    const board = starterBoard(chrome([folder('big', [link('a'), link('b'), link('c')]), ...bar]));
+    expect(ids(board)).toEqual([
+      ['folder:big'],
+      ['folder:p', 'folder:r'],
+      ['folder:q', 'folder:s'],
+    ]);
+  });
+
+  it('falls back to another root, then to nothing', () => {
+    expect(ids(starterBoard(chrome([], [link('a')])))).toEqual([['folder:2']]);
+    expect(starterBoard(chrome([])).columns).toEqual([]);
+  });
+
+  it('is kept as shown, without the groups left out', () => {
+    const draft = starterBoard(tree);
+    const kept = changeBoard(
+      EMPTY_BOARD,
+      { type: 'restore', board: { columns: draft.columns.slice(0, 2) } },
+      tree,
+    );
+    expect(ids(kept)).toEqual([['folder:1'], ['folder:work']]);
   });
 });
 
