@@ -1913,6 +1913,216 @@ details[open] > .picker-folder .folder-chevron {
   color: var(--fg-muted);
 }
 
+/* Edit and add: out of sight until the pointer or the keyboard reaches the board. */
+.board-tools {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin: -10px -2px -6px;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.board:hover > .board-tools,
+.board:focus-within > .board-tools,
+.board[data-editing] > .board-tools {
+  opacity: 1;
+}
+
+.board-tools .text-button {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.board-tools .text-button:hover:not(:disabled) {
+  background: var(--on);
+  color: var(--fg);
+}
+
+/* ---------- Navigation page: editing ---------- */
+
+/* Columns run the board's full height, so a group can be dropped below a short one. */
+.board[data-editing] {
+  align-items: stretch;
+}
+
+.board-column-edit {
+  gap: var(--space-2);
+  min-height: 96px;
+  border-radius: var(--radius-md);
+  transition: background-color var(--duration-fast) ease;
+}
+
+.board-column-edit[data-empty] {
+  justify-content: center;
+  border: 1px dashed var(--line);
+}
+
+.board-column-edit[data-over] {
+  background: var(--field);
+}
+
+.board-column-new {
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  text-align: center;
+  color: var(--fg-muted);
+}
+
+.board-group-edit {
+  padding: 2px 2px var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--field);
+}
+
+.board-group-edit[data-dragging] {
+  opacity: 0.35;
+}
+
+/* Rows only show what the group holds; links open again once editing is done. */
+.board-group-edit .board-row {
+  height: 28px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.board-group-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 36px;
+  padding: 0 2px 0 6px;
+}
+
+.board-group-bar .icon-button {
+  width: 28px;
+  height: 28px;
+}
+
+.board-title-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 26px;
+}
+
+input.board-title-input:hover,
+input.board-title-input:focus-visible {
+  border-color: var(--line);
+  background: var(--field);
+}
+
+.board-title-input::placeholder {
+  color: var(--fg-muted);
+}
+
+.board-group-lifted {
+  background: var(--fill-surface);
+  cursor: grabbing;
+}
+
+/* ---------- Navigation page: folder picker ---------- */
+
+.board-picker {
+  position: fixed;
+  z-index: 31;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(400px, calc(100vw - 40px));
+  max-height: min(560px, calc(100dvh - 48px));
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--fill-surface);
+  -webkit-backdrop-filter: blur(36px) saturate(1.5);
+  backdrop-filter: blur(36px) saturate(1.5);
+  outline: none;
+  transition:
+    opacity 200ms ease,
+    scale 200ms var(--ease-out);
+}
+
+.board-picker[data-starting-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+
+.board-picker-title {
+  margin: 0;
+  padding: 0 6px;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.board-picker-hint {
+  margin: 0;
+  padding: 0 6px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.board-picker-list {
+  flex: 1;
+  min-height: 0;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.board-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding-inline-end: 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.board-picker-row:hover {
+  background: var(--on);
+}
+
+.board-picker-row:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.board-picker-row > .truncate {
+  flex: 1;
+}
+
+.board-picker-row input {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--fg);
+}
+
+.board-picker-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board {
     animation: none;

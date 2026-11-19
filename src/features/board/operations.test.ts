@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BookmarkNode } from '../bookmarks/model';
 import { EMPTY_BOARD, MAX_GROUPS, type Board, type BoardGroup } from './model';
-import { changeBoard, fitColumns, resolveBoard, starterFolders } from './operations';
+import { boardFolders, changeBoard, fitColumns, resolveBoard, starterFolders } from './operations';
 
 const link = (id: string): BookmarkNode => ({ id, title: id, url: `https://${id}.example/` });
 const folder = (id: string, children: BookmarkNode[], title = id): BookmarkNode => ({
@@ -147,15 +147,20 @@ describe('changing the board', () => {
     expect(ids(board)).toEqual([['folder:read']]);
   });
 
-  it('moves a group within a column, across columns and into a new column', () => {
+  it('arranges groups as the columns of ids it is given', () => {
     const start: Board = { columns: [[group('work'), group('read')], [group('docs')]] };
-    const move = (id: string, column: number, index: number) =>
-      ids(changeBoard(start, { type: 'moveGroup', id, column, index }, tree));
-    expect(move('folder:work', 0, 1)).toEqual([['folder:read', 'folder:work'], ['folder:docs']]);
-    expect(move('folder:work', 1, 0)).toEqual([['folder:read'], ['folder:work', 'folder:docs']]);
-    expect(move('folder:read', 2, 0)).toEqual([['folder:work'], ['folder:docs'], ['folder:read']]);
-    expect(move('folder:docs', 0, 99)).toEqual([['folder:work', 'folder:read', 'folder:docs']]);
-    expect(move('missing', 0, 0)).toEqual(ids(start));
+    const arrange = (columns: string[][]) =>
+      ids(changeBoard(start, { type: 'arrange', columns }, tree));
+    expect(arrange([['folder:read'], [], ['folder:docs', 'folder:work']])).toEqual([
+      ['folder:read'],
+      ['folder:docs', 'folder:work'],
+    ]);
+    // Unknown and repeated ids are skipped; a group left out stays, at the end.
+    expect(arrange([['folder:docs', 'nope', 'folder:docs'], ['folder:work']])).toEqual([
+      ['folder:docs'],
+      ['folder:work', 'folder:read'],
+    ]);
+    expect(arrange([])).toEqual([['folder:work', 'folder:read', 'folder:docs']]);
   });
 });
 
@@ -182,5 +187,16 @@ describe('fitting columns to the window', () => {
     ]);
     expect(fitColumns(columns, 1)).toEqual([['a', 'b', 'c', 'd']]);
     expect(fitColumns(columns, 0)).toEqual([['a', 'b', 'c', 'd']]);
+  });
+});
+
+describe('folders the picker offers', () => {
+  it('lists folders that hold links, nested, with their own link counts', () => {
+    expect(boardFolders(tree, 'Untitled')).toEqual([
+      { id: '1', title: 'Bar', depth: 0, links: 1 },
+      { id: 'work', title: 'work', depth: 1, links: 2 },
+      { id: 'docs', title: 'docs', depth: 2, links: 1 },
+      { id: 'read', title: 'read', depth: 1, links: 1 },
+    ]);
   });
 });

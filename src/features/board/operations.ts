@@ -24,10 +24,14 @@ export type BoardAction =
   | { type: 'removeGroup'; id: string }
   /** An empty title restores a folder group's own name. */
   | { type: 'renameGroup'; id: string; title: string }
-  /** Moves a group to `index` in `column`; a column past the last one starts a new column. */
-  | { type: 'moveGroup'; id: string; column: number; index: number };
+  /**
+   * Lays the groups out as `columns` of group ids: the arrangement the user sees
+   * after a drag. Ids not on the board are skipped; groups it leaves out (added
+   * in another tab meanwhile) keep their place at the end of the last column.
+   */
+  | { type: 'arrange'; columns: string[][] };
 
-const folderGroupId = (folderId: string) => `folder:${folderId}`;
+export const folderGroupId = (folderId: string) => `folder:${folderId}`;
 
 function folderIndex(tree: readonly BookmarkNode[]) {
   const folders = new Map<string, { node: BookmarkNode; path: string[] }>();
@@ -48,6 +52,8 @@ export interface BoardGroupView {
   id: string;
   kind: BoardGroup['kind'];
   title: string;
+  /** What the group is called without a title of its own: the folder's name. */
+  name: string;
   /** Links and, in a folder group, subfolders. */
   entries: MenuEntry[];
 }
@@ -70,15 +76,17 @@ export function resolveBoard(
         const entries = resolveFavorites(group.items, bookmarks, MAX_GROUP_ITEMS).map(
           (bookmark): MenuEntry => ({ type: 'link', id: bookmark.id, bookmark }),
         );
-        return [{ id: group.id, kind: 'list', title: group.title ?? '', entries }];
+        return [{ id: group.id, kind: 'list', title: group.title ?? '', name: '', entries }];
       }
       const folder = folders.get(group.folderId);
       if (!folder) return [];
+      const name = folder.node.title || untitledFolder;
       return [
         {
           id: group.id,
           kind: 'folder',
-          title: group.title ?? (folder.node.title || untitledFolder),
+          title: group.title ?? name,
+          name,
           entries: menuEntries(folder.node.children ?? [], untitledFolder, folder.path),
         },
       ];
@@ -131,6 +139,19 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
       weights[target]! += groupWeight(group, folders);
       count += 1;
     }
+  } else if (action.type === 'arrange') {
+    const groups = new Map(columns.flat().map(group => [group.id, group]));
+    const next = action.columns.slice(0, MAX_COLUMNS).map(ids =>
+      ids.flatMap(id => {
+        const group = groups.get(id);
+        groups.delete(id);
+        return group ? [group] : [];
+      }),
+    );
+    const rest = [...groups.values()];
+    if (rest.length)
+      (next.findLast(column => column.length) ?? next[next.push([]) - 1]!).push(...rest);
+    columns = next;
   } else {
     const found = find(action.id);
     if (!found) return { columns };
@@ -141,12 +162,6 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
       const { title: _title, ...rest } = found.group;
       const title = action.title.trim();
       columns[found.column]![found.index] = title ? { ...rest, title } : rest;
-    } else {
-      columns[found.column]!.splice(found.index, 1);
-      const column = Math.max(0, Math.min(Math.trunc(action.column), columns.length));
-      if (column === columns.length && column < MAX_COLUMNS) columns.push([]);
-      const groups = columns[Math.min(column, columns.length - 1)]!;
-      groups.splice(Math.max(0, Math.min(Math.trunc(action.index), groups.length)), 0, found.group);
     }
   }
   return { columns: columns.filter(column => column.length) };
@@ -181,4 +196,34 @@ export function fitColumns<T>(columns: readonly T[][], count: number): T[][] {
   const shown: T[][] = Array.from({ length: fit }, () => []);
   for (const [index, column] of columns.entries()) shown[index % fit]!.push(...column);
   return shown;
+}
+
+/** A folder the user can add to the board. */
+export interface BoardFolder {
+  id: string;
+  title: string;
+  /** Nesting under Chrome's top-level folders, which are 0. */
+  depth: number;
+  /** Links directly in the folder. */
+  links: number;
+}
+
+/** Every folder that holds a link somewhere inside, in tree order. */
+export function boardFolders(tree: BookmarkNode[], untitledFolder: string): BoardFolder[] {
+  const walk = (nodes: readonly BookmarkNode[], depth: number): BoardFolder[] =>
+    nodes.flatMap(node =>
+      node.url !== undefined || !holdsLinks(node)
+        ? []
+        : [
+            {
+              id: node.id,
+              title: node.title || untitledFolder,
+              depth,
+              links: flattenBookmarks(node.children?.filter(child => child.url !== undefined) ?? [])
+                .length,
+            },
+            ...walk(node.children ?? [], depth + 1),
+          ],
+    );
+  return walk(bookmarkRoots(tree).roots, 0);
 }

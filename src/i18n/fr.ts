@@ -37,6 +37,13 @@ export const fr: Messages = {
   boardEmptyHint: 'Chaque dossier devient un groupe et suit vos favoris Chrome.',
   boardFill: 'Ajouter les dossiers de la barre de favoris',
   boardNoBookmarks: 'Ajoutez des favoris dans Chrome pour les regrouper ici.',
+  boardEdit: 'Modifier',
+  boardDone: 'Terminé',
+  boardAddFolders: 'Ajouter des dossiers',
+  boardAddCount: 'Ajouter {count}',
+  boardGroupTitle: 'Titre du groupe',
+  boardGroupsLimit: 'La page contient au plus {count} groupes.',
+  boardNewColumn: 'Déposez ici pour créer une colonne',
   favoritesHint:
     'Directement dans le dock ou derrière l’étoile. Glissez pour les trier, jusqu’à 10.',
   dragLabel: 'Déplacer {title}',

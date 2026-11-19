@@ -277,7 +277,7 @@ export function App({ platform, boot }: Props) {
   );
 
   const onBoardChange = useCallback(
-    (action: BoardAction) => void runSave(() => platform.updateBoard(action)),
+    (action: BoardAction) => runSave(() => platform.updateBoard(action)),
     [platform, runSave],
   );
 
