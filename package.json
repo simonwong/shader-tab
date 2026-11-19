@@ -21,6 +21,7 @@
     "capture:effects": "node scripts/capture-effects.mjs",
     "review:effects": "node scripts/review-effects.mjs",
     "review:motion": "node scripts/review-motion.mjs",
+    "review:board": "node scripts/review-board.mjs",
     "review:variants": "pnpm build && node scripts/review-variants.mjs",
     "review:locales": "pnpm build && node scripts/review-locales.mjs",
     "perf:measure": "pnpm build && node scripts/measure-performance.mjs"

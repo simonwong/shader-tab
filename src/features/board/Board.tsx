@@ -39,6 +39,9 @@ const useColumnsThatFit = () =>
     ),
   );
 
+/** Folder names an empty board lists before "+N". */
+const STARTERS_SHOWN = 6;
+
 /** A list group's id: unlike a folder group's, it stands for nothing but the group. */
 const newListId = () => `list:${crypto.randomUUID()}`;
 
@@ -85,11 +88,16 @@ export function Board({ board: saved, tree, saving, onChange, onOpenUrl }: Props
     [board, tree, untitled, fit],
   );
   const empty = !columns.length;
-  const starters = useMemo(() => (empty ? starterFolders(tree) : []), [empty, tree]);
-  const anyFolder = useMemo(
-    () => empty && boardFolders(tree, untitled).length > 0,
-    [empty, tree, untitled],
-  );
+  // What an empty board offers: the folders its button adds, by name, and whether there are any to pick.
+  const { starters, anyFolder } = useMemo(() => {
+    if (!empty) return { starters: [], anyFolder: false };
+    const folders = boardFolders(tree, untitled);
+    const titles = new Map(folders.map(folder => [folder.id, folder.title]));
+    return {
+      starters: starterFolders(tree).map(id => ({ id, title: titles.get(id) ?? untitled })),
+      anyFolder: folders.length > 0,
+    };
+  }, [empty, tree, untitled]);
   const groupIds = useMemo(() => new Set(columns.flat().map(group => group.id)), [columns]);
 
   const [editing, setEditing] = useState(false);
@@ -126,13 +134,25 @@ export function Board({ board: saved, tree, saving, onChange, onOpenUrl }: Props
           <h2>{t('boardEmptyTitle')}</h2>
           <p>{anyFolder ? t('boardEmptyHint') : t('boardNoBookmarks')}</p>
           {starters.length > 0 && (
-            <button
-              className="small-button"
-              disabled={saving}
-              onClick={() => change({ type: 'addFolders', folderIds: starters })}
-            >
-              {t('boardFill')}
-            </button>
+            <>
+              <ul className="board-starters">
+                {starters.slice(0, STARTERS_SHOWN).map(folder => (
+                  <li key={folder.id} className="truncate">
+                    {folder.title}
+                  </li>
+                ))}
+                {starters.length > STARTERS_SHOWN && <li>+{starters.length - STARTERS_SHOWN}</li>}
+              </ul>
+              <button
+                className="small-button primary-button"
+                disabled={saving}
+                onClick={() =>
+                  change({ type: 'addFolders', folderIds: starters.map(folder => folder.id) })
+                }
+              >
+                {t('boardFill')}
+              </button>
+            </>
           )}
           {anyFolder && (
             <button className="text-button" onClick={() => setPicking(true)}>

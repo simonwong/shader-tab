@@ -2178,6 +2178,26 @@ input.board-title-input:focus-visible {
   margin-top: var(--space-1);
 }
 
+/* The folders the fill button adds, so the first click holds no surprise. */
+.board-starters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.board-starters li {
+  max-width: 140px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--field);
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board {
     animation: none;
