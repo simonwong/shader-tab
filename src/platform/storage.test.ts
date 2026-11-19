@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { BOARD_KEY } from '../features/board/model';
 import type { BookmarkNode } from '../features/bookmarks/model';
 import { FAVORITES_KEY, MAX_FAVORITES } from '../features/favorites/model';
 import { EFFECT_IDS } from '../effects/presets';
@@ -208,4 +209,29 @@ it('notifies favorites and preferences watchers only of their own keys', async (
   await platform.updatePreferences({ motion: 'still' });
   expect(favorites).toHaveBeenCalledTimes(1);
   expect(preferences).toHaveBeenCalledTimes(1);
+});
+
+it('adds board groups under one lock, so concurrent tabs keep each other’s groups', async () => {
+  tree[0]!.children!.push({ id: 'x', title: 'X', children: [link('m')] });
+  tree[0]!.children!.push({ id: 'y', title: 'Y', children: [link('n')] });
+  const store = memoryStore();
+  const platform = storage(store);
+  await Promise.all([
+    platform.updateBoard({ type: 'addFolders', folderIds: ['x'] }),
+    platform.updateBoard({ type: 'addFolders', folderIds: ['y', 'gone'] }),
+  ]);
+  const board = await platform.getBoard();
+  expect(board.columns.flat().map(group => group.id)).toEqual(['folder:x', 'folder:y']);
+  expect(store.items[BOARD_KEY]).toEqual(board);
+});
+
+it('notifies board watchers of the board key only', async () => {
+  const store = memoryStore();
+  const platform = storage(store);
+  const listener = vi.fn<() => void>();
+  platform.watchBoard(listener);
+  await platform.updatePreferences({ appearance: 'night' });
+  expect(listener).not.toHaveBeenCalled();
+  await platform.updateBoard({ type: 'addFolders', folderIds: ['1'] });
+  expect(listener).toHaveBeenCalledTimes(1);
 });

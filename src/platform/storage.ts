@@ -1,3 +1,4 @@
+import { BOARD_KEY, readBoard } from '../features/board/model';
 import { flattenBookmarks, type BookmarkNode } from '../features/bookmarks/model';
 import {
   FAVORITES_KEY,
@@ -44,15 +45,18 @@ export type StoragePlatform = Pick<
   Platform,
   | 'getFavorites'
   | 'updateFavorites'
+  | 'getBoard'
+  | 'updateBoard'
   | 'nextEffectVariant'
   | 'getPreferences'
   | 'updatePreferences'
   | 'watchFavorites'
+  | 'watchBoard'
   | 'watchPreferences'
 >;
 
 /**
- * Favorites, shuffle bags and preferences on top of a `Store`: storage formats,
+ * Favorites, the board, shuffle bags and preferences on top of a `Store`: storage formats,
  * migrations and the locks that keep tabs from overwriting each other.
  */
 export function createStorage({
@@ -65,7 +69,7 @@ export function createStorage({
   const lock = (name: string, task: () => Promise<void>) =>
     navigator.locks.request(lockPrefix + name, task);
 
-  // The favorites and preferences queries at startup share one full read. Later
+  // The favorites, board and preferences queries at startup share one full read. Later
   // refreshes read on their own, so a refresh triggered by a write never joins a
   // read that started before it.
   let startupRead: Promise<Record<string, unknown>> | undefined;
@@ -96,6 +100,17 @@ export function createStorage({
         const legacy = legacyFavoriteKeys(items);
         if (legacy.length) await store.remove(legacy);
       }),
+    getBoard: async () => readBoard(await readAll()),
+    updateBoard: action =>
+      lock('board', async () => {
+        // Loaded on the first change: only the navigation page changes the board.
+        const [items, tree, { changeBoard }] = await Promise.all([
+          store.get([BOARD_KEY]),
+          getTree(),
+          import('../features/board/operations'),
+        ]);
+        await store.set({ [BOARD_KEY]: changeBoard(readBoard(items), action, tree) });
+      }),
     nextEffectVariant: async (effect, hidden) => {
       const key = variantShuffleKey(effect);
       const { variant } = drawVariant(effect, (await store.get([key]))[key], random, hidden);
@@ -113,6 +128,7 @@ export function createStorage({
         if (Object.keys(patch).length) await store.set(preferenceEntries(patch, data));
       }),
     watchFavorites: listener => store.watch(isFavoriteKey, listener),
+    watchBoard: listener => store.watch(key => key === BOARD_KEY, listener),
     watchPreferences: listener => store.watch(key => key.startsWith(PREFERENCE_PREFIX), listener),
   };
 }

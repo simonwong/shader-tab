@@ -22,6 +22,8 @@ export interface BootState {
   background: Record<Theme, string>;
   /** Whether that background reads light or dark, per theme. */
   tone: Record<Theme, Tone>;
+  /** Lets the navigation page's chunk load before the saved preferences arrive. */
+  pageLayout: Preferences['pageLayout'];
 }
 
 const isTheme = (value: unknown): value is Theme => value === 'day' || value === 'night';
@@ -55,6 +57,8 @@ export function readBoot(): Partial<BootState> {
   }
   const tone = value.tone as Record<string, unknown> | undefined;
   if (isTone(tone?.day) && isTone(tone.night)) boot.tone = { day: tone.day, night: tone.night };
+  if (value.pageLayout === 'board' || value.pageLayout === 'ambient')
+    boot.pageLayout = value.pageLayout;
   return boot;
 }
 

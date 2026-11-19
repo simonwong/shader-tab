@@ -30,6 +30,13 @@ export const fr: Messages = {
   noBookmarks: 'Aucun favori',
   untitledFolder: 'Dossier sans titre',
   showMore: 'Afficher plus · {count} restants',
+  pageLayout: 'Nouvel onglet',
+  pageAmbient: 'Arrière-plan et dock',
+  pageBoard: 'Page de navigation',
+  boardEmptyTitle: 'Vos dossiers sur une page',
+  boardEmptyHint: 'Chaque dossier devient un groupe et suit vos favoris Chrome.',
+  boardFill: 'Ajouter les dossiers de la barre de favoris',
+  boardNoBookmarks: 'Ajoutez des favoris dans Chrome pour les regrouper ici.',
   favoritesHint:
     'Directement dans le dock ou derrière l’étoile. Glissez pour les trier, jusqu’à 10.',
   dragLabel: 'Déplacer {title}',

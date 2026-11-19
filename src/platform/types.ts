@@ -1,4 +1,6 @@
 import type { EffectId } from '../effects/presets';
+import type { Board } from '../features/board/model';
+import type { BoardAction } from '../features/board/operations';
 import type { BookmarkNode } from '../features/bookmarks/model';
 import type { FavoriteAction, FavoriteRef } from '../features/favorites/model';
 import type { PreferenceUpdate, Preferences } from '../features/preferences/model';
@@ -15,6 +17,9 @@ export interface Platform {
   getTree: () => Promise<BookmarkNode[]>;
   getFavorites: () => Promise<FavoriteRef[]>;
   updateFavorites: (action: FavoriteAction) => Promise<void>;
+  /** The navigation page's groups. */
+  getBoard: () => Promise<Board>;
+  updateBoard: (action: BoardAction) => Promise<void>;
   /**
    * Picks the next variant for `effect` from its persisted shuffle bag, skipping
    * `hidden` variant keys. Resolves after a single read; recording the draw
@@ -31,5 +36,6 @@ export interface Platform {
   openUrl: (url: string, background: boolean) => Promise<void>;
   watchBookmarks: (listener: Listener) => Unsubscribe;
   watchFavorites: (listener: Listener) => Unsubscribe;
+  watchBoard: (listener: Listener) => Unsubscribe;
   watchPreferences: (listener: Listener) => Unsubscribe;
 }

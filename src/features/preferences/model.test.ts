@@ -47,6 +47,7 @@ it('deduplicates known effects and preserves valid appearance settings', () => {
       }),
     ),
   ).toEqual({
+    pageLayout: 'ambient',
     language: 'auto',
     appearance: 'night',
     effects: ['dithering', 'grain-gradient', ...LATER],

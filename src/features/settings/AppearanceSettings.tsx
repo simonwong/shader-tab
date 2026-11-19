@@ -39,6 +39,11 @@ const MOTION_LABELS: Record<Motion, MessageKey> = {
   lively: 'motionLively',
 };
 
+const PAGE_LAYOUTS = [
+  ['ambient', 'pageAmbient'],
+  ['board', 'pageBoard'],
+] as const;
+
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)');
 function subscribeReducedMotion(listener: () => void) {
   const query = reducedMotion();
@@ -223,6 +228,24 @@ export function AppearanceSettings(props: Props) {
             </button>
           </div>
         )}
+      </section>
+
+      <section className="settings-section" aria-labelledby="page-layout-heading">
+        <h2 id="page-layout-heading">{t('pageLayout')}</h2>
+        <div className="setting-row">
+          <div className="segmented" role="group" aria-label={t('pageLayout')}>
+            {PAGE_LAYOUTS.map(([value, label]) => (
+              <button
+                key={value}
+                disabled={disabled}
+                aria-pressed={preferences.pageLayout === value}
+                onClick={() => onChange({ pageLayout: value })}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="settings-section" aria-labelledby="navigation-heading">

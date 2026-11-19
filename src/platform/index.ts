@@ -12,12 +12,15 @@ export async function createPlatform(): Promise<Platform> {
     getTree: unavailable,
     getFavorites: unavailable,
     updateFavorites: unavailable,
+    getBoard: unavailable,
+    updateBoard: unavailable,
     nextEffectVariant: unavailable,
     getPreferences: unavailable,
     updatePreferences: unavailable,
     openUrl: unavailable,
     watchBookmarks: () => () => {},
     watchFavorites: () => () => {},
+    watchBoard: () => () => {},
     watchPreferences: () => () => {},
   };
 }

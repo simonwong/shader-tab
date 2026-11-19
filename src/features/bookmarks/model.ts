@@ -76,7 +76,8 @@ export type MenuEntry =
   | { type: 'link'; bookmark: Bookmark; id: string }
   | { type: 'folder'; id: string; title: string; children: MenuEntry[]; count: number };
 
-function menuEntries(
+/** Menu entries for `nodes`, whose ancestors' titles are `path`. Links the page cannot open drop out. */
+export function menuEntries(
   nodes: BookmarkNode[],
   untitledFolder: string,
   path: string[] = [],

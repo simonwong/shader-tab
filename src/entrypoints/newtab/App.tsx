@@ -17,6 +17,7 @@ import { SourceBadge } from '../../effects/SourceBadge';
 import { resolveVariant } from '../../effects/variants';
 import { flattenBookmarks, rootMenu } from '../../features/bookmarks/model';
 import { sortBookmarkTree } from '../../features/bookmarks/sorting';
+import type { BoardAction } from '../../features/board/operations';
 import {
   changeFavorites,
   resolveFavorites,
@@ -49,6 +50,7 @@ const loadSettings = () =>
   );
 
 type OnboardingComponent = typeof import('../../features/onboarding/Onboarding').Onboarding;
+type BoardComponent = typeof import('../../features/board/Board').Board;
 
 const NO_FAVORITES: FavoriteRef[] = [];
 
@@ -65,6 +67,7 @@ export function App({ platform, boot }: Props) {
   const tree = useLiveQuery(platform.getTree, platform.watchBookmarks);
   const savedFavorites = useLiveQuery(platform.getFavorites, platform.watchFavorites);
   const savedPreferences = useLiveQuery(platform.getPreferences, platform.watchPreferences);
+  const savedBoard = useLiveQuery(platform.getBoard, platform.watchBoard);
   const saves = useSaveQueue();
   const { run: runSave, setError: setSaveError } = saves;
   const preferenceEdits = useOptimistic<Partial<Preferences>>(savedPreferences.data);
@@ -76,8 +79,9 @@ export function App({ platform, boot }: Props) {
         ...DEFAULT_PREFERENCES,
         appearance: boot.appearance ?? DEFAULT_PREFERENCES.appearance,
         language: boot.language ?? DEFAULT_PREFERENCES.language,
+        pageLayout: boot.pageLayout ?? DEFAULT_PREFERENCES.pageLayout,
       },
-    [savedPreferences.data, boot.appearance, boot.language],
+    [savedPreferences.data, boot.appearance, boot.language, boot.pageLayout],
   );
   const preferences = useMemo(
     () =>
@@ -100,6 +104,7 @@ export function App({ platform, boot }: Props) {
   const settingsFailed = useRef(false);
   const [notice, setNotice] = useState<Error>();
   const [Onboarding, setOnboarding] = useState<OnboardingComponent>();
+  const [Board, setBoard] = useState<BoardComponent>();
   const settingsButton = useRef<HTMLButtonElement>(null);
   const favoritesButton = useRef<HTMLButtonElement>(null);
   const settingsReturnFocus = useRef<HTMLElement | null>(null);
@@ -131,11 +136,18 @@ export function App({ platform, boot }: Props) {
     () => resolveFavorites(favoriteRefs, bookmarks),
     [favoriteRefs, bookmarks],
   );
-  const readError = tree.error || savedFavorites.error || savedPreferences.error;
-  const ready = tree.data !== undefined && savedFavorites.data !== undefined && preferencesReady;
+  const readError =
+    tree.error || savedFavorites.error || savedPreferences.error || savedBoard.error;
+  const ready =
+    tree.data !== undefined &&
+    savedFavorites.data !== undefined &&
+    savedBoard.data !== undefined &&
+    preferencesReady;
+  // Before the saved preferences load this is the cached layout, which only starts the chunk early.
+  const boardPage = preferences.pageLayout === 'board';
   const shownError = readError || saves.error;
   // Shown once the data it decides from (favorites, the bookmarks bar) has loaded.
-  const showOnboarding = ready && preferences.onboarding;
+  const showOnboarding = ready && preferences.onboarding && !boardPage;
   const tone = selection
     ? resolveVariant(selection.effect, selection.variant).tone(theme)
     : (boot.tone?.[theme] ?? defaultTone(theme));
@@ -159,6 +171,22 @@ export function App({ platform, boot }: Props) {
     };
   }, [showOnboarding, Onboarding]);
 
+  // The navigation page stays out of the entry chunk too.
+  useEffect(() => {
+    if (!boardPage || Board) return;
+    let current = true;
+    import('../../features/board/Board').then(
+      module => current && setBoard(() => module.Board),
+      (error: unknown) => {
+        console.warn('Could not load the navigation page.', error);
+        if (current) setNotice(new MessageError('readFailed'));
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [boardPage, Board]);
+
   useEffect(() => {
     document.title = platform.mode === 'preview' ? t('previewTitle') : t('newTab');
   }, [t, platform.mode]);
@@ -178,8 +206,16 @@ export function App({ platform, boot }: Props) {
       locale,
       background: { day: variant.background('day'), night: variant.background('night') },
       tone: { day: variant.tone('day'), night: variant.tone('night') },
+      pageLayout: preferences.pageLayout,
     });
-  }, [preferencesReady, selection, preferences.appearance, preferences.language, locale]);
+  }, [
+    preferencesReady,
+    selection,
+    preferences.appearance,
+    preferences.language,
+    preferences.pageLayout,
+    locale,
+  ]);
 
   const { closeNow, setPanel } = dock;
   const openSettings = useCallback(() => {
@@ -240,6 +276,11 @@ export function App({ platform, boot }: Props) {
     [platform, bookmarks, beginFavoriteEdit, runSave, setSaveError],
   );
 
+  const onBoardChange = useCallback(
+    (action: BoardAction) => void runSave(() => platform.updateBoard(action)),
+    [platform, runSave],
+  );
+
   const onOpenUrl = useCallback(
     (url: string, background: boolean) => {
       platform.openUrl(url, background).catch((error: unknown) => {
@@ -264,6 +305,7 @@ export function App({ platform, boot }: Props) {
         data-mode={platform.mode}
         data-effect={selection?.effect ?? pageBackground.effect}
         data-tone={tone}
+        data-page={boardPage ? 'board' : 'ambient'}
       >
         {selection ? (
           <AmbientBackground
@@ -277,7 +319,16 @@ export function App({ platform, boot }: Props) {
           <div className="ambient-background boot-background" aria-hidden="true" />
         )}
         {/* Its width depends on the layout, entries and favorites; showing defaults first would jump. */}
-        {(ready || readError) && (
+        {boardPage && ready && Board && (
+          <Board
+            board={savedBoard.data!}
+            tree={sortedTree}
+            saving={saves.busy}
+            onChange={onBoardChange}
+            onOpenUrl={onOpenUrl}
+          />
+        )}
+        {!boardPage && (ready || readError) && (
           <Dock
             showFavorites={preferences.showFavorites}
             showBookmarks={preferences.showBookmarks}
@@ -362,6 +413,7 @@ export function App({ platform, boot }: Props) {
                   tree.retry();
                   savedFavorites.retry();
                   savedPreferences.retry();
+                  savedBoard.retry();
                 }}
               >
                 {t('retry')}

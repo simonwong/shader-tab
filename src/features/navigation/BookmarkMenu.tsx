@@ -17,7 +17,8 @@ interface ItemsProps {
   onOpenUrl: OpenUrl;
 }
 
-function Items({ entries, onEnter, onLeave, onOpenUrl }: ItemsProps) {
+/** Rows of a menu popup: links, nested folders and "Show more". Goes inside a `Menu.Popup`. */
+export function BookmarkMenuItems({ entries, onEnter, onLeave, onOpenUrl }: ItemsProps) {
   const { t } = useI18n();
   const [limit, setLimit] = useState(PAGE);
   if (!entries.length)
@@ -60,7 +61,7 @@ function Items({ entries, onEnter, onLeave, onOpenUrl }: ItemsProps) {
                   onPointerEnter={onEnter}
                   onPointerLeave={onLeave}
                 >
-                  <Items
+                  <BookmarkMenuItems
                     entries={entry.children}
                     onEnter={onEnter}
                     onLeave={onLeave}
@@ -162,7 +163,7 @@ export function BookmarkMenu({
             onPointerEnter={items.onEnter}
             onPointerLeave={items.onLeave}
           >
-            <Items {...items} />
+            <BookmarkMenuItems {...items} />
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

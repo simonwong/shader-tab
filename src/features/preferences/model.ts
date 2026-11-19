@@ -18,6 +18,8 @@ export const PREFERENCE_PREFIX = 'preference:v1:';
  */
 export const REMOVED_EFFECTS_KEY = `${PREFERENCE_PREFIX}removedEffects`;
 export interface Preferences {
+  /** What a new tab opens to: the background with the dock, or the navigation page. */
+  pageLayout: PageLayout;
   language: Language;
   appearance: 'system' | 'day' | 'night';
   effects: EffectId[];
@@ -38,7 +40,9 @@ export interface Preferences {
   onboarding: boolean;
 }
 export type FavoritesLayout = 'tray' | 'dock';
+export type PageLayout = 'ambient' | 'board';
 export const DEFAULT_PREFERENCES: Preferences = {
+  pageLayout: 'ambient',
   language: 'auto',
   appearance: 'system',
   effects: [...EFFECT_IDS],
@@ -82,6 +86,8 @@ export function readPreferences(data: Record<string, unknown>): Preferences {
   const hidden = get('hiddenVariants');
   const pinned = get('pinnedVariant');
   return {
+    // Only a stored 'board' opens the navigation page; a value from a later version reads as the default.
+    pageLayout: get('pageLayout') === 'board' ? 'board' : 'ambient',
     language: isLanguage(get('language')) ? (get('language') as Language) : 'auto',
     appearance: appearance === 'day' || appearance === 'night' ? appearance : 'system',
     effects: ids.length ? ids : [...DEFAULT_PREFERENCES.effects],

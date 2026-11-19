@@ -65,11 +65,13 @@ export function legacyFavoriteKeys(items: Record<string, unknown>): string[] {
 /**
  * Maps saved favorites to current bookmarks in saved order. An id match wins;
  * a favorite whose id no longer exists falls back to an unused bookmark with
- * the same URL. Favorites that match nothing are skipped.
+ * the same URL. Favorites that match nothing are skipped. At most `limit`
+ * bookmarks come back.
  */
 export function resolveFavorites(
   refs: readonly FavoriteRef[],
   bookmarks: readonly Bookmark[],
+  limit = MAX_FAVORITES,
 ): Bookmark[] {
   const byId = new Map(bookmarks.map(bookmark => [bookmark.id, bookmark]));
   const byUrl = new Map<string, Bookmark[]>();
@@ -89,7 +91,7 @@ export function resolveFavorites(
       resolved.push(bookmark);
     }
   }
-  return resolved.slice(0, MAX_FAVORITES);
+  return resolved.slice(0, limit);
 }
 
 const toRef = (bookmark: Bookmark): FavoriteRef => ({ id: bookmark.id, url: bookmark.url });
