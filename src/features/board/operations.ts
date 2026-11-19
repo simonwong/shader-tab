@@ -7,13 +7,14 @@ import {
 } from '../bookmarks/model';
 import { resolveFavorites } from '../favorites/model';
 import {
+  BOARD_KEY,
   MAX_COLUMNS,
   MAX_GROUPS,
   MAX_GROUP_ITEMS,
   type Board,
   type BoardGroup,
   type FolderGroup,
-  type ListGroup,
+  readBoard,
 } from './model';
 
 /** Columns a board starts with when its first groups are added. */
@@ -29,22 +30,34 @@ export type BoardAction =
    * Lays the groups out as `columns` of group ids: the arrangement the user sees
    * after a drag. Ids not on the board are skipped; groups it leaves out (added
    * in another tab meanwhile) keep their place at the end of the last column.
+   * `added` is a group the drag brought in, placed where `columns` names it.
    */
-  | { type: 'arrange'; columns: string[][] }
-  /** Adds an empty list group under `id`, which the caller makes up, to the shortest column. */
-  | { type: 'addList'; id: string }
+  | { type: 'arrange'; columns: string[][]; added?: NewGroup }
   /**
    * Turns a folder group into a list group `listId` holding the links directly in
    * the folder, in place and under the title it showed. The folder can then be
-   * added again.
+   * added again. `items` are the bookmark ids it holds instead, when the change
+   * that stopped it following the folder also changed what it holds.
    */
-  | { type: 'toList'; id: string; listId: string; untitledFolder: string }
+  | { type: 'toList'; id: string; listId: string; untitledFolder: string; items?: string[] }
   /**
    * Sets what list groups hold: bookmark ids in order, by group id. One action
    * covers adding, removing, reordering and moving between groups. Bookmarks
    * that no longer exist and repeats are skipped.
    */
-  | { type: 'setItems'; items: Record<string, string[]> };
+  | { type: 'setItems'; items: Record<string, string[]> }
+  /** Several changes that one drop or click makes together. */
+  | { type: 'all'; actions: BoardAction[] }
+  /** Puts back the board as it was before a change: what Undo does. */
+  | { type: 'restore'; board: Board };
+
+/** A group dragged onto the board: a folder, or a new list with its first bookmarks. */
+export type NewGroup =
+  | { kind: 'folder'; folderId: string }
+  | { kind: 'list'; id: string; items: string[] };
+
+/** A list group's id: unlike a folder group's, it stands for nothing but the group. */
+export const newListId = () => `list:${crypto.randomUUID()}`;
 
 export const folderGroupId = (folderId: string) => `folder:${folderId}`;
 
@@ -123,6 +136,9 @@ const groupWeight = (group: BoardGroup, folders: ReturnType<typeof folderIndex>)
  * group limit.
  */
 export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNode[]): Board {
+  if (action.type === 'all')
+    return action.actions.reduce((next, each) => changeBoard(next, each, tree), board);
+  if (action.type === 'restore') board = readBoard({ [BOARD_KEY]: action.board });
   const folders = folderIndex(tree);
   let columns = board.columns
     .map(column => column.filter(group => group.kind !== 'folder' || folders.has(group.folderId)))
@@ -135,7 +151,20 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
     return undefined;
   };
 
-  if (action.type === 'addFolders') {
+  /** List items for bookmark ids: those that exist, once each, up to the limit. */
+  const refs = (ids: readonly string[]) => {
+    const bookmarks = new Map(flattenBookmarks(tree).map(bookmark => [bookmark.id, bookmark]));
+    return [...new Set(ids)]
+      .flatMap(id => {
+        const bookmark = bookmarks.get(id);
+        return bookmark ? [{ id, url: bookmark.url }] : [];
+      })
+      .slice(0, MAX_GROUP_ITEMS);
+  };
+
+  if (action.type === 'restore') {
+    // The board is already the one to put back.
+  } else if (action.type === 'addFolders') {
     let count = columns.reduce((sum, column) => sum + column.length, 0);
     const wanted = [...new Set(action.folderIds)].filter(
       id => folders.has(id) && !find(folderGroupId(id)),
@@ -156,6 +185,17 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
     }
   } else if (action.type === 'arrange') {
     const groups = new Map(columns.flat().map(group => [group.id, group]));
+    const { added } = action;
+    if (added && groups.size < MAX_GROUPS) {
+      const id = added.kind === 'folder' ? folderGroupId(added.folderId) : added.id;
+      if (groups.has(id)) {
+        // Already here: the drop only moves it.
+      } else if (added.kind === 'list') {
+        groups.set(id, { id, kind: 'list', items: refs(added.items) });
+      } else if (folders.has(added.folderId)) {
+        groups.set(id, { id, kind: 'folder', folderId: added.folderId });
+      }
+    }
     const next = action.columns.slice(0, MAX_COLUMNS).map(ids =>
       ids.flatMap(id => {
         const group = groups.get(id);
@@ -167,26 +207,11 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
     if (rest.length)
       (next.findLast(column => column.length) ?? next[next.push([]) - 1]!).push(...rest);
     columns = next;
-  } else if (action.type === 'addList') {
-    const count = columns.reduce((sum, column) => sum + column.length, 0);
-    if (count >= MAX_GROUPS || find(action.id)) return { columns };
-    const weights = columns.map(column =>
-      column.reduce((sum, group) => sum + groupWeight(group, folders), 0),
-    );
-    const target = weights.indexOf(Math.min(...weights));
-    const group: ListGroup = { id: action.id, kind: 'list', items: [] };
-    columns = target < 0 ? [[group]] : columns.with(target, [...columns[target]!, group]);
   } else if (action.type === 'setItems') {
-    const bookmarks = new Map(flattenBookmarks(tree).map(bookmark => [bookmark.id, bookmark]));
     columns = columns.map(column =>
       column.map(group => {
         const wanted = Object.hasOwn(action.items, group.id) ? action.items[group.id] : undefined;
-        if (group.kind !== 'list' || !wanted) return group;
-        const items = [...new Set(wanted)].flatMap(id => {
-          const bookmark = bookmarks.get(id);
-          return bookmark ? [{ id, url: bookmark.url }] : [];
-        });
-        return { ...group, items: items.slice(0, MAX_GROUP_ITEMS) };
+        return group.kind === 'list' && wanted ? { ...group, items: refs(wanted) } : group;
       }),
     );
   } else {
@@ -206,9 +231,7 @@ export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNod
         id: action.listId,
         title: found.group.title ?? (folder.node.title || action.untitledFolder),
         kind: 'list',
-        items: flattenBookmarks(links)
-          .slice(0, MAX_GROUP_ITEMS)
-          .map(bookmark => ({ id: bookmark.id, url: bookmark.url })),
+        items: refs(action.items ?? links.map(node => node.id)),
       };
     }
   }

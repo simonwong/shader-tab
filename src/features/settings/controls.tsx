@@ -1,0 +1,80 @@
+import type { ReactNode } from 'react';
+
+/** One setting: its name and an optional line under it on the left, its control on the right. */
+export function Row({
+  label,
+  hint,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  hint?: ReactNode;
+  /** The control's id, when the control is a form field the label should focus. */
+  htmlFor?: string;
+  children: ReactNode;
+}) {
+  const Label = htmlFor ? 'label' : 'span';
+  return (
+    <div className="setting-row">
+      <Label className="setting-label" htmlFor={htmlFor}>
+        <span>{label}</span>
+        {hint && <small>{hint}</small>}
+      </Label>
+      {children}
+    </div>
+  );
+}
+
+export function Switch({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <button
+      className="switch"
+      role="switch"
+      aria-label={label}
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={onChange}
+    >
+      <span />
+    </button>
+  );
+}
+
+export function Segmented<Value extends string | number>({
+  label,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: Value;
+  options: readonly (readonly [Value, string])[];
+  disabled: boolean;
+  onChange: (value: Value) => void;
+}) {
+  return (
+    <div className="segmented" role="group" aria-label={label}>
+      {options.map(([option, text]) => (
+        <button
+          key={option}
+          disabled={disabled}
+          aria-pressed={value === option}
+          onClick={() => onChange(option)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}

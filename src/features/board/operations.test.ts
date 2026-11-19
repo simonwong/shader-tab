@@ -162,6 +162,43 @@ describe('changing the board', () => {
     ]);
     expect(arrange([])).toEqual([['folder:work', 'folder:read', 'folder:docs']]);
   });
+
+  it('places a group a drag brought in where the columns name it', () => {
+    const start: Board = { columns: [[group('work')]] };
+    const dropped = changeBoard(
+      start,
+      {
+        type: 'arrange',
+        columns: [['folder:read', 'folder:work']],
+        added: { kind: 'folder', folderId: 'read' },
+      },
+      tree,
+    );
+    expect(ids(dropped)).toEqual([['folder:read', 'folder:work']]);
+    const list = changeBoard(
+      start,
+      {
+        type: 'arrange',
+        columns: [['folder:work'], ['list:1']],
+        added: { kind: 'list', id: 'list:1', items: ['d', 'gone', 'd'] },
+      },
+      tree,
+    );
+    expect(list.columns[1]).toEqual([
+      { id: 'list:1', kind: 'list', items: [{ id: 'd', url: 'https://d.example/' }] },
+    ]);
+    // A folder that is gone adds nothing.
+    const gone = changeBoard(
+      start,
+      {
+        type: 'arrange',
+        columns: [['folder:x', 'folder:work']],
+        added: { kind: 'folder', folderId: 'x' },
+      },
+      tree,
+    );
+    expect(ids(gone)).toEqual([['folder:work']]);
+  });
 });
 
 describe('list groups', () => {
@@ -169,16 +206,6 @@ describe('list groups', () => {
     id,
     kind: 'list',
     items: items.map(item => ({ id: item, url: `https://${item}.example/` })),
-  });
-
-  it('adds an empty list group to the shortest column, once', () => {
-    const start: Board = { columns: [[group('work')], [group('read')]] };
-    const added = changeBoard(start, { type: 'addList', id: 'list:1' }, tree);
-    expect(ids(added)).toEqual([['folder:work'], ['folder:read', 'list:1']]);
-    expect(ids(changeBoard(added, { type: 'addList', id: 'list:1' }, tree))).toEqual(ids(added));
-    expect(ids(changeBoard(EMPTY_BOARD, { type: 'addList', id: 'list:1' }, tree))).toEqual([
-      ['list:1'],
-    ]);
   });
 
   it('turns a folder group into a list of the links directly in the folder', () => {
@@ -194,6 +221,40 @@ describe('list groups', () => {
     // The folder is free to be added again.
     const again = changeBoard(turned, { type: 'addFolders', folderIds: ['work'] }, tree);
     expect(ids(again).flat()).toContain('folder:work');
+  });
+
+  it('turns a folder group into a list holding what the drop left in it', () => {
+    const start: Board = { columns: [[list('list:1', 'd'), group('work')]] };
+    const next = changeBoard(
+      start,
+      {
+        type: 'all',
+        actions: [
+          { type: 'setItems', items: { 'list:1': [] } },
+          {
+            type: 'toList',
+            id: 'folder:work',
+            listId: 'list:2',
+            untitledFolder: 'Untitled',
+            items: ['b', 'd', 'a'],
+          },
+        ],
+      },
+      tree,
+    );
+    expect(next.columns).toEqual([
+      [list('list:1'), { ...list('list:2', 'b', 'd', 'a'), title: 'work' }],
+    ]);
+  });
+
+  it('puts back an earlier board, without what is malformed or gone', () => {
+    const before: Board = { columns: [[group('work')], [group('gone'), list('list:1', 'a')]] };
+    const undone = changeBoard(
+      { columns: [[group('read')]] },
+      { type: 'restore', board: before },
+      tree,
+    );
+    expect(undone.columns).toEqual([[group('work')], [list('list:1', 'a')]]);
   });
 
   it('sets what list groups hold, skipping repeats, missing bookmarks and other groups', () => {

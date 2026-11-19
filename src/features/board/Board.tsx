@@ -8,10 +8,11 @@ import {
 } from 'react';
 import { useI18n } from '../../i18n/react';
 import { GlassPanel } from '../../components/GlassPanel';
-import type { BookmarkNode } from '../bookmarks/model';
+import { bookmarkRoots, type BookmarkNode } from '../bookmarks/model';
 import type { OpenUrl } from '../navigation/open-bookmark';
+import type { UndoNote } from './BoardEditor';
 import { Group } from './Group';
-import { MAX_COLUMNS, MAX_GROUPS, type Board as BoardData } from './model';
+import { MAX_COLUMNS, type Board as BoardData } from './model';
 import {
   boardFolders,
   changeBoard,
@@ -25,27 +26,32 @@ import {
 const COLUMN_MIN = 232;
 const COLUMN_GAP = 8;
 const PAGE_INSET = 2 * 32 + 2 * 12;
+/** The bookmarks panel beside the board while editing, with its gap; below `PANEL_BESIDE` it lies under the board instead. */
+const PANEL_WIDTH = 296;
+const PANEL_BESIDE = 760;
 
 const subscribeResize = (change: () => void) => {
   window.addEventListener('resize', change);
   return () => window.removeEventListener('resize', change);
 };
-/** How many columns of the narrowest width fit the window. */
-const useColumnsThatFit = () =>
-  useSyncExternalStore(subscribeResize, () =>
-    Math.max(
+/** How many columns of the narrowest width fit the window, beside the bookmarks panel when it shows. */
+const useColumnsThatFit = (panel: boolean) =>
+  useSyncExternalStore(subscribeResize, () => {
+    const beside = panel && window.innerWidth > PANEL_BESIDE ? PANEL_WIDTH : 0;
+    return Math.max(
       1,
-      Math.floor((window.innerWidth - PAGE_INSET + COLUMN_GAP) / (COLUMN_MIN + COLUMN_GAP)),
-    ),
-  );
+      Math.floor(
+        (window.innerWidth - PAGE_INSET - beside + COLUMN_GAP) / (COLUMN_MIN + COLUMN_GAP),
+      ),
+    );
+  });
 
 /** Folder names an empty board lists before "+N". */
 const STARTERS_SHOWN = 6;
+/** How long a change offers to be undone. */
+const UNDO_MS = 8000;
 
-/** A list group's id: unlike a folder group's, it stands for nothing but the group. */
-const newListId = () => `list:${crypto.randomUUID()}`;
-
-/** Dragging, renaming and the folder picker; loaded when the user first edits. */
+/** Dragging, renaming and the bookmarks panel; loaded when the user first edits. */
 type Editor = typeof import('./BoardEditor');
 
 interface Props {
@@ -53,6 +59,9 @@ interface Props {
   board: BoardData;
   /** Chrome's bookmark tree, in the order the user chose for bookmarks. */
   tree: BookmarkNode[];
+  /** The editor is open. The page owns this, so settings can open it too. */
+  editing: boolean;
+  onEditingChange: (editing: boolean) => void;
   /** Saves are in flight; the button that fills an empty board waits. */
   saving: boolean;
   /** Resolves false when the save failed. */
@@ -64,49 +73,59 @@ interface Props {
  * The navigation page: bookmark groups in columns on one glass sheet. Columns
  * that do not fit the window fold under the ones before them.
  */
-export function Board({ board: saved, tree, saving, onChange, onOpenUrl }: Props) {
+export function Board({
+  board: saved,
+  tree,
+  editing,
+  onEditingChange: setEditing,
+  saving,
+  onChange,
+  onOpenUrl,
+}: Props) {
   const { t } = useI18n();
-  const fit = useColumnsThatFit();
+  const fit = useColumnsThatFit(editing);
   const untitled = t('untitledFolder');
   // An edit shows at once; it gives way to the saved board when that changes, or when the save fails.
   const [edited, setEdited] = useState<{ from: BoardData; board: BoardData }>();
   const board = edited?.from === saved ? edited.board : saved;
+  // The board before the last change that can be undone, and why it can.
+  const [undo, setUndo] = useState<{ note: UndoNote; board: BoardData }>();
   const change = useCallback(
-    (action: BoardAction) => {
-      setEdited(current => ({
-        from: saved,
-        board: changeBoard(current?.from === saved ? current.board : saved, action, tree),
-      }));
+    (action: BoardAction, note?: UndoNote) => {
+      setUndo(note && { note, board });
+      setEdited({ from: saved, board: changeBoard(board, action, tree) });
       void onChange(action).then(done => {
         if (!done) setEdited(undefined);
       });
     },
-    [saved, tree, onChange],
+    [saved, board, tree, onChange],
   );
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(undefined), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
   const columns = useMemo(
     () => fitColumns(resolveBoard(board, tree, untitled), fit),
     [board, tree, untitled, fit],
   );
   const empty = !columns.length;
-  // What an empty board offers: the folders its button adds, by name, and whether there are any to pick.
-  const { starters, anyFolder } = useMemo(() => {
-    if (!empty) return { starters: [], anyFolder: false };
-    const folders = boardFolders(tree, untitled);
-    const titles = new Map(folders.map(folder => [folder.id, folder.title]));
+  // What an empty board offers to start from: folders by name, or the one folder that holds every bookmark.
+  const starters = useMemo(() => {
+    if (!empty) return { folders: [], whole: false };
+    const titles = new Map(boardFolders(tree, untitled).map(folder => [folder.id, folder.title]));
+    const ids = starterFolders(tree);
+    const roots = new Set(bookmarkRoots(tree).roots.map(node => node.id));
     return {
-      starters: starterFolders(tree).map(id => ({ id, title: titles.get(id) ?? untitled })),
-      anyFolder: folders.length > 0,
+      folders: ids.map(id => ({ id, title: titles.get(id) ?? untitled })),
+      whole: ids.length === 1 && roots.has(ids[0]!),
     };
   }, [empty, tree, untitled]);
-  const groupIds = useMemo(() => new Set(columns.flat().map(group => group.id)), [columns]);
 
-  const [editing, setEditing] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [editor, setEditor] = useState<Editor>();
-  if (editing && empty) setEditing(false);
-  const wanted = editing || picking;
   useEffect(() => {
-    if (!wanted || editor) return;
+    if (!editing || editor) return;
     let current = true;
     import('./BoardEditor').then(
       module => current && setEditor(module),
@@ -115,99 +134,103 @@ export function Board({ board: saved, tree, saving, onChange, onOpenUrl }: Props
     return () => {
       current = false;
     };
-  }, [wanted, editor]);
+  }, [editing, editor]);
+  useEffect(() => {
+    if (!editing) return;
+    const leave = (event: KeyboardEvent) => {
+      // Escape first ends what it is closer to: a drag, or a title being typed.
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.target instanceof HTMLInputElement) return;
+      setEditing(false);
+    };
+    window.addEventListener('keydown', leave);
+    return () => window.removeEventListener('keydown', leave);
+  }, [editing, setEditing]);
 
-  const picker = picking && editor && (
-    <editor.FolderPicker
-      tree={tree}
-      added={groupIds}
-      room={MAX_GROUPS - groupIds.size}
-      onAdd={folderIds => change({ type: 'addFolders', folderIds })}
-      onClose={() => setPicking(false)}
-    />
+  // The bookmarks panel mounts in the zone, beside the board rather than inside its glass.
+  const [zone, setZone] = useState<HTMLDivElement | null>(null);
+  const toast = undo && (
+    <div className="glass board-toast ui-surface" role="status">
+      <span>{t(undo.note === 'removed' ? 'boardRemoved' : 'boardUnfollowed')}</span>
+      <button
+        className="text-button"
+        onClick={() => change({ type: 'restore', board: undo.board })}
+      >
+        {t('undo')}
+      </button>
+    </div>
   );
 
-  if (empty)
+  if (empty && !editing) {
+    const { folders, whole } = starters;
     return (
       <div className="board-zone">
         <GlassPanel className="board board-empty ui-surface">
           <h2>{t('boardEmptyTitle')}</h2>
-          <p>{anyFolder ? t('boardEmptyHint') : t('boardNoBookmarks')}</p>
-          {starters.length > 0 && (
+          {folders.length === 0 ? (
+            <p>{t('boardNoBookmarks')}</p>
+          ) : (
             <>
-              <ul className="board-starters">
-                {starters.slice(0, STARTERS_SHOWN).map(folder => (
-                  <li key={folder.id} className="truncate">
-                    {folder.title}
-                  </li>
-                ))}
-                {starters.length > STARTERS_SHOWN && <li>+{starters.length - STARTERS_SHOWN}</li>}
-              </ul>
-              <button
-                className="small-button primary-button"
-                disabled={saving}
-                onClick={() =>
-                  change({ type: 'addFolders', folderIds: starters.map(folder => folder.id) })
-                }
-              >
-                {t('boardFill')}
-              </button>
+              <p>{t(whole ? 'boardEmptyHintOne' : 'boardEmptyHint')}</p>
+              {!whole && (
+                <ul className="board-starters">
+                  {folders.slice(0, STARTERS_SHOWN).map(folder => (
+                    <li key={folder.id} className="truncate">
+                      {folder.title}
+                    </li>
+                  ))}
+                  {folders.length > STARTERS_SHOWN && <li>+{folders.length - STARTERS_SHOWN}</li>}
+                </ul>
+              )}
+              <div className="board-empty-actions">
+                <button
+                  className="small-button primary-button"
+                  disabled={saving}
+                  onClick={() =>
+                    change({ type: 'addFolders', folderIds: folders.map(folder => folder.id) })
+                  }
+                >
+                  {whole ? t('boardFillOne', { title: folders[0]!.title }) : t('boardFill')}
+                </button>
+                <button className="small-button" onClick={() => setEditing(true)}>
+                  {t('boardArrange')}
+                </button>
+              </div>
             </>
           )}
-          {anyFolder && (
-            <button className="text-button" onClick={() => setPicking(true)}>
-              {t('boardAddFolders')}
-            </button>
-          )}
         </GlassPanel>
-        {picker}
+        {toast}
       </div>
     );
+  }
   // While editing, one more column stands open for groups to be dragged into.
   const spare = editing && columns.length < Math.min(fit, MAX_COLUMNS);
   return (
-    <div className="board-zone">
+    <div className="board-zone" ref={setZone} data-editing={editing || undefined}>
       <GlassPanel
         className="board ui-surface"
         role="navigation"
         aria-label={t('pageBoard')}
         data-editing={editing || undefined}
-        style={{ '--board-columns': columns.length + (spare ? 1 : 0) } as CSSProperties}
+        style={
+          { '--board-columns': Math.max(1, columns.length + (spare ? 1 : 0)) } as CSSProperties
+        }
       >
         <div className="board-tools">
           <button
-            className="text-button"
-            disabled={groupIds.size >= MAX_GROUPS}
-            onClick={() => setPicking(true)}
+            className={editing ? 'small-button primary-button' : 'text-button'}
+            onClick={() => setEditing(!editing)}
           >
-            {t('boardAddFolders')}
-          </button>
-          <button
-            className="text-button"
-            disabled={groupIds.size >= MAX_GROUPS}
-            onClick={() => {
-              change({ type: 'addList', id: newListId() });
-              setEditing(true);
-            }}
-          >
-            {t('boardNewGroup')}
-          </button>
-          <button className="text-button" onClick={() => setEditing(!editing)}>
             {t(editing ? 'boardDone' : 'boardEdit')}
           </button>
         </div>
-        {editing && editor ? (
+        {editing && editor && zone ? (
           <editor.BoardEditor
             columns={columns}
             tree={tree}
             spare={spare}
-            onArrange={arranged => change({ type: 'arrange', columns: arranged })}
-            onRename={(id, title) => change({ type: 'renameGroup', id, title })}
-            onRemove={id => change({ type: 'removeGroup', id })}
-            onToList={id =>
-              change({ type: 'toList', id, listId: newListId(), untitledFolder: untitled })
-            }
-            onItems={items => change({ type: 'setItems', items })}
+            host={zone}
+            onChange={change}
           />
         ) : (
           columns.map((column, index) => (
@@ -221,7 +244,7 @@ export function Board({ board: saved, tree, saving, onChange, onOpenUrl }: Props
           ))
         )}
       </GlassPanel>
-      {picker}
+      {toast}
     </div>
   );
 }

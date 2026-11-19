@@ -32,6 +32,8 @@ try {
   const results = [];
   for (const [mode, expected] of modes) {
     run('press', 'Control+,');
+    wait('document.querySelector("[role=dialog]") !== null');
+    evaluate(`document.querySelector('[data-section="bookmarks"]').click()`);
     wait('document.querySelector("#bookmark-sort") !== null');
     run('select', '#bookmark-sort', mode);
     wait(`document.querySelector('#bookmark-sort').value==='${mode}'`);
@@ -65,6 +67,8 @@ try {
   for (const width of [1440, 390, 320]) {
     run('set', 'viewport', String(width), '844');
     run('press', 'Control+,');
+    wait('document.querySelector("[role=dialog]") !== null');
+    evaluate(`document.querySelector('[data-section="bookmarks"]').click()`);
     wait('document.querySelector("#bookmark-sort") !== null');
     evaluate("document.querySelector('#bookmark-sort').scrollIntoView({block:'center'})");
     const layout = evaluate(

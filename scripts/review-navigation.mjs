@@ -22,6 +22,8 @@ try {
   run('screenshot', resolve(output, 'favorites-desktop.png'));
   run('find', 'role', 'button', 'click', '--name', '设置', '--exact');
   wait('document.querySelector("[role=dialog]") !== null');
+  evaluate(`document.querySelector('[data-section="bookmarks"]').click()`);
+  wait('document.querySelector(".pinned-row") !== null');
   assert.equal(evaluate('document.querySelectorAll(".pinned-row").length'), 6);
   run('press', 'Escape');
   wait('document.querySelector("[role=dialog]") === null');

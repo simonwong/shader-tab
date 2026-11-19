@@ -7,6 +7,7 @@ import {
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
+  useDraggable,
   useDroppable,
   useSensor,
   useSensors,
@@ -22,35 +23,67 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Dialog } from '@base-ui/react/dialog';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon, DragDropVerticalIcon, Search01Icon } from '@hugeicons/core-free-icons';
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  Cancel01Icon,
+  DragDropVerticalIcon,
+  Search01Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
 import { SiteMark } from '../../components/SiteMark';
 import { flattenBookmarks, type Bookmark, type BookmarkNode } from '../bookmarks/model';
-import { BookmarkPicker } from '../settings/BookmarkPicker';
-import { bookmarkPickerTree } from '../settings/bookmark-tree';
+import { bookmarkPickerTree, type PickerEntry } from '../settings/bookmark-tree';
 import { FolderMark } from './Group';
 import { MAX_GROUP_ITEMS, MAX_GROUPS } from './model';
-import { boardFolders, folderGroupId, type BoardGroupView } from './operations';
+import {
+  folderGroupId,
+  newListId,
+  resolveBoard,
+  type BoardAction,
+  type BoardGroupView,
+} from './operations';
 
-/** Rows of a folder group shown while editing, enough to tell the groups apart. */
-const PREVIEW_ROWS = 4;
+/** Rows of one branch of the bookmarks panel shown at a time. */
+const BRANCH_ROWS = 40;
 
 /*
  * Ids in the drag context. A group goes by its own id (`folder:…`, `list:…`).
- * A bookmark in a list group goes by the group it rested in and its bookmark
- * id, so the same bookmark in two groups stays two rows, and a row keeps its id
- * while a drag carries it to another group.
+ * A bookmark in a group goes by the group it rested in and its bookmark id, so
+ * the same bookmark in two groups stays two rows, and a row keeps its id while
+ * a drag carries it to another group. A row of the bookmarks panel goes by
+ * `src|folder|…` or `src|link|…`; while it is dragged, a stand-in on the board
+ * shows where it would land: the folder's group, the bookmark's row, or a new
+ * group around that row.
  */
 const COLUMN = 'column:';
 const ITEM = 'item|';
 const ITEMS = 'items|';
+const SOURCE = 'src|';
+const NEW_GROUP = 'list:new';
 const itemKey = (groupId: string, bookmarkId: string) => `${ITEM}${groupId}|${bookmarkId}`;
+const sourceKey = (bookmarkId: string) => itemKey('src', bookmarkId);
 const bookmarkOf = (key: string) => key.slice(key.lastIndexOf('|') + 1);
 const isItem = (id: unknown) => String(id).startsWith(ITEM);
-const rowCount = (group: BoardGroupView) =>
-  group.entries.filter(entry => entry.type !== 'divider').length;
+
+interface Source {
+  kind: 'folder' | 'link';
+  id: string;
+}
+function sourceOf(id: unknown): Source | undefined {
+  const text = String(id);
+  if (!text.startsWith(SOURCE)) return undefined;
+  const rest = text.slice(SOURCE.length);
+  const cut = rest.indexOf('|');
+  return { kind: rest.slice(0, cut) === 'folder' ? 'folder' : 'link', id: rest.slice(cut + 1) };
+}
+
+const links = (group: BoardGroupView) =>
+  group.entries.flatMap(entry => (entry.type === 'link' ? [entry.id] : []));
+const subfolders = (group: BoardGroupView) =>
+  group.entries.filter(entry => entry.type === 'folder');
 
 type Lists = Record<string, string[]>;
 
@@ -60,30 +93,37 @@ function columnOf(columns: string[][], id: string): number {
   return columns.findIndex(column => column.includes(id));
 }
 
-/** The list group holding row `id`, or the group a list's own drop area names. */
+/** The group holding row `id`, or the group a list's own drop area names. */
 function listOf(lists: Lists, id: string): string | undefined {
   if (id.startsWith(ITEMS)) return id.slice(ITEMS.length);
   return Object.keys(lists).find(groupId => lists[groupId]!.includes(id));
 }
 
+/** How far inside the board a drop target is: a row, a group's list, a group, a column. */
+function depth(id: unknown) {
+  const text = String(id);
+  if (text.startsWith(ITEM)) return 0;
+  if (text.startsWith(ITEMS)) return 1;
+  return text.startsWith(COLUMN) ? 3 : 2;
+}
+
 /**
- * A bookmark lands on rows and lists, a group on groups and columns: the one
- * under the pointer, a row or group before the area around it; the nearest for
- * the keyboard.
+ * A bookmark lands on rows and lists, a group or folder on groups and columns,
+ * and a bookmark from the panel on any of them: the innermost under the
+ * pointer. The keyboard, which has no pointer, takes the nearest; a row dragged
+ * from the panel lands nowhere once it leaves the board.
  */
 const collide: CollisionDetection = args => {
+  const source = sourceOf(args.active.id);
   const item = isItem(args.active.id);
   const droppableContainers = args.droppableContainers.filter(({ id }) => {
-    const text = String(id);
-    return item === (text.startsWith(ITEM) || text.startsWith(ITEMS));
+    if (source?.kind === 'link') return true;
+    return item === depth(id) < 2;
   });
   const hits = pointerWithin({ ...args, droppableContainers });
-  if (!hits.length) return closestCorners({ ...args, droppableContainers });
-  const inner = hits.find(({ id }) => {
-    const text = String(id);
-    return !text.startsWith(COLUMN) && !text.startsWith(ITEMS);
-  });
-  return inner ? [inner] : hits;
+  if (!hits.length) return source ? [] : closestCorners({ ...args, droppableContainers });
+  const inner = Math.min(...hits.map(({ id }) => depth(id)));
+  return hits.filter(({ id }) => depth(id) === inner);
 };
 
 function ItemRow({ bookmark, children }: { bookmark: Bookmark; children?: ReactNode }) {
@@ -116,7 +156,7 @@ function EditItem({
       {...listeners}
       className="board-row board-item"
       aria-label={t('dragLabel', { title: bookmark.title })}
-      data-dragging={isDragging || undefined}
+      data-dragging={isDragging || id === sourceKey(bookmark.id) || undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       <ItemRow bookmark={bookmark}>
@@ -135,16 +175,19 @@ function EditItem({
   );
 }
 
-/** A list group's bookmarks: rows to drag, and room to drop one when it holds none. */
+/** A group's bookmarks: rows to drag, and room to drop one when it holds none. */
 function EditList({
   groupId,
   keys,
   bookmarks,
+  hint,
   onRemove,
 }: {
   groupId: string;
   keys: string[];
   bookmarks: ReadonlyMap<string, Bookmark>;
+  /** Says where bookmarks come from, in a group that holds nothing. */
+  hint: boolean;
   onRemove: (key: string) => void;
 }) {
   const { t } = useI18n();
@@ -161,60 +204,32 @@ function EditList({
           );
         })}
       </SortableContext>
-      {!keys.length && <p className="board-group-empty">{t('boardListEmpty')}</p>}
+      {hint && !keys.length && <p className="board-group-empty">{t('boardListEmpty')}</p>}
     </div>
-  );
-}
-
-function GroupBar({
-  count,
-  handle,
-  title,
-  remove,
-}: {
-  count: number;
-  handle: ReactNode;
-  title: ReactNode;
-  remove?: ReactNode;
-}) {
-  return (
-    <div className="board-group-bar">
-      {handle}
-      {title}
-      <span className="folder-count">{count}</span>
-      {remove}
-    </div>
-  );
-}
-
-/** The first rows of a group, as a reminder of what it holds. */
-function Preview({ group }: { group: BoardGroupView }) {
-  const entries = group.entries.filter(entry => entry.type !== 'divider');
-  return (
-    <>
-      {entries.slice(0, PREVIEW_ROWS).map(entry => (
-        <div key={entry.id} className="board-row">
-          {entry.type === 'link' ? <ItemRow bookmark={entry.bookmark} /> : <FolderMark />}
-          {entry.type === 'folder' && <span className="truncate">{entry.title}</span>}
-        </div>
-      ))}
-      {entries.length > PREVIEW_ROWS && (
-        <div className="board-row board-more">+{entries.length - PREVIEW_ROWS}</div>
-      )}
-    </>
   );
 }
 
 function EditGroup({
   group,
   count,
+  standIn,
+  target,
+  fresh,
   children,
+  onTarget,
   onRename,
   onRemove,
 }: {
   group: BoardGroupView;
   count: number;
+  /** Shows where a row dragged from the panel would land; not on the board yet. */
+  standIn: boolean;
+  /** The group the panel's add buttons fill. */
+  target: boolean;
+  /** Just made by the user: its title takes the focus. */
+  fresh: boolean;
   children: ReactNode;
+  onTarget: () => void;
   onRename: (title: string) => void;
   onRemove: () => void;
 }) {
@@ -243,84 +258,251 @@ function EditGroup({
     <section
       ref={setNodeRef}
       className="board-group board-group-edit"
-      data-dragging={isDragging || undefined}
+      data-dragging={isDragging || standIn || undefined}
+      data-target={target || undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
+      onPointerDownCapture={onTarget}
+      onFocusCapture={onTarget}
     >
-      <GroupBar
-        count={count}
-        handle={
-          <button
-            ref={setActivatorNodeRef}
-            {...attributes}
-            {...listeners}
-            className="drag-handle"
-            aria-label={t('dragLabel', { title: shownTitle })}
-          >
-            <HugeiconsIcon aria-hidden="true" icon={DragDropVerticalIcon} size={16} />
-          </button>
-        }
-        title={
-          <input
-            className="board-title-input"
-            aria-label={t('boardGroupTitle')}
-            placeholder={group.name || t('boardUntitledGroup')}
-            value={typed ?? group.title}
-            maxLength={60}
-            onChange={event => setTyped(event.target.value)}
-            onBlur={finish}
-            onKeyDown={event => {
-              if (event.key !== 'Enter' && event.key !== 'Escape') return;
-              reverted.current = event.key === 'Escape';
-              event.currentTarget.blur();
-            }}
-          />
-        }
-        remove={
-          <button
-            className="icon-button remove-button"
-            aria-label={t('removeLabel', { title: shownTitle })}
-            onClick={onRemove}
-          >
-            <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={14} />
-          </button>
-        }
-      />
+      <div className="board-group-bar">
+        <button
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          className="drag-handle"
+          aria-label={t('dragLabel', { title: shownTitle })}
+        >
+          <HugeiconsIcon aria-hidden="true" icon={DragDropVerticalIcon} size={16} />
+        </button>
+        {group.kind === 'folder' && (
+          <span className="board-follows" title={t('boardFollows')}>
+            <FolderMark />
+          </span>
+        )}
+        <input
+          className="board-title-input"
+          aria-label={t('boardGroupTitle')}
+          placeholder={group.name || t('boardUntitledGroup')}
+          value={typed ?? group.title}
+          maxLength={60}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- the user just made this group; naming it is the next step
+          autoFocus={fresh}
+          onChange={event => setTyped(event.target.value)}
+          onBlur={finish}
+          onKeyDown={event => {
+            if (event.key !== 'Enter' && event.key !== 'Escape') return;
+            reverted.current = event.key === 'Escape';
+            event.currentTarget.blur();
+          }}
+        />
+        <span className="folder-count">{count}</span>
+        <button
+          className="icon-button remove-button"
+          aria-label={t('removeLabel', { title: shownTitle })}
+          onClick={onRemove}
+        >
+          <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={14} />
+        </button>
+      </div>
       {children}
     </section>
   );
 }
 
-function Column({ index, ids, children }: { index: number; ids: string[]; children: ReactNode }) {
+function Column({
+  index,
+  ids,
+  armed,
+  full,
+  onNew,
+  children,
+}: {
+  index: number;
+  ids: string[];
+  /** Something is being dragged: the column shows as a place to drop it. */
+  armed: boolean;
+  /** The board holds all the groups it can. */
+  full: boolean;
+  onNew: () => void;
+  children: ReactNode;
+}) {
   const { t } = useI18n();
   const { setNodeRef, isOver } = useDroppable({ id: `${COLUMN}${index}` });
   return (
     <div
       ref={setNodeRef}
       className="board-column board-column-edit"
+      data-armed={armed || undefined}
       data-over={isOver || undefined}
       data-empty={!ids.length || undefined}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         {children}
       </SortableContext>
-      {!ids.length && <p className="board-column-new">{t('boardNewColumn')}</p>}
+      {!full && (
+        <button className="board-slot" onClick={onNew}>
+          <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={14} />
+          {t(ids.length ? 'boardNewGroup' : 'boardNewColumn')}
+        </button>
+      )}
     </div>
   );
 }
 
-/** Adds bookmarks to one list group; each lands as it is picked. */
-function BookmarkAdder({
-  tree,
-  held,
-  onAdd,
-  onClose,
-}: {
-  tree: BookmarkNode[];
-  /** Ids of the bookmarks the group holds. */
-  held: Set<string>;
-  onAdd: (bookmarkId: string) => void;
-  onClose: () => void;
+interface PanelProps {
+  /** Folders that are groups already. */
+  onBoard: ReadonlySet<string>;
+  /** Bookmarks the group being filled holds. */
+  held: ReadonlySet<string>;
+  /** No room for another group, or for another bookmark in the group being filled. */
+  noGroups: boolean;
+  noItems: boolean;
+  onAddFolder: (folderId: string) => void;
+  onAddLink: (bookmarkId: string) => void;
+}
+
+function SourceFolder({
+  entry,
+  level,
+  searching,
+  ...props
+}: PanelProps & {
+  entry: Extract<PickerEntry, { type: 'folder' }>;
+  level: number;
+  searching: boolean;
 }) {
+  const { t } = useI18n();
+  const [expanded, setExpanded] = useState(level === 0);
+  const open = searching || expanded;
+  const added = props.onBoard.has(entry.id);
+  const { listeners, setNodeRef, isDragging } = useDraggable({
+    id: `${SOURCE}folder|${entry.id}`,
+    disabled: added || props.noGroups,
+  });
+  return (
+    <li>
+      <details
+        open={open}
+        onToggle={event => {
+          if (!searching) setExpanded(event.currentTarget.open);
+        }}
+      >
+        <summary
+          ref={setNodeRef}
+          {...listeners}
+          className="picker-folder board-source-row"
+          data-dragging={isDragging || undefined}
+          style={{ paddingLeft: Math.min(level, 5) * 12 + 6 }}
+        >
+          <HugeiconsIcon
+            aria-hidden="true"
+            icon={ArrowRight01Icon}
+            className="folder-chevron"
+            size={12}
+          />
+          <FolderMark />
+          <span className="truncate">{entry.title}</span>
+          <small>{entry.count}</small>
+          <button
+            className="picker-add"
+            aria-label={t(added ? 'addedLabel' : 'addLabel', { title: entry.title })}
+            disabled={added || props.noGroups}
+            onPointerDown={event => event.stopPropagation()}
+            onClick={event => {
+              // The button sits in the summary; its click is not a toggle.
+              event.preventDefault();
+              props.onAddFolder(entry.id);
+            }}
+          >
+            <HugeiconsIcon aria-hidden="true" icon={added ? Tick02Icon : Add01Icon} size={14} />
+          </button>
+        </summary>
+        {open && (
+          <SourceBranch
+            {...props}
+            entries={entry.children}
+            level={level + 1}
+            searching={searching}
+          />
+        )}
+      </details>
+    </li>
+  );
+}
+
+function SourceLink({
+  bookmark,
+  level,
+  held,
+  noItems,
+  onAddLink,
+}: Pick<PanelProps, 'held' | 'noItems' | 'onAddLink'> & { bookmark: Bookmark; level: number }) {
+  const { t } = useI18n();
+  const added = held.has(bookmark.id);
+  const { listeners, setNodeRef, isDragging } = useDraggable({
+    id: `${SOURCE}link|${bookmark.id}`,
+  });
+  return (
+    <li
+      ref={setNodeRef}
+      {...listeners}
+      className="picker-bookmark board-source-row"
+      data-dragging={isDragging || undefined}
+      style={{ paddingLeft: Math.min(level, 5) * 12 + 22 }}
+    >
+      <SiteMark bookmark={bookmark} size="menu" />
+      <span className="truncate">{bookmark.title}</span>
+      <button
+        className="picker-add"
+        aria-label={t(added ? 'addedLabel' : 'addLabel', { title: bookmark.title })}
+        disabled={added || noItems}
+        onPointerDown={event => event.stopPropagation()}
+        onClick={() => onAddLink(bookmark.id)}
+      >
+        <HugeiconsIcon aria-hidden="true" icon={added ? Tick02Icon : Add01Icon} size={14} />
+      </button>
+    </li>
+  );
+}
+
+function SourceBranch({
+  entries,
+  level,
+  searching,
+  ...props
+}: PanelProps & { entries: PickerEntry[]; level: number; searching: boolean }) {
+  const { t } = useI18n();
+  const [limit, setLimit] = useState(BRANCH_ROWS);
+  return (
+    <ul className="picker-branch">
+      {entries
+        .slice(0, limit)
+        .map(entry =>
+          entry.type === 'folder' ? (
+            <SourceFolder
+              key={entry.id}
+              {...props}
+              entry={entry}
+              level={level}
+              searching={searching}
+            />
+          ) : (
+            <SourceLink key={entry.id} {...props} bookmark={entry.bookmark} level={level} />
+          ),
+        )}
+      {entries.length > limit && (
+        <li>
+          <button className="text-button" onClick={() => setLimit(limit + BRANCH_ROWS)}>
+            {t('showMore', { count: entries.length - limit })}
+          </button>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+/** The user's bookmarks beside the board: every folder and bookmark is a row to drag onto it, or to add with its button. */
+function SourcePanel({ tree, ...props }: PanelProps & { tree: BookmarkNode[] }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
@@ -330,50 +512,48 @@ function BookmarkAdder({
     () => bookmarkPickerTree(tree, deferredQuery, untitled),
     [tree, deferredQuery, untitled],
   );
-  const full = held.size >= MAX_GROUP_ITEMS;
   return (
-    <Dialog.Root open onOpenChange={open => !open && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="settings-overlay" />
-        <Dialog.Popup className="glass board-picker ui-surface">
-          <Dialog.Title className="board-picker-title">{t('boardAddBookmarks')}</Dialog.Title>
-          <label className="search-field">
-            <HugeiconsIcon aria-hidden="true" icon={Search01Icon} size={15} />
-            <span className="sr-only">{t('searchBookmarks')}</span>
-            <input
-              type="search"
-              placeholder={t('searchPlaceholder', { count: total })}
-              value={query}
-              onChange={event => setQuery(event.target.value)}
-            />
-          </label>
-          <div className="board-picker-list" aria-label={t('bookmarkFolders')}>
-            <BookmarkPicker
-              key={deferredQuery}
-              entries={entries}
-              selected={held}
-              searching={Boolean(deferredQuery.trim())}
-              disabled={false}
-              full={full}
-              onAdd={onAdd}
-            />
-            {!entries.length && (
-              <p className="quiet-state">{t(query ? 'noMatches' : 'addBookmarksHint')}</p>
-            )}
-          </div>
-          {full && (
-            <p className="board-picker-hint" role="status">
-              {t('boardGroupFull', { count: MAX_GROUP_ITEMS })}
-            </p>
-          )}
-          <footer className="board-picker-actions">
-            <Dialog.Close className="small-button">{t('boardDone')}</Dialog.Close>
-          </footer>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <aside className="glass board-source ui-surface" aria-label={t('allBookmarks')}>
+      <h2>{t('allBookmarks')}</h2>
+      <p className="board-source-hint">{t('boardSourceHint')}</p>
+      <label className="search-field">
+        <HugeiconsIcon aria-hidden="true" icon={Search01Icon} size={15} />
+        <span className="sr-only">{t('searchBookmarks')}</span>
+        <input
+          type="search"
+          placeholder={t('searchPlaceholder', { count: total })}
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <div className="board-source-list">
+        <SourceBranch
+          key={deferredQuery}
+          {...props}
+          entries={entries}
+          level={0}
+          searching={Boolean(deferredQuery.trim())}
+        />
+        {!entries.length && (
+          <p className="quiet-state">{t(query ? 'noMatches' : 'addBookmarksHint')}</p>
+        )}
+      </div>
+      {(props.noGroups || props.noItems) && (
+        <p className="board-source-hint" role="status">
+          {props.noGroups
+            ? t('boardGroupsLimit', { count: MAX_GROUPS })
+            : t('boardGroupFull', { count: MAX_GROUP_ITEMS })}
+        </p>
+      )}
+    </aside>
   );
 }
+
+/** dnd-kit moves things in script, which the stylesheet's reduced-motion rule does not reach. */
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Why a change can be undone: a group was removed, or one stopped following its folder. */
+export type UndoNote = 'removed' | 'unfollowed';
 
 interface EditorProps {
   /** The groups as shown, in the columns that fit the window. */
@@ -381,66 +561,86 @@ interface EditorProps {
   tree: BookmarkNode[];
   /** Whether one more column stands open after the last. */
   spare: boolean;
-  /** The columns after a drop, as group ids, without the empty ones. */
-  onArrange: (columns: string[][]) => void;
-  onRename: (id: string, title: string) => void;
-  onRemove: (id: string) => void;
-  /** Stops a folder group following its folder, so its bookmarks can be edited. */
-  onToList: (id: string) => void;
-  /** What the named list groups now hold: bookmark ids in order. */
-  onItems: (items: Lists) => void;
+  /** Where the bookmarks panel goes: beside the board, outside its glass. */
+  host: HTMLElement;
+  onChange: (action: BoardAction, undo?: UndoNote) => void;
 }
 
-interface Drag {
-  id: string;
+interface Layout {
   columns: string[][];
   lists: Lists;
 }
+interface Drag extends Layout {
+  id: string;
+}
 
 /**
- * The board's groups while editing: drag groups between columns, rename and
- * remove them, and in list groups add, drag and remove single bookmarks.
+ * The board while editing. Groups drag between columns, are renamed and
+ * removed; bookmarks drag within and between groups. The bookmarks panel beside
+ * it is where new things come from: a folder becomes a group that follows it, a
+ * bookmark joins a group or starts one. A group that follows a folder stops
+ * following it the moment its bookmarks are changed here.
  */
-export function BoardEditor({
-  columns,
-  tree,
-  spare,
-  onArrange,
-  onRename,
-  onRemove,
-  onToList,
-  onItems,
-}: EditorProps) {
+export function BoardEditor({ columns, tree, spare, host, onChange }: EditorProps) {
   const { t } = useI18n();
+  const untitledFolder = t('untitledFolder');
   const groups = useMemo(() => new Map(columns.flat().map(group => [group.id, group])), [columns]);
-  const bookmarks = useMemo(() => {
-    const held = new Map<string, Bookmark>();
-    for (const group of groups.values())
-      for (const entry of group.entries)
-        if (entry.type === 'link') held.set(entry.id, entry.bookmark);
-    return held;
-  }, [groups]);
-  const resting = useMemo(() => {
+  const bookmarks = useMemo(
+    () => new Map(flattenBookmarks(tree).map(bookmark => [bookmark.id, bookmark])),
+    [tree],
+  );
+  const resting = useMemo<Layout>(() => {
     const ids = columns.map(column => column.map(group => group.id));
     const lists: Lists = {};
     for (const group of groups.values())
-      if (group.kind === 'list')
-        lists[group.id] = group.entries.map(entry => itemKey(group.id, entry.id));
+      lists[group.id] = links(group).map(id => itemKey(group.id, id));
     return { columns: spare ? [...ids, []] : ids, lists };
   }, [columns, groups, spare]);
+  const onBoard = useMemo(() => {
+    const ids = new Set<string>();
+    for (const group of groups.values())
+      if (group.kind === 'folder') ids.add(group.id.slice(folderGroupId('').length));
+    return ids;
+  }, [groups]);
+  const noGroups = groups.size >= MAX_GROUPS;
+
   // The columns and lists as the drag has them so far; the board's own otherwise.
   const [drag, setDrag] = useState<Drag>();
   const shown = drag ?? resting;
-  const [adding, setAdding] = useState<string>();
-  const addingTo = adding === undefined ? undefined : resting.lists[adding];
+  const dragged = drag && sourceOf(drag.id);
+  /** The group a row dragged from the panel would make, shown where it would land. */
+  const standIn = useMemo((): BoardGroupView | undefined => {
+    if (!dragged) return undefined;
+    if (dragged.kind === 'link')
+      return { id: NEW_GROUP, kind: 'list', title: '', name: '', entries: [] };
+    const id = folderGroupId(dragged.id);
+    return resolveBoard(
+      { columns: [[{ id, kind: 'folder', folderId: dragged.id }]] },
+      tree,
+      untitledFolder,
+    )[0]?.[0];
+  }, [dragged, tree, untitledFolder]);
+  const groupOf = (id: string) => groups.get(id) ?? (standIn?.id === id ? standIn : undefined);
+
+  // The group the panel's add buttons fill: the last one the user touched or made.
+  const [picked, setPicked] = useState<string>();
+  const target = picked !== undefined && groups.has(picked) ? picked : undefined;
+  const held = useMemo(
+    () => new Set(target === undefined ? [] : resting.lists[target]!.map(bookmarkOf)),
+    [target, resting],
+  );
+  const [fresh, setFresh] = useState<string>();
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  const titleOf = (id: unknown) =>
-    isItem(id)
-      ? (bookmarks.get(bookmarkOf(String(id)))?.title ?? '')
-      : groups.get(String(id))?.title || t('boardUntitledGroup');
+  const titleOf = (id: unknown) => {
+    const source = sourceOf(id);
+    if (source?.kind === 'folder') return standIn?.title ?? '';
+    if (source || isItem(id)) return bookmarks.get(bookmarkOf(String(id)))?.title ?? '';
+    return groups.get(String(id))?.title || t('boardUntitledGroup');
+  };
   const placeOf = (id: unknown) => {
     const text = String(id);
     const around =
@@ -449,13 +649,127 @@ export function BoardEditor({
     return { position: around.indexOf(text) + 1, count: around.length };
   };
 
+  /**
+   * Makes groups hold `wanted`: bookmark ids in order, by group id. A group that
+   * follows a folder becomes a list of its own, which the user can undo. `fill`
+   * is the group the panel's add buttons fill from then on.
+   */
+  function hold(wanted: Lists, fill = picked) {
+    const items: Lists = {};
+    const actions: BoardAction[] = [];
+    for (const [id, ids] of Object.entries(wanted)) {
+      if (groups.get(id)?.kind !== 'folder') {
+        items[id] = ids;
+        continue;
+      }
+      const listId = newListId();
+      actions.push({ type: 'toList', id, listId, untitledFolder, items: ids });
+      if (fill === id) fill = listId;
+    }
+    setPicked(fill);
+    if (Object.keys(items).length) actions.unshift({ type: 'setItems', items });
+    if (!actions.length) return;
+    onChange(
+      actions.length === 1 ? actions[0]! : { type: 'all', actions },
+      actions.some(action => action.type === 'toList') ? 'unfollowed' : undefined,
+    );
+  }
+
+  /** The columns with group `id` at the end of column `index`: the shortest one when none is named. */
+  function withGroup(id: string, index?: number) {
+    const rows = (ids: string[]) =>
+      ids.reduce((sum, group) => sum + 2 + (resting.lists[group]?.length ?? 0), 0);
+    const filled = columns.map((_, at) => rows(resting.columns[at]!));
+    const to = index ?? Math.max(0, filled.indexOf(Math.min(...filled)));
+    return resting.columns
+      .map((ids, at) => (at === to ? [...ids, id] : ids))
+      .filter(ids => ids.length);
+  }
+
+  /** Adds a group of the user's own, which the panel's add buttons then fill. */
+  function newGroup(index?: number, items: string[] = []) {
+    const id = newListId();
+    onChange({
+      type: 'arrange',
+      columns: withGroup(id, index),
+      added: { kind: 'list', id, items },
+    });
+    setPicked(id);
+    setFresh(id);
+  }
+
+  function addFolder(folderId: string) {
+    const id = folderGroupId(folderId);
+    onChange({
+      type: 'arrange',
+      columns: withGroup(id),
+      added: { kind: 'folder', folderId },
+    });
+    setPicked(id);
+  }
+
+  function addLink(bookmarkId: string) {
+    if (target !== undefined) hold({ [target]: [...held, bookmarkId] });
+    // Nothing to fill yet: the bookmark starts a group.
+    else newGroup(undefined, [bookmarkId]);
+  }
+
+  /** The layout with the row dragged from the panel standing where it would land; nothing when it stays put. */
+  function place(source: Source, overId: string, below: boolean): Layout | undefined {
+    const base: Layout = {
+      columns: resting.columns.map(ids => [...ids]),
+      lists: { ...resting.lists },
+    };
+    const insert = (into: string[], id: string) => {
+      const index = into.indexOf(overId);
+      const at = index < 0 ? into.length : index + (below ? 1 : 0);
+      return [...into.slice(0, at), id, ...into.slice(at)];
+    };
+    if (source.kind === 'link') {
+      const key = sourceKey(source.id);
+      if (overId === key || overId === NEW_GROUP || overId === `${ITEMS}${NEW_GROUP}`)
+        return undefined;
+      const to = groups.has(overId) ? overId : listOf(resting.lists, overId);
+      const into = to === undefined ? undefined : resting.lists[to];
+      if (to !== undefined && into) {
+        // A group holds a bookmark once, and only so many.
+        if (into.length >= MAX_GROUP_ITEMS) return base;
+        if (into.some(other => bookmarkOf(other) === source.id)) return base;
+        base.lists[to] = insert(into, key);
+        return base;
+      }
+      const column = base.columns[columnOf(base.columns, overId)];
+      if (!column || noGroups) return base;
+      column.push(NEW_GROUP);
+      base.lists[NEW_GROUP] = [key];
+      return base;
+    }
+    const id = folderGroupId(source.id);
+    if (overId === id) return undefined;
+    const index = columnOf(base.columns, overId);
+    if (!base.columns[index] || !standIn || groups.has(id) || noGroups) return base;
+    base.columns[index] = insert(base.columns[index], id);
+    base.lists[id] = links(standIn).map(link => itemKey(id, link));
+    return base;
+  }
+
   /** Carries the dragged row or group into the list or column it is over; within one, the sortable shifts rows itself. */
   function dragOver({ active, over }: DragOverEvent) {
-    if (!over) return;
     const id = String(active.id);
+    const source = sourceOf(id);
+    if (!over) {
+      // Off the board, a row from the panel lands nowhere.
+      if (source) setDrag({ id, ...resting });
+      return;
+    }
     const overId = String(over.id);
     const translated = active.rect.current.translated;
     const below = translated ? translated.top > over.rect.top + over.rect.height / 2 : false;
+    if (source) {
+      const placed = place(source, overId, below);
+      if (placed) setDrag({ id, ...placed });
+      return;
+    }
     const carry = (into: string[]) => {
       const overIndex = into.indexOf(overId);
       const at = overIndex < 0 ? into.length : overIndex + (below ? 1 : 0);
@@ -494,6 +808,38 @@ export function BoardEditor({
     if (!drag || !over) return;
     const id = String(active.id);
     const overId = String(over.id);
+    const source = sourceOf(id);
+    if (source?.kind === 'folder') {
+      const groupId = folderGroupId(source.id);
+      if (!drag.columns.some(ids => ids.includes(groupId))) return;
+      onChange({
+        type: 'arrange',
+        columns: drag.columns.filter(ids => ids.length),
+        added: { kind: 'folder', folderId: source.id },
+      });
+      setPicked(groupId);
+      return;
+    }
+    if (source) {
+      const key = sourceKey(source.id);
+      const into = listOf(drag.lists, key);
+      if (into === undefined) return;
+      if (into !== NEW_GROUP) {
+        hold({ [into]: drag.lists[into]!.map(bookmarkOf) }, into);
+        return;
+      }
+      const listId = newListId();
+      onChange({
+        type: 'arrange',
+        columns: drag.columns
+          .map(ids => ids.map(other => (other === NEW_GROUP ? listId : other)))
+          .filter(ids => ids.length),
+        added: { kind: 'list', id: listId, items: [source.id] },
+      });
+      setPicked(listId);
+      setFresh(listId);
+      return;
+    }
     const settle = (ids: string[]) => {
       const from = ids.indexOf(id);
       const to = ids.indexOf(overId);
@@ -506,16 +852,19 @@ export function BoardEditor({
         if (settled.join() !== resting.lists[groupId]?.join())
           changed[groupId] = settled.map(bookmarkOf);
       }
-      if (Object.keys(changed).length) onItems(changed);
+      hold(changed);
       return;
     }
     const arranged = drag.columns.map(settle).filter(ids => ids.length);
     if (JSON.stringify(arranged) !== JSON.stringify(resting.columns.filter(ids => ids.length)))
-      onArrange(arranged);
+      onChange({ type: 'arrange', columns: arranged });
   }
 
-  const liftedGroup = drag && groups.get(drag.id);
-  const liftedItem = drag && isItem(drag.id) ? bookmarks.get(bookmarkOf(drag.id)) : undefined;
+  const liftedGroup = drag && (groups.get(drag.id) ?? (dragged?.kind === 'folder' && standIn));
+  const liftedItem =
+    drag && (isItem(drag.id) || dragged?.kind === 'link')
+      ? bookmarks.get(bookmarkOf(drag.id))
+      : undefined;
   return (
     <DndContext
       sensors={sensors}
@@ -541,48 +890,47 @@ export function BoardEditor({
       {shown.columns.map((ids, index) => (
         // Columns have no identity of their own; a drop zone is named by its place.
         // oxlint-disable-next-line react/no-array-index-key
-        <Column key={index} index={index} ids={ids}>
+        <Column
+          key={index}
+          index={index}
+          ids={ids}
+          armed={Boolean(drag)}
+          full={noGroups}
+          onNew={() => newGroup(index)}
+        >
           {ids.map(id => {
-            const group = groups.get(id);
+            const group = groupOf(id);
             if (!group) return null;
-            const keys = shown.lists[id];
+            const keys = shown.lists[id] ?? [];
+            const folders = subfolders(group);
             return (
               <EditGroup
                 key={id}
                 group={group}
-                count={keys ? keys.length : rowCount(group)}
-                onRename={title => onRename(id, title)}
-                onRemove={() => onRemove(id)}
+                count={keys.length + folders.length}
+                standIn={group === standIn}
+                target={id === target}
+                fresh={id === fresh}
+                onTarget={() => setPicked(id)}
+                onRename={title => onChange({ type: 'renameGroup', id, title })}
+                onRemove={() => onChange({ type: 'removeGroup', id }, 'removed')}
               >
-                {keys ? (
-                  <>
-                    <EditList
-                      groupId={id}
-                      keys={keys}
-                      bookmarks={bookmarks}
-                      onRemove={key =>
-                        onItems({ [id]: keys.filter(other => other !== key).map(bookmarkOf) })
-                      }
-                    />
-                    <button
-                      className="text-button board-group-action"
-                      onClick={() => setAdding(id)}
-                    >
-                      {t('boardAddBookmarks')}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Preview group={group} />
-                    <button
-                      className="text-button board-group-action"
-                      title={t('boardToListHint')}
-                      onClick={() => onToList(id)}
-                    >
-                      {t('boardToList')}
-                    </button>
-                  </>
-                )}
+                <EditList
+                  groupId={id}
+                  keys={keys}
+                  bookmarks={bookmarks}
+                  hint={!folders.length}
+                  onRemove={key =>
+                    hold({ [id]: keys.filter(other => other !== key).map(bookmarkOf) })
+                  }
+                />
+                {/* Subfolders come with the folder: they show while the group follows it. */}
+                {folders.map(entry => (
+                  <div key={entry.id} className="board-row">
+                    <FolderMark />
+                    <span className="truncate">{entry.title}</span>
+                  </div>
+                ))}
               </EditGroup>
             );
           })}
@@ -590,121 +938,37 @@ export function BoardEditor({
       ))}
       {/* The board's backdrop filter would anchor a fixed overlay to the board; the body does not. */}
       {createPortal(
-        <DragOverlay>
+        <DragOverlay dropAnimation={calm ? null : undefined}>
           {liftedItem ? (
             <div className="glass board-row board-item board-item-lifted ui-surface">
               <ItemRow bookmark={liftedItem} />
             </div>
           ) : (
             liftedGroup && (
-              <div className="glass board-group board-group-edit board-group-lifted ui-surface">
-                <GroupBar
-                  count={rowCount(liftedGroup)}
-                  handle={
-                    <span className="drag-handle">
-                      <HugeiconsIcon aria-hidden="true" icon={DragDropVerticalIcon} size={16} />
-                    </span>
-                  }
-                  title={
-                    <span className="board-title-input truncate">
-                      {liftedGroup.title || t('boardUntitledGroup')}
-                    </span>
-                  }
-                />
-                <Preview group={liftedGroup} />
+              <div className="glass board-row board-item-lifted ui-surface">
+                <FolderMark />
+                <span className="truncate">{liftedGroup.title || t('boardUntitledGroup')}</span>
+                <span className="folder-count">
+                  {links(liftedGroup).length + subfolders(liftedGroup).length}
+                </span>
               </div>
             )
           )}
         </DragOverlay>,
         document.body,
       )}
-      {adding !== undefined && addingTo && (
-        <BookmarkAdder
+      {createPortal(
+        <SourcePanel
           tree={tree}
-          held={new Set(addingTo.map(bookmarkOf))}
-          onAdd={bookmarkId => onItems({ [adding]: [...addingTo.map(bookmarkOf), bookmarkId] })}
-          onClose={() => setAdding(undefined)}
-        />
+          onBoard={onBoard}
+          held={held}
+          noGroups={noGroups}
+          noItems={held.size >= MAX_GROUP_ITEMS}
+          onAddFolder={addFolder}
+          onAddLink={addLink}
+        />,
+        host,
       )}
     </DndContext>
-  );
-}
-
-interface PickerProps {
-  tree: BookmarkNode[];
-  /** Ids of the groups already on the board. */
-  added: ReadonlySet<string>;
-  /** Groups the board can still take. */
-  room: number;
-  onAdd: (folderIds: string[]) => void;
-  onClose: () => void;
-}
-
-/** Picks bookmark folders to add as groups, several at a time. */
-export function FolderPicker({ tree, added, room, onAdd, onClose }: PickerProps) {
-  const { t } = useI18n();
-  const untitled = t('untitledFolder');
-  const folders = useMemo(() => boardFolders(tree, untitled), [tree, untitled]);
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const full = picked.size >= room;
-  return (
-    <Dialog.Root open onOpenChange={open => !open && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="settings-overlay" />
-        <Dialog.Popup className="glass board-picker ui-surface">
-          <Dialog.Title className="board-picker-title">{t('boardAddFolders')}</Dialog.Title>
-          <Dialog.Description className="board-picker-hint">
-            {t('boardEmptyHint')}
-          </Dialog.Description>
-          <ul className="board-picker-list">
-            {folders.map(folder => {
-              const onBoard = added.has(folderGroupId(folder.id));
-              const checked = onBoard || picked.has(folder.id);
-              return (
-                <li key={folder.id}>
-                  <label
-                    className="board-picker-row"
-                    style={{ paddingInlineStart: 10 + folder.depth * 18 }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={onBoard || (!checked && full)}
-                      onChange={event => {
-                        const next = new Set(picked);
-                        if (event.target.checked) next.add(folder.id);
-                        else next.delete(folder.id);
-                        setPicked(next);
-                      }}
-                    />
-                    <FolderMark />
-                    <span className="truncate">{folder.title}</span>
-                    <span className="folder-count">{folder.links}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-          {full && (
-            <p className="board-picker-hint" role="status">
-              {t('boardGroupsLimit', { count: MAX_GROUPS })}
-            </p>
-          )}
-          <footer className="board-picker-actions">
-            <Dialog.Close className="text-button">{t('cancel')}</Dialog.Close>
-            <button
-              className="small-button"
-              disabled={!picked.size}
-              onClick={() => {
-                onAdd(folders.flatMap(folder => (picked.has(folder.id) ? [folder.id] : [])));
-                onClose();
-              }}
-            >
-              {t('boardAddCount', { count: picked.size })}
-            </button>
-          </footer>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
   );
 }

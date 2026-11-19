@@ -29,14 +29,20 @@ try {
     "[...document.querySelectorAll('.dock-button')].map(b=>({label:b.getAttribute('aria-label'),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height,paths:b.querySelectorAll('svg path').length}))",
   );
   assert.ok(buttons.every(b => b.width === 34 && b.height === 34 && b.paths > 0));
+  const section = name => {
+    evaluate(`document.querySelector('[data-section="${name}"]').click()`);
+    wait(`document.querySelector('[data-section="${name}"]').ariaSelected === 'true'`);
+  };
   run('press', 'Control+,');
   wait("document.querySelector('[role=dialog]')!==null");
+  section('bookmarks');
   run('snapshot', '-i');
   run('find', 'text', 'Review folder', 'click', '--exact');
   wait('document.querySelector(\'[aria-label="添加 Review bookmark"]\')!==null');
   run('snapshot', '-i');
   run('find', 'role', 'button', 'click', '--name', '添加 Review bookmark', '--exact');
   wait("document.querySelectorAll('.pinned-row').length===1");
+  section('general');
   const layouts = [];
   for (const width of [1440, 390, 320]) {
     run('set', 'viewport', String(width), '900');

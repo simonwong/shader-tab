@@ -12,9 +12,15 @@ const preference = values =>
   );
 const revealed = selector =>
   `document.querySelector('${selector}')?.getBoundingClientRect().width > 20`;
-const settings = () => {
+// Settings open on the section they were left on; `name` picks one of page, background, bookmarks, general.
+const section = name => {
+  evaluate(`document.querySelector('[data-section="${name}"]').click()`);
+  wait(`document.querySelector('[data-section="${name}"]').ariaSelected === 'true'`);
+};
+const settings = name => {
   run('press', 'Control+,');
   wait('document.querySelector("[role=dialog]") !== null');
+  if (name) section(name);
 };
 const close = () => {
   run('press', 'Escape');
@@ -96,10 +102,10 @@ try {
   );
   assert.deepEqual(stored('hiddenVariants'), [`pixel-blast/${first}`]);
   run('mouse', 'move', '700', '760');
-  settings();
-  // Motion level and restoring hidden variants sit under the background cards.
-  const idle = `[...document.querySelectorAll('.background-settings button')].every(b => !b.disabled)`;
-  click('button', '静');
+  settings('background');
+  // Motion level and restoring hidden styles sit under the background cards.
+  const idle = `[...document.querySelectorAll('.settings-panel button')].every(b => !b.disabled)`;
+  click('button', '静止');
   wait(
     `JSON.parse(localStorage.getItem('glass-tab-preview:preference:v1:motion')) === 'still' && ${idle}`,
   );
@@ -107,12 +113,10 @@ try {
   wait(
     `JSON.parse(localStorage.getItem('glass-tab-preview:preference:v1:hiddenVariants')).length === 0 && ${idle}`,
   );
-  click('button', '柔');
+  click('button', '轻柔');
   wait(
     `JSON.parse(localStorage.getItem('glass-tab-preview:preference:v1:motion')) === 'soft' && ${idle}`,
   );
-  assert.ok(evaluate('document.querySelectorAll(".picker-folder").length') >= 5);
-  assert.equal(evaluate('document.querySelectorAll(".candidate-list").length'), 0);
   evaluate('window.__backgroundBefore=document.querySelector(".ambient-background canvas")');
   run('find', 'role', 'radio', 'hover', '--name', 'Predictive Arc,');
   assert.equal(evaluate('document.querySelector("main").dataset.effect'), 'pixel-blast');
@@ -121,6 +125,9 @@ try {
     evaluate('document.querySelector(".ambient-background canvas")===window.__backgroundBefore'),
     true,
   );
+  section('bookmarks');
+  assert.ok(evaluate('document.querySelectorAll(".picker-folder").length') >= 5);
+  assert.equal(evaluate('document.querySelectorAll(".candidate-list").length'), 0);
   assert.equal(
     evaluate(
       'document.querySelectorAll(".picker-bookmark button[aria-label=\\"添加 GitHub · Pull requests\\"]").length',
@@ -147,7 +154,8 @@ try {
   wait('document.querySelectorAll(".pinned-row").length===8');
   run('find', 'role', 'searchbox', 'fill', '--name', '搜索 Chrome 书签', '');
   run('screenshot', resolve(output, 'settings-tree-day.png'));
-  click('switch', '显示常用书签');
+  section('page');
+  click('switch', '常用书签');
   close();
   assert.equal(
     evaluate('document.querySelectorAll("button[aria-label=\\"常用书签\\"]").length'),
@@ -158,28 +166,29 @@ try {
     1,
   );
   settings();
-  click('switch', '显示系统书签');
+  click('switch', '全部书签');
   close();
   assert.equal(evaluate('document.querySelectorAll("[aria-label=\\"书签导航\\"]").length'), 0);
   assert.equal(evaluate('document.querySelectorAll("button[aria-label=\\"设置\\"]").length'), 1);
   run('reload');
   wait('document.querySelector("button[aria-label=\\"设置\\"]") !== null');
   wait('document.querySelectorAll("[aria-label=\\"书签导航\\"]").length===0');
-  settings();
+  settings('bookmarks');
   assert.equal(evaluate('document.querySelectorAll(".pinned-row").length'), 8);
+  section('page');
   assert.equal(
     evaluate(
-      'document.querySelector("[aria-label=\\"显示常用书签\\"]").getAttribute("aria-checked")',
+      'document.querySelector("[role=switch][aria-label=\\"常用书签\\"]").getAttribute("aria-checked")',
     ),
     'false',
   );
   assert.equal(
     evaluate(
-      'document.querySelector("[aria-label=\\"显示系统书签\\"]").getAttribute("aria-checked")',
+      'document.querySelector("[role=switch][aria-label=\\"全部书签\\"]").getAttribute("aria-checked")',
     ),
     'false',
   );
-  click('switch', '显示常用书签');
+  click('switch', '常用书签');
   close();
   assert.equal(
     evaluate('document.querySelectorAll("button[aria-label=\\"常用书签\\"]").length'),
@@ -190,7 +199,8 @@ try {
     0,
   );
   settings();
-  click('switch', '显示系统书签');
+  click('switch', '全部书签');
+  section('general');
   click('button', '黑夜');
   wait('document.documentElement.dataset.theme === "night"');
   run('screenshot', resolve(output, 'settings-tree-night.png'));

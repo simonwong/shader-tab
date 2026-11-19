@@ -131,6 +131,8 @@ try {
   assert.equal(evaluate('document.querySelectorAll(".ambient-background canvas").length'), 1);
   run('press', 'Control+,');
   run('wait', '--fn', 'document.querySelector("[role=dialog]") !== null');
+  evaluate(`document.querySelector('[data-section="background"]').click()`);
+  run('wait', '--fn', 'document.querySelector(".effect-card") !== null');
   assert.equal(evaluate('document.querySelectorAll(".effect-card").length'), ids.length);
   assert.equal(
     evaluate(

@@ -105,6 +105,7 @@ export function App({ platform, boot }: Props) {
   const [notice, setNotice] = useState<Error>();
   const [Onboarding, setOnboarding] = useState<OnboardingComponent>();
   const [Board, setBoard] = useState<BoardComponent>();
+  const [boardEditing, setBoardEditing] = useState(false);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const favoritesButton = useRef<HTMLButtonElement>(null);
   const settingsReturnFocus = useRef<HTMLElement | null>(null);
@@ -323,6 +324,8 @@ export function App({ platform, boot }: Props) {
           <Board
             board={savedBoard.data!}
             tree={sortedTree}
+            editing={boardEditing}
+            onEditingChange={setBoardEditing}
             saving={saves.busy}
             onChange={onBoardChange}
             onOpenUrl={onOpenUrl}
@@ -398,6 +401,10 @@ export function App({ platform, boot }: Props) {
                 preview={platform.mode === 'preview'}
                 onFavoriteChange={onFavoriteChange}
                 onPreferenceChange={onPreferenceChange}
+                onEditBoard={() => {
+                  setSettings(false);
+                  setBoardEditing(true);
+                }}
                 returnFocus={returnFocus}
               />
             </Suspense>

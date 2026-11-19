@@ -36,10 +36,14 @@ try {
   );
   run('set', 'offline', 'on');
   run('set', 'viewport', '1440', '900');
+  // Settings open on the section they were left on; a reload returns them to the first.
+  const section = name => {
+    evaluate(`document.querySelector('[data-section="${name}"]').click()`);
+    wait(`document.querySelector('[data-section="${name}"]').ariaSelected === 'true'`);
+  };
   run('press', 'Control+,');
-  wait(
-    "document.documentElement.lang==='zh-CN'&&document.querySelector('#interface-language')!==null",
-  );
+  wait("document.documentElement.lang==='zh-CN'&&document.querySelector('[role=dialog]')!==null");
+  section('bookmarks');
   run('snapshot', '-i');
   run('find', 'text', '语言测试 · Folder', 'click', '--exact');
   wait('document.querySelector(\'[aria-label="添加 我的书签 · Café {count}"]\')!==null');
@@ -53,16 +57,19 @@ try {
   const before = evaluate('chrome.storage.local.get(null)');
   const layouts = [];
   for (const [locale, label] of Object.entries(labels)) {
+    section('general');
     run('snapshot', '-i');
     run('select', '#interface-language', locale);
     wait(
       `document.documentElement.lang===${JSON.stringify(locale)}&&document.querySelector('#interface-language').disabled===false`,
     );
     assert.equal(evaluate("document.querySelector('.settings-header h2').textContent"), label);
+    section('bookmarks');
     assert.equal(
       evaluate("document.querySelector('.pinned-row .truncate').textContent"),
       '我的书签 · Café {count}',
     );
+    section('general');
     assert.equal(
       evaluate(
         "document.querySelector('.ambient-background canvas')===window.localeCanvas&&document.querySelector('.ambient-background').dataset.variant===window.localeVariant",
@@ -82,9 +89,9 @@ try {
     );
     for (const width of [1440, 390, 320]) {
       run('set', 'viewport', String(width), '900');
-      evaluate("document.querySelector('#language-heading').scrollIntoView({block:'start'})");
+      evaluate("document.querySelector('.settings-legal').scrollIntoView({block:'end'})");
       const layout = evaluate(
-        "(()=>{const dialog=document.querySelector('[role=dialog]');const footer=document.querySelector('.settings-legal').getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth,bodyOverflow:document.querySelector('.settings-body').scrollWidth>document.querySelector('.settings-body').clientWidth,footerVisible:footer.top>=0&&footer.bottom<=innerHeight,dialogWidth:dialog.getBoundingClientRect().width};})()",
+        "(()=>{const dialog=document.querySelector('[role=dialog]');const footer=document.querySelector('.settings-legal').getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth,bodyOverflow:document.querySelector('.settings-content').scrollWidth>document.querySelector('.settings-content').clientWidth,footerVisible:footer.top>=0&&footer.bottom<=innerHeight,dialogWidth:dialog.getBoundingClientRect().width};})()",
       );
       assert.equal(layout.overflow, false, locale + ' ' + width);
       assert.equal(layout.bodyOverflow, false, locale + ' ' + width);
@@ -108,7 +115,10 @@ try {
     "document.documentElement.lang==='ja'&&document.querySelector('main')?.dataset.mode==='extension'",
   );
   run('press', 'Control+,');
+  wait("document.querySelector('[role=dialog]')!==null");
+  section('general');
   wait("document.querySelector('#interface-language')?.value==='ja'");
+  section('bookmarks');
   assert.equal(
     evaluate("document.querySelector('.pinned-row .truncate').textContent"),
     '我的书签 · Café {count}',
