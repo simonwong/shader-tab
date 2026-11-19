@@ -59,6 +59,7 @@ export const ko: Messages = {
   boardFollows: 'Chrome 폴더를 따름',
   boardRemoved: '삭제했습니다. Chrome에는 남아 있습니다.',
   boardUnfollowed: '이 그룹은 더 이상 폴더를 따르지 않습니다.',
+  boardTrimmed: '이 그룹은 더 이상 폴더를 따르지 않으며 북마크 {count}개만 남습니다.',
   undo: '실행 취소',
   boardEdit: '편집',
   boardDone: '완료',

@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   closestCorners,
@@ -552,12 +552,17 @@ function SourcePanel({ tree, ...props }: PanelProps & { tree: BookmarkNode[] }) 
 /** dnd-kit moves things in script, which the stylesheet's reduced-motion rule does not reach. */
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Why a change can be undone: a group was removed, or one stopped following its folder. */
-export type UndoNote = 'removed' | 'unfollowed';
+/**
+ * Why a change can be undone: a group was removed, or one stopped following its
+ * folder; `trimmed` when the folder held more than a group of its own can keep.
+ */
+export type UndoNote = 'removed' | 'unfollowed' | 'trimmed';
 
 interface EditorProps {
   /** The groups as shown, in the columns that fit the window. */
   columns: BoardGroupView[][];
+  /** Group ids in the columns as saved, which are more than `columns` when the window folds them. */
+  stored: string[][];
   tree: BookmarkNode[];
   /** Whether one more column stands open after the last. */
   spare: boolean;
@@ -581,7 +586,7 @@ interface Drag extends Layout {
  * bookmark joins a group or starts one. A group that follows a folder stops
  * following it the moment its bookmarks are changed here.
  */
-export function BoardEditor({ columns, tree, spare, host, onChange }: EditorProps) {
+export function BoardEditor({ columns, stored, tree, spare, host, onChange }: EditorProps) {
   const { t } = useI18n();
   const untitledFolder = t('untitledFolder');
   const groups = useMemo(() => new Map(columns.flat().map(group => [group.id, group])), [columns]);
@@ -607,6 +612,16 @@ export function BoardEditor({ columns, tree, spare, host, onChange }: EditorProp
   // The columns and lists as the drag has them so far; the board's own otherwise.
   const [drag, setDrag] = useState<Drag>();
   const shown = drag ?? resting;
+  const dragging = drag !== undefined;
+  useEffect(() => {
+    if (!dragging) return;
+    // Escape ends the drag; marked as handled, so it does not also leave edit mode.
+    const handled = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') event.preventDefault();
+    };
+    document.addEventListener('keydown', handled, true);
+    return () => document.removeEventListener('keydown', handled, true);
+  }, [dragging]);
   const dragged = drag && sourceOf(drag.id);
   /** The group a row dragged from the panel would make, shown where it would land. */
   const standIn = useMemo((): BoardGroupView | undefined => {
@@ -657,6 +672,7 @@ export function BoardEditor({ columns, tree, spare, host, onChange }: EditorProp
   function hold(wanted: Lists, fill = picked) {
     const items: Lists = {};
     const actions: BoardAction[] = [];
+    let note: UndoNote | undefined;
     for (const [id, ids] of Object.entries(wanted)) {
       if (groups.get(id)?.kind !== 'folder') {
         items[id] = ids;
@@ -664,26 +680,36 @@ export function BoardEditor({ columns, tree, spare, host, onChange }: EditorProp
       }
       const listId = newListId();
       actions.push({ type: 'toList', id, listId, untitledFolder, items: ids });
+      if (ids.length > MAX_GROUP_ITEMS) note = 'trimmed';
+      else note ??= 'unfollowed';
       if (fill === id) fill = listId;
     }
     setPicked(fill);
     if (Object.keys(items).length) actions.unshift({ type: 'setItems', items });
     if (!actions.length) return;
-    onChange(
-      actions.length === 1 ? actions[0]! : { type: 'all', actions },
-      actions.some(action => action.type === 'toList') ? 'unfollowed' : undefined,
-    );
+    onChange(actions.length === 1 ? actions[0]! : { type: 'all', actions }, note);
   }
 
-  /** The columns with group `id` at the end of column `index`: the shortest one when none is named. */
+  /**
+   * The columns with group `id` at the end of shown column `index`: the shortest
+   * one when none is named. While the window folds the saved columns, the group
+   * goes into the saved column that ends the shown one, so a click never
+   * rewrites the arrangement the way the window happens to show it.
+   */
   function withGroup(id: string, index?: number) {
+    const folded = stored.length > columns.length;
+    const base = folded ? stored : resting.columns;
     const rows = (ids: string[]) =>
       ids.reduce((sum, group) => sum + 2 + (resting.lists[group]?.length ?? 0), 0);
-    const filled = columns.map((_, at) => rows(resting.columns[at]!));
-    const to = index ?? Math.max(0, filled.indexOf(Math.min(...filled)));
-    return resting.columns
-      .map((ids, at) => (at === to ? [...ids, id] : ids))
-      .filter(ids => ids.length);
+    let to: number;
+    if (index === undefined) {
+      const filled = (folded ? stored : resting.columns.slice(0, columns.length)).map(rows);
+      to = Math.max(0, filled.indexOf(Math.min(...filled)));
+    } else {
+      to = index;
+      if (folded) while (to + columns.length < stored.length) to += columns.length;
+    }
+    return base.map((ids, at) => (at === to ? [...ids, id] : ids)).filter(ids => ids.length);
   }
 
   /** Adds a group of the user's own, which the panel's add buttons then fill. */
@@ -963,7 +989,8 @@ export function BoardEditor({ columns, tree, spare, host, onChange }: EditorProp
           onBoard={onBoard}
           held={held}
           noGroups={noGroups}
-          noItems={held.size >= MAX_GROUP_ITEMS}
+          // With no group to fill, a bookmark's add button would start one.
+          noItems={target === undefined ? noGroups : held.size >= MAX_GROUP_ITEMS}
           onAddFolder={addFolder}
           onAddLink={addLink}
         />,

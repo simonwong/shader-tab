@@ -59,6 +59,7 @@ export const ja: Messages = {
   boardFollows: 'Chrome のフォルダに連動',
   boardRemoved: '削除しました。Chrome には残っています。',
   boardUnfollowed: 'このグループはフォルダに連動しなくなりました。',
+  boardTrimmed: 'このグループはフォルダに連動しなくなり、ブックマークは {count} 件だけ残ります。',
   undo: '元に戻す',
   boardEdit: '編集',
   boardDone: '完了',

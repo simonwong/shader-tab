@@ -59,6 +59,7 @@ export const de: Messages = {
   boardFollows: 'Folgt dem Chrome-Ordner',
   boardRemoved: 'Entfernt. In Chrome noch vorhanden.',
   boardUnfollowed: 'Diese Gruppe folgt ihrem Ordner nicht mehr.',
+  boardTrimmed: 'Diese Gruppe folgt ihrem Ordner nicht mehr und behält {count} Lesezeichen.',
   undo: 'Rückgängig',
   boardEdit: 'Bearbeiten',
   boardDone: 'Fertig',

@@ -6,13 +6,14 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from 'react';
+import type { MessageKey } from '../../i18n/en';
 import { useI18n } from '../../i18n/react';
 import { GlassPanel } from '../../components/GlassPanel';
 import { bookmarkRoots, type BookmarkNode } from '../bookmarks/model';
 import type { OpenUrl } from '../navigation/open-bookmark';
 import type { UndoNote } from './BoardEditor';
 import { Group } from './Group';
-import { MAX_COLUMNS, type Board as BoardData } from './model';
+import { MAX_COLUMNS, MAX_GROUP_ITEMS, type Board as BoardData } from './model';
 import {
   boardFolders,
   changeBoard,
@@ -50,6 +51,12 @@ const useColumnsThatFit = (panel: boolean) =>
 const STARTERS_SHOWN = 6;
 /** How long a change offers to be undone. */
 const UNDO_MS = 8000;
+
+const UNDO_NOTES = {
+  removed: 'boardRemoved',
+  unfollowed: 'boardUnfollowed',
+  trimmed: 'boardTrimmed',
+} as const satisfies Record<UndoNote, MessageKey>;
 
 /** Dragging, renaming and the bookmarks panel; loaded when the user first edits. */
 type Editor = typeof import('./BoardEditor');
@@ -106,10 +113,9 @@ export function Board({
     return () => clearTimeout(timer);
   }, [undo]);
 
-  const columns = useMemo(
-    () => fitColumns(resolveBoard(board, tree, untitled), fit),
-    [board, tree, untitled, fit],
-  );
+  const resolved = useMemo(() => resolveBoard(board, tree, untitled), [board, tree, untitled]);
+  const columns = useMemo(() => fitColumns(resolved, fit), [resolved, fit]);
+  const stored = useMemo(() => resolved.map(column => column.map(group => group.id)), [resolved]);
   const empty = !columns.length;
   // What an empty board offers to start from: folders by name, or the one folder that holds every bookmark.
   const starters = useMemo(() => {
@@ -129,12 +135,16 @@ export function Board({
     let current = true;
     import('./BoardEditor').then(
       module => current && setEditor(module),
-      (error: unknown) => console.warn('Could not load the board editor.', error),
+      (error: unknown) => {
+        console.warn('Could not load the board editor.', error);
+        // Without the editor there is nothing to edit with: back to the page as it was.
+        if (current) setEditing(false);
+      },
     );
     return () => {
       current = false;
     };
-  }, [editing, editor]);
+  }, [editing, editor, setEditing]);
   useEffect(() => {
     if (!editing) return;
     const leave = (event: KeyboardEvent) => {
@@ -151,7 +161,7 @@ export function Board({
   const [zone, setZone] = useState<HTMLDivElement | null>(null);
   const toast = undo && (
     <div className="glass board-toast ui-surface" role="status">
-      <span>{t(undo.note === 'removed' ? 'boardRemoved' : 'boardUnfollowed')}</span>
+      <span>{t(UNDO_NOTES[undo.note], { count: MAX_GROUP_ITEMS })}</span>
       <button
         className="text-button"
         onClick={() => change({ type: 'restore', board: undo.board })}
@@ -227,6 +237,7 @@ export function Board({
         {editing && editor && zone ? (
           <editor.BoardEditor
             columns={columns}
+            stored={stored}
             tree={tree}
             spare={spare}
             host={zone}

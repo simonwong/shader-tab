@@ -66,11 +66,13 @@ function parseGroup(value: unknown): BoardGroup | undefined {
 
 /**
  * The stored board. Groups of an unknown kind (from a later version), malformed
- * groups and repeated ids drop out; empty columns close up.
+ * groups and repeated ids drop out; empty columns close up. Every read is a new
+ * object, an empty board included: the page tells one saved board from the next
+ * by identity.
  */
 export function readBoard(items: Record<string, unknown>): Board {
   const saved = (items[BOARD_KEY] as { columns?: unknown } | undefined)?.columns;
-  if (!Array.isArray(saved)) return EMPTY_BOARD;
+  if (!Array.isArray(saved)) return { columns: [] };
   const seen = new Set<string>();
   let left = MAX_GROUPS;
   const columns = saved.slice(0, MAX_COLUMNS).flatMap(column => {
@@ -84,5 +86,5 @@ export function readBoard(items: Record<string, unknown>): Board {
     });
     return groups.length ? [groups] : [];
   });
-  return columns.length ? { columns } : EMPTY_BOARD;
+  return { columns };
 }

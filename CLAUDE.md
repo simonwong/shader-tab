@@ -27,18 +27,19 @@ Edit these; the rest derives from them.
 
 Change and test these modules through their own interface; their callers are thin.
 
-- `src/platform/storage.ts`: everything stored: favorites, preferences, shuffle draws, legacy migrations and the Web Locks around them. `chrome.ts` and `preview.ts` only adapt `chrome.storage.local` and localStorage to its `Store` interface. Tests: `storage.test.ts`, over an in-memory store.
+- `src/platform/storage.ts`: everything stored: favorites, preferences, the navigation page's board, shuffle draws, legacy migrations and the Web Locks around them. `chrome.ts` and `preview.ts` only adapt `chrome.storage.local` and localStorage to its `Store` interface. Tests: `storage.test.ts`, over an in-memory store.
 - `src/features/preferences/background-picker.ts`: the page's background: effect from the weighted pool, variant from the shuffle bag, reshuffle, hide and pin. `use-effect-selection.ts` is only its React binding. Tests: `background-picker.test.ts`.
+- `changeBoard` in `src/features/board/operations.ts`: every change to the navigation page's groups, as a `BoardAction` applied against the current bookmark tree. `Board.tsx` and `BoardEditor.tsx` only build actions; `readBoard` in `model.ts` validates whatever is stored. Tests: `operations.test.ts`, `model.test.ts`.
 - `mountShader` in `src/effects/drivers/webgl.ts`: every raw WebGL driver mounts through it. It owns the context, canvas size and viewport, the draw call and the release of GPU objects; a driver supplies uniforms, geometry and per-frame logic in `setup`.
 
 ## Invariants
 
 - Platform seam: UI code reaches Chrome only through the `Platform` interface (`src/platform/types.ts`). `src/platform/index.ts` picks the Chrome implementation in the extension, the preview one in dev web pages, and an "unavailable" stub in a production build outside Chrome.
-- Storage: `chrome.storage.local` only, unsynced; Chrome's bookmark tree is read-only to the extension. Keys carry versions (`favorites:v2`, `preference:v1:<field>`, `effect-variant:shuffle:v1:<effect>`), and readers migrate old values and drop unknown ones, so a format change ships with a read-time migration. Favorites, preferences and shuffle bags change inside `navigator.locks` because tabs share the store; lock names (`glass-tab:…`) are part of the format, since tabs of the old and new version run side by side after an update.
+- Storage: `chrome.storage.local` only, unsynced; Chrome's bookmark tree is read-only to the extension. Keys carry versions (`favorites:v2`, `preference:v1:<field>`, `board:v1`, `effect-variant:shuffle:v1:<effect>`), and readers migrate old values and drop unknown ones, so a format change ships with a read-time migration. Favorites, preferences, the board and shuffle bags change inside `navigator.locks` because tabs share the store; lock names (`glass-tab:…`) are part of the format, since tabs of the old and new version run side by side after an update.
 - Preview namespace: the `glass-tab-preview:` localStorage prefix and `glass-tab:preview-` lock names stay in `src/platform/preview.ts`. The review scripts write that prefix directly, and `check-build.mjs` fails if it reaches the production bundle.
 - First paint: `src/entrypoints/newtab/boot.ts` mirrors the resolved theme, locale, messages and static background colours into localStorage `shader-tab:boot:v1` and applies them synchronously before React renders (the CSP rules out inline scripts). Whatever shapes the first frame goes through this cache.
 - Offline: permissions are exactly `bookmarks`, `storage`, `favicon`, and the CSP sets `connect-src 'self'`. Fonts, shaders and images ship in the package; favicons come from Chrome's local `_favicon` cache.
-- Bundle budget: renderers, settings, the bookmark menu and non-English dictionaries load by dynamic import. `check-build.mjs` holds first-screen JS under 265 KB, asserts that settings, the bookmark menu and onboarding stay dynamic imports, and fails if three.js or ShaderGradient's React package ships.
+- Bundle budget: renderers, settings, the bookmark menu, the navigation page (its editor is a further chunk) and non-English dictionaries load by dynamic import. `check-build.mjs` holds first-screen JS under 265 KB, asserts that settings, the bookmark menu, onboarding and the navigation page stay dynamic imports, and fails if three.js or ShaderGradient's React package ships.
 
 ## Dependencies
 

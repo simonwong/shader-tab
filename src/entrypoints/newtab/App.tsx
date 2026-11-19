@@ -118,7 +118,9 @@ export function App({ platform, boot }: Props) {
     onDrawError: () => setSaveError(new MessageError('randomFailed')),
   });
   const { selection } = pageBackground;
-  const onboarding = preferencesReady && preferences.onboarding && !settings;
+  // The navigation page shows no onboarding card, so it has none to keep the controls up for.
+  const onboarding =
+    preferencesReady && preferences.onboarding && !settings && preferences.pageLayout !== 'board';
   const dock = useDockPanels(preferences);
   const visible = useIdleControls(
     preferences.idleDelay,

@@ -9,9 +9,11 @@ const group = (folderId: string): BoardGroup => ({
 
 describe('reading the stored board', () => {
   it('is empty without a stored board or with a malformed one', () => {
-    expect(readBoard({})).toBe(EMPTY_BOARD);
-    expect(readBoard({ [BOARD_KEY]: 'x' })).toBe(EMPTY_BOARD);
-    expect(readBoard({ [BOARD_KEY]: { columns: [[], 'x'] } })).toBe(EMPTY_BOARD);
+    expect(readBoard({})).toEqual(EMPTY_BOARD);
+    expect(readBoard({ [BOARD_KEY]: 'x' })).toEqual(EMPTY_BOARD);
+    expect(readBoard({ [BOARD_KEY]: { columns: [[], 'x'] } })).toEqual(EMPTY_BOARD);
+    // Two reads of an empty board are two boards: the page compares saved boards by identity.
+    expect(readBoard({})).not.toBe(readBoard({}));
   });
 
   it('drops unknown kinds, malformed groups and repeated ids, and closes empty columns', () => {

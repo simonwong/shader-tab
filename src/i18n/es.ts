@@ -59,6 +59,7 @@ export const es: Messages = {
   boardFollows: 'Sigue la carpeta de Chrome',
   boardRemoved: 'Eliminado. Sigue en Chrome.',
   boardUnfollowed: 'Este grupo ya no sigue su carpeta.',
+  boardTrimmed: 'Este grupo ya no sigue su carpeta y conserva {count} marcadores.',
   undo: 'Deshacer',
   boardEdit: 'Editar',
   boardDone: 'Listo',

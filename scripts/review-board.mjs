@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { browserSession, fromRoot } from './lib/browser.mjs';
 // Reviews the navigation page: the empty board, columns folding with the window, the subfolder
 // menu, and edit mode (the bookmarks panel, drags within the board and from the panel, rename,
-// a group leaving its folder, undo).
+// a group leaving its folder, undo, Escape during a drag, adding while the columns are folded).
 // Needs `pnpm dev` serving the preview on port 4317.
 const output = fromRoot('artifacts/board-review');
 const { run, evaluate, waitFor: wait, sleep, errors, close } = browserSession('glass-board');
@@ -156,6 +156,30 @@ try {
   wait(`${board}.flat().some(group=>group.kind==='list')`);
   click('.board-source .picker-bookmark .picker-add');
   wait(`${board}.flat().find(group=>group.kind==='list').items.length === 1`);
+
+  // Escape while dragging cancels the drag and stays in edit mode.
+  const held = center('.board-column-edit .drag-handle');
+  const arranged = JSON.stringify(stored());
+  run('mouse', 'move', String(held.x), String(held.y));
+  run('mouse', 'down');
+  run('mouse', 'move', String(held.x + 30), String(held.y + 30));
+  run('mouse', 'move', String(held.x + 60), String(held.y + 60));
+  run('press', 'Escape');
+  run('mouse', 'up');
+  sleep(200);
+  assert.equal(count('.board-source'), 1, 'Escape during a drag left edit mode');
+  assert.equal(JSON.stringify(stored()), arranged);
+
+  // In a window that folds the columns, a slot adds to the saved columns instead of rewriting them.
+  const saved = stored().map(column => column.length);
+  assert.ok(saved.length > 1);
+  run('set', 'viewport', '390', '900');
+  wait(`document.querySelectorAll(".board-column-edit").length < ${saved.length}`);
+  click('.board-slot');
+  wait(`${board}.flat().length === ${saved.reduce((sum, length) => sum + length, 0) + 1}`);
+  assert.equal(stored().length, saved.length, 'a click in a narrow window refolded the columns');
+  run('set', 'viewport', '1440', '900');
+  wait(`document.querySelectorAll(".board-column-edit").length >= ${saved.length}`);
 
   run('find', 'role', 'button', 'click', '--name', '完成', '--exact');
   wait('document.querySelector(".board-group-edit") === null');

@@ -59,6 +59,7 @@ export const fr: Messages = {
   boardFollows: 'Suit le dossier Chrome',
   boardRemoved: 'Retiré. Toujours dans Chrome.',
   boardUnfollowed: 'Ce groupe ne suit plus son dossier.',
+  boardTrimmed: 'Ce groupe ne suit plus son dossier et garde {count} favoris.',
   undo: 'Annuler',
   boardEdit: 'Modifier',
   boardDone: 'Terminé',

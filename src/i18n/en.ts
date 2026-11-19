@@ -58,6 +58,7 @@ export const en = {
   boardFollows: 'Follows the Chrome folder',
   boardRemoved: 'Removed. Still in Chrome.',
   boardUnfollowed: 'This group no longer follows its folder.',
+  boardTrimmed: 'This group no longer follows its folder and keeps {count} bookmarks.',
   undo: 'Undo',
   boardEdit: 'Edit',
   boardDone: 'Done',

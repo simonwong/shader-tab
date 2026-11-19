@@ -59,6 +59,7 @@ export const zhCN: Messages = {
   boardFollows: '跟随 Chrome 文件夹',
   boardRemoved: '已移除，Chrome 书签还在。',
   boardUnfollowed: '这个分组不再跟随文件夹。',
+  boardTrimmed: '这个分组不再跟随文件夹，只保留 {count} 个书签。',
   undo: '撤销',
   boardEdit: '编辑',
   boardDone: '完成',

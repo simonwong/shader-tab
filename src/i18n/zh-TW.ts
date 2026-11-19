@@ -59,6 +59,7 @@ export const zhTW: Messages = {
   boardFollows: '跟隨 Chrome 資料夾',
   boardRemoved: '已移除，Chrome 書籤還在。',
   boardUnfollowed: '這個群組不再跟隨資料夾。',
+  boardTrimmed: '這個群組不再跟隨資料夾，只保留 {count} 個書籤。',
   undo: '復原',
   boardEdit: '編輯',
   boardDone: '完成',
