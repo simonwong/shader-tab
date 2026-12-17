@@ -154,6 +154,12 @@ export function Dock(props: DockProps) {
     else hoverTimer.current = setTimeout(() => onPanelChange(next), HOVER_OPEN_DELAY);
   };
   const cancelHover = () => clearTimeout(hoverTimer.current);
+  // A tiled favourite is a link of its own: resting on it closes the menu a neighbour opened.
+  const closeOnHover = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse') return;
+    clearTimeout(hoverTimer.current);
+    if (panel !== null) onPanelChange(null);
+  };
   const toggle = (next: DockPanel) => (event: MouseEvent) => {
     // detail is 0 for keyboard activation. A mouse click on a panel that hover already opened keeps it open.
     const keyboard = event.detail === 0;
@@ -195,6 +201,7 @@ export function Dock(props: DockProps) {
               className="dock-button dock-favorite"
               href={bookmark.url}
               aria-label={bookmark.title}
+              onPointerEnter={closeOnHover}
               {...bookmarkClick(bookmark.url, onOpenUrl)}
             >
               <SiteMark bookmark={bookmark} size="dock" />
