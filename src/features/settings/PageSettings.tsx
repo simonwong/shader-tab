@@ -1,3 +1,4 @@
+import { SelectionMark } from '../../components/SelectionMark';
 import { useI18n } from '../../i18n/react';
 import type { PreferenceUpdate, Preferences } from '../preferences/model';
 import { Row, Segmented, Switch } from './controls';
@@ -49,6 +50,7 @@ export function PageSettings({ preferences, disabled, onChange, onEditBoard }: P
           radios[next]?.focus();
         }}
       >
+        <SelectionMark className="page-style-mark" selector="[aria-checked=true]" />
         {PAGE_LAYOUTS.map(([value, label, hint]) => (
           <button
             key={value}

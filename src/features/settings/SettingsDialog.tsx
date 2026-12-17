@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Tabs } from '@base-ui/react/tabs';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -48,17 +48,50 @@ const SECTIONS = [
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 
+/**
+ * Points the dialog's growth at the control that opened it. The dialog is
+ * centred by CSS, so its box at rest is known from its size and the viewport.
+ */
+function growFrom(popup: HTMLElement, opener: HTMLElement | null) {
+  const rect = opener?.getBoundingClientRect();
+  if (!rect?.width) {
+    popup.style.transformOrigin = '';
+    return;
+  }
+  const left = (innerWidth - popup.offsetWidth) / 2;
+  const top = (innerHeight - popup.offsetHeight) / 2;
+  const x = rect.left + rect.width / 2 - left;
+  const y = rect.top + rect.height / 2 - top;
+  popup.style.transformOrigin = `${Math.round(x)}px ${Math.round(y)}px`;
+}
+
 export function SettingsDialog(props: Props) {
   const { t } = useI18n();
   const { preferences, unavailable: disabled, onPreferenceChange: onChange } = props;
   // Kept while the page lives, so settings reopen where they were left.
   const [id, setSection] = useState<Section>('page');
   const label = SECTIONS.find(section => section[0] === id)![1];
+  const { returnFocus } = props;
+  // This chunk loads on the first opening and mounts already open, which Base UI shows without its
+  // opening transition. Closed for its first frame, the first opening grows like the others.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  // The popup mounts with each opening, a commit after `open`: aim it as it attaches, before its first frame.
+  const popup = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (element) growFrom(element, returnFocus());
+    },
+    [returnFocus],
+  );
   return (
-    <Dialog.Root open={props.open} onOpenChange={open => props.onOpenChange(open)}>
+    <Dialog.Root open={props.open && mounted} onOpenChange={open => props.onOpenChange(open)}>
       <Dialog.Portal>
         <Dialog.Backdrop className="settings-overlay" />
         <Dialog.Popup
+          ref={popup}
           className="glass settings-dialog ui-surface"
           finalFocus={props.returnFocus}
           aria-busy={props.saving}
@@ -74,6 +107,7 @@ export function SettingsDialog(props: Props) {
                 <Dialog.Title className="settings-title">{t('settings')}</Dialog.Title>
               </header>
               <Tabs.List className="settings-tabs">
+                <Tabs.Indicator className="settings-tab-indicator" />
                 {SECTIONS.map(([tab, name, icon]) => (
                   <Tabs.Tab key={tab} value={tab} className="settings-tab" data-section={tab}>
                     <HugeiconsIcon aria-hidden="true" icon={icon} size={16} strokeWidth={1.7} />

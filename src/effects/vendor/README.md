@@ -37,6 +37,23 @@ Fiber are not used: the plane geometry, camera and ambient lighting are computed
 on the CPU, the output is multiplied by the theme brightness, and a static
 ±0.5/255 dither is added against banding.
 
+## Liquid Glass UI (MIT, copyright Bilal Abdullah Gürşen)
+
+Upstream: https://github.com/bilalgursen/liquid-glass (license:
+`public/licenses/liquid-glass-ui.txt`), read at
+`eb79ea775ff7f099145a2731c4468dc756337fbf` (2026-12-16). No file is copied; the
+interaction of its glass is ported, not its WebGL engine:
+
+- `src/components/glass-motion.ts`: the hover and press swell (`HOVER_SCALE`,
+  `PRESS_SCALE`, `MAX_GROW_PX` and the hover springs of `glass-layer.tsx`), the
+  light of a press (`LIGHT`), the pull (`PULL`, `rubberBand`) and `stepSpring`
+  from `engine.ts`. The light and the pull are themselves Glass HQ's
+  liquid-glass 0.0.2 (see `docs/liquid-glass-research.md`). Local changes: the
+  glass element itself is scaled and translated in CSS and the light is a
+  radial gradient layer, instead of a WebGL lens; the pull leaves out the drift
+  of glass that moves on the page; every spring runs 1.2 times as fast
+  (`TEMPO`).
+
 ## Other code
 
 Paper Shaders (Grain Gradient, Dithering, Fluted Glass) is imported from the

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SelectionMark } from '../../components/SelectionMark';
 
 /** One setting: its name and an optional line under it on the left, its control on the right. */
 export function Row({
@@ -65,6 +66,7 @@ export function Segmented<Value extends string | number>({
 }) {
   return (
     <div className="segmented" role="group" aria-label={label}>
+      <SelectionMark className="segmented-mark" selector="[aria-pressed=true]" />
       {options.map(([option, text]) => (
         <button
           key={option}

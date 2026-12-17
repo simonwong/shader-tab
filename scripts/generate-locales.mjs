@@ -26,6 +26,7 @@ const licenseItems = [
   ['Shader Gradient', 'shader-gradient.txt', 'MIT'],
   ['GLSL noise / Ashima Arts / Stefan Gustavson', 'glsl-noise.txt', 'MIT'],
   ['Liquid Glass / Glass HQ', 'liquid-glass.txt', 'MIT'],
+  ['Liquid Glass UI / Bilal Abdullah Gürşen', 'liquid-glass-ui.txt', 'MIT'],
   ['Space Grotesk', 'space-grotesk.txt', 'SIL Open Font License 1.1'],
 ];
 

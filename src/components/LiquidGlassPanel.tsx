@@ -29,6 +29,10 @@ const SUPPORTED =
 const textures = new Map<string, Promise<LiquidTexture>>();
 let filterCount = 0;
 
+// The motion stays out of the entry chunk: it loads when a pointer or focus first comes, or when idle.
+let motionModule: Promise<typeof import('./glass-motion')> | undefined;
+const loadMotion = () => (motionModule ??= import('./glass-motion'));
+
 function encode(pixels: Uint8ClampedArray<ArrayBuffer>, width: number, height: number) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -90,7 +94,8 @@ function measure(element: HTMLElement): LiquidShape | undefined {
  * Glass that bends the backdrop at its rim. The backdrop is blurred, then an
  * SVG displacement map shifts it inward near the outline; a specular stroke
  * and side shade sit on top. Where SVG backdrop filters are unsupported it
- * stays frosted glass.
+ * stays frosted glass. It swells under the pointer, lights up where pressed
+ * and follows a held press a little way (`glass-motion.ts`).
  */
 export function LiquidGlassPanel({
   className = '',
@@ -146,6 +151,36 @@ export function LiquidGlassPanel({
   }, []);
 
   useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    let live = true;
+    let detach: (() => void) | undefined;
+    const start = () => {
+      element.removeEventListener('pointerenter', start);
+      element.removeEventListener('focusin', start);
+      void loadMotion().then(
+        module => {
+          if (live && !detach) detach = module.attachGlassMotion(element);
+        },
+        (error: unknown) => {
+          motionModule = undefined;
+          console.warn('Could not load the glass motion.', error);
+        },
+      );
+    };
+    element.addEventListener('pointerenter', start);
+    element.addEventListener('focusin', start);
+    const idle = requestIdleCallback(start, { timeout: 4000 });
+    return () => {
+      live = false;
+      cancelIdleCallback(idle);
+      element.removeEventListener('pointerenter', start);
+      element.removeEventListener('focusin', start);
+      detach?.();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!shape) return;
     let current = true;
     liquidTexture(shape).then(
@@ -170,6 +205,7 @@ export function LiquidGlassPanel({
       style={{ ...style, ...(liquidStyle as CSSProperties) }}
       {...props}
     >
+      <span className="glass-light" aria-hidden="true" />
       {children}
       {texture && (
         <svg className="liquid-glass-defs" aria-hidden="true" width="0" height="0">

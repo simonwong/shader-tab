@@ -59,10 +59,12 @@ const settings = chunks.find(file => file.startsWith('SettingsDialog-'));
 const bookmarkMenu = chunks.find(file => file.startsWith('BookmarkMenu-'));
 const onboarding = chunks.find(file => file.startsWith('Onboarding-'));
 const board = chunks.find(file => file.startsWith('Board-'));
+const glassMotion = chunks.find(file => file.startsWith('glass-motion-'));
 assert.ok(entry && settings, 'Settings must remain a separate lazy chunk');
 assert.ok(bookmarkMenu, 'The bookmark menu must remain a separate lazy chunk');
 assert.ok(onboarding, 'Onboarding must remain a separate lazy chunk');
 assert.ok(board, 'The navigation page must remain a separate lazy chunk');
+assert.ok(glassMotion, 'The glass motion must remain a separate lazy chunk');
 const entryCode = await readFile(new URL(`chunks/${entry}`, root));
 const firstScreen = [...newtabHtml.matchAll(/(?:src|href)="\/(chunks\/[^"]+\.js)"/g)].map(
   match => match[1],
@@ -83,7 +85,8 @@ assert.ok(lazyImport(settings), 'Settings must load through dynamic import');
 assert.ok(lazyImport(bookmarkMenu), 'The bookmark menu must load through dynamic import');
 assert.ok(lazyImport(onboarding), 'Onboarding must load through dynamic import');
 assert.ok(lazyImport(board), 'The navigation page must load through dynamic import');
-for (const lazy of [settings, bookmarkMenu, onboarding, board])
+assert.ok(lazyImport(glassMotion), 'The glass motion must load through dynamic import');
+for (const lazy of [settings, bookmarkMenu, onboarding, board, glassMotion])
   assert.ok(!firstScreen.includes(`chunks/${lazy}`), `${lazy} must not load with the first screen`);
 console.log(
   `Manifest V3, permissions, ${firstScreenBytes} B of first-screen JS and production isolation verified.`,
@@ -96,6 +99,7 @@ for (const license of [
   'shader-gradient.txt',
   'glsl-noise.txt',
   'liquid-glass.txt',
+  'liquid-glass-ui.txt',
 ])
   await access(new URL(`licenses/${license}`, root));
 for (const renderer of ['paper-', 'shader-gradient-', 'fluted-glass-', 'pixel-blast-', 'arc-'])

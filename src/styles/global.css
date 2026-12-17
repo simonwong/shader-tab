@@ -283,6 +283,21 @@ small {
   pointer-events: none;
 }
 
+/* The light of a press: white at the point pressed, fading to nothing at its radius (glass-motion.ts). */
+.glass-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle var(--light-r, 40px) at var(--light-x, 50%) var(--light-y, 50%),
+    var(--press-light),
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* ---------- Dock zones ---------- */
 
 .dock-zone {
@@ -336,8 +351,8 @@ small {
   height: calc(34 * var(--u));
   border-radius: 50%;
   transition:
-    background-color 240ms ease,
-    transform 420ms var(--ease-out);
+    background-color 200ms ease,
+    transform var(--duration-spring) var(--ease-spring);
 }
 
 .dock-button svg {
@@ -358,6 +373,7 @@ small {
 
 .dock-button:active {
   transform: scale(0.93);
+  transition-duration: 200ms, 100ms;
 }
 
 /* Favorites tiled in the dock: one icon per button, the title in a tooltip above. */
@@ -443,7 +459,7 @@ small {
     color 300ms ease,
     opacity 300ms ease,
     background-color 300ms ease,
-    transform 200ms var(--ease-out);
+    transform var(--duration-spring) var(--ease-spring);
 }
 
 .effect-source:hover,
@@ -539,7 +555,7 @@ small {
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
   backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
   transform-origin: bottom center;
-  animation: surface-in var(--duration-enter) var(--ease-out);
+  animation: surface-in var(--duration-spring) var(--ease-spring);
 }
 
 .favorites-tray::before {
@@ -687,19 +703,21 @@ small {
   scrollbar-color: var(--on) transparent;
   transform-origin: var(--transform-origin, bottom center);
   transition:
-    opacity var(--duration-enter) ease,
-    transform var(--duration-enter) var(--ease-out),
+    opacity 140ms ease,
+    transform var(--duration-spring) var(--ease-spring),
     background-color var(--duration-theme) ease;
 }
 
+/* It grows out of the button that opens it (Base UI sets the origin there), and folds back faster. */
 .bookmark-menu[data-starting-style],
 .bookmark-menu[data-ending-style] {
   opacity: 0;
-  transform: translateY(6px) scale(0.98);
+  transform: scale(0.9);
 }
 
 .bookmark-menu[data-ending-style] {
   transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
 }
 
 .submenu {
@@ -709,7 +727,7 @@ small {
 
 .submenu[data-starting-style],
 .submenu[data-ending-style] {
-  transform: scale(0.98);
+  transform: scale(0.94);
 }
 
 .menu-row {
@@ -869,7 +887,8 @@ small {
   background: var(--panel);
   font-size: var(--text-sm);
   line-height: 1.5;
-  animation: surface-in var(--duration-enter) var(--ease-out);
+  transform-origin: bottom center;
+  animation: surface-in var(--duration-spring) var(--ease-spring);
 }
 
 .onboarding[hidden] {
@@ -883,6 +902,7 @@ small {
 }
 
 .layout-options {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
@@ -907,8 +927,21 @@ small {
 }
 
 .layout-option:has(:checked) {
-  border-color: var(--fg);
   background: var(--on);
+}
+
+.layout-option-mark {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  border: 1px solid var(--fg);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+  transition:
+    translate var(--duration-spring) var(--ease-spring),
+    width var(--duration-spring) var(--ease-spring),
+    height var(--duration-spring) var(--ease-spring);
 }
 
 .layout-option:has(:focus-visible) {
@@ -1077,16 +1110,22 @@ small {
   backdrop-filter: blur(36px) saturate(1.5);
   outline: none;
   transition:
-    opacity 200ms ease,
-    scale 200ms var(--ease-out),
+    opacity 180ms ease,
+    scale var(--duration-spring) var(--ease-spring),
     background-color var(--duration-theme) ease,
     color var(--duration-theme) ease;
 }
 
+/* It grows out of the control that opened it (SettingsDialog sets the origin), and shrinks back faster. */
 .settings-dialog[data-starting-style],
 .settings-dialog[data-ending-style] {
   opacity: 0;
-  scale: 0.97;
+  scale: 0.9;
+}
+
+.settings-dialog[data-ending-style] {
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease, var(--ease-out);
 }
 
 .settings-dialog::before {
@@ -1128,12 +1167,31 @@ small {
 }
 
 .settings-tabs {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
+/* The chosen tab's background, which slides from tab to tab. */
+.settings-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--active-tab-width);
+  height: var(--active-tab-height);
+  translate: var(--active-tab-left) var(--active-tab-top);
+  border-radius: 10px;
+  background: var(--on);
+  transition:
+    translate var(--duration-spring) var(--ease-spring),
+    width var(--duration-spring) var(--ease-spring),
+    height var(--duration-spring) var(--ease-spring),
+    background-color var(--duration-theme) ease;
+}
+
 .settings-tab {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -1149,8 +1207,7 @@ small {
     color 200ms ease;
 }
 
-.settings-tab:hover,
-.settings-tab[data-active] {
+.settings-tab:hover:not([data-active]) {
   background: var(--on);
 }
 
@@ -1279,6 +1336,7 @@ small {
 
 /* The two page styles, each a small sketch of the page over its name. */
 .page-styles {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
@@ -1292,17 +1350,27 @@ small {
   border: 2px solid var(--line);
   border-radius: 16px;
   text-align: left;
+  transition: border-color 200ms ease;
+}
+
+/* Options that cannot be changed dim their mark as they dim themselves. */
+.segmented:has(:disabled) > .segmented-mark,
+.page-styles:has(:disabled) > .page-style-mark {
+  opacity: 0.4;
+}
+
+.page-style-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 2px solid var(--fg);
+  border-radius: 16px;
+  pointer-events: none;
   transition:
-    border-color 200ms ease,
-    transform 200ms var(--ease-out);
-}
-
-.page-style:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.page-style[aria-checked='true'] {
-  border-color: var(--fg);
+    translate var(--duration-spring) var(--ease-spring),
+    width var(--duration-spring) var(--ease-spring),
+    height var(--duration-spring) var(--ease-spring),
+    border-color var(--duration-theme) ease;
 }
 
 .page-style-name,
@@ -1422,11 +1490,17 @@ small {
   left: 3px;
   width: 20px;
   height: 20px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   background: var(--fg-muted);
   transition:
-    transform 200ms var(--ease-out),
+    transform var(--duration-spring) var(--ease-spring),
+    width var(--duration-spring) var(--ease-spring),
     background-color 200ms ease;
+}
+
+/* Held, the knob stretches towards where it will go, keeping its outer edge. */
+.switch:active:not(:disabled) > span {
+  width: 25px;
 }
 
 .switch[aria-checked='true'] {
@@ -1438,7 +1512,12 @@ small {
   background: var(--bg);
 }
 
+.switch[aria-checked='true']:active:not(:disabled) > span {
+  transform: translateX(13px);
+}
+
 .segmented {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   gap: 2px;
@@ -1448,6 +1527,7 @@ small {
 }
 
 .segmented button {
+  position: relative;
   height: 30px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-full);
@@ -1460,8 +1540,19 @@ small {
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--fg);
   color: var(--bg);
+}
+
+.segmented-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--radius-full);
+  background: var(--fg);
+  transition:
+    translate var(--duration-spring) var(--ease-spring),
+    width var(--duration-spring) var(--ease-spring),
+    background-color var(--duration-theme) ease;
 }
 
 .setting-select {
@@ -1774,10 +1865,14 @@ details[open] > .picker-folder .folder-chevron {
 
 /* ---------- Animation ---------- */
 
+/* A surface growing out of the dock: the spring moves it, the fade is over in its first part. */
 @keyframes surface-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.98);
+    transform: translateY(6px) scale(0.92);
+  }
+  40% {
+    opacity: 1;
   }
   to {
     opacity: 1;
