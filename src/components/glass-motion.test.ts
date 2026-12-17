@@ -66,12 +66,12 @@ describe('rubberBand', () => {
 });
 
 describe('swellOf', () => {
-  it('grows small glass by its share and caps wide glass at 6 px a side', () => {
-    expect(swellOf(42).hover).toBeCloseTo(0.04);
-    expect(swellOf(42).press).toBeCloseTo(0.08);
+  it('grows small glass by its share and caps wide glass at 8 px a side', () => {
+    expect(swellOf(42).hover).toBeCloseTo(0.05);
+    expect(swellOf(42).press).toBeCloseTo(0.1);
     const wide = swellOf(400);
-    expect(wide.hover * 400).toBeCloseTo(12);
-    expect(wide.press * 400).toBeCloseTo(12);
+    expect(wide.hover * 400).toBeCloseTo(16);
+    expect(wide.press * 400).toBeCloseTo(16);
   });
 });
 

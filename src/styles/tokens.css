@@ -144,8 +144,14 @@
   /* Liquid glass draws its own rim light, so only the drop shadows remain. */
   --liquid-shadow: 0 2px 8px rgb(0 0 0 / 8%), 0 10px 28px rgb(0 0 0 / 10%);
   --liquid-light-opacity: 1;
-  /* The light of a press on liquid glass: stronger over a light backdrop, as Glass HQ's. */
-  --press-light: rgb(255 255 255 / 30%);
+  /* The light of a press on liquid glass: stronger over a light backdrop, as Glass HQ's (30% / 16%), a little brighter. */
+  --press-light: rgb(255 255 255 / 40%);
+  /* The dock's sliding lens: clearer glass with a rim of its own. */
+  --lens-fill: rgb(255 255 255 / 46%);
+  --lens-rim:
+    inset 0 0 0 0.5px rgb(255 255 255 / 70%), inset 0 1px 0 rgb(255 255 255 / 90%),
+    0 1px 4px rgb(0 0 0 / 8%);
+  --rim-hover: rgb(255 255 255 / 55%);
   /* Halo behind icons and text on controls, for busy backgrounds. */
   --ink-halo: rgb(255 255 255 / 55%);
   --favicon-plate: rgb(255 255 255 / 88%);
@@ -180,7 +186,12 @@
     0 2px 8px rgb(0 0 0 / 16%), 0 10px 28px rgb(0 0 0 / 22%);
   --liquid-shadow: 0 2px 8px rgb(0 0 0 / 16%), 0 10px 28px rgb(0 0 0 / 22%);
   --liquid-light-opacity: 0.82;
-  --press-light: rgb(255 255 255 / 16%);
+  --press-light: rgb(255 255 255 / 22%);
+  --lens-fill: rgb(255 255 255 / 7%);
+  --lens-rim:
+    inset 0 0 0 0.5px rgb(255 255 255 / 16%), inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 1px 4px rgb(0 0 0 / 18%);
+  --rim-hover: rgb(255 255 255 / 12%);
   --ink-halo: rgb(0 0 0 / 45%);
   --favicon-plate: rgb(255 255 255 / 78%);
   --mark-outline: rgb(255 255 255 / 22%);
