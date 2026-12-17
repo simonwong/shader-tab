@@ -25,6 +25,19 @@
 
 液态版没有增加开销，模糊半径从 16 px 降到 3 px 可能抵消了位移滤镜的成本。trace 只反映各线程的 CPU 时间，不是 GPU 执行时间，也没有在低性能设备上测过。
 
+## 交互
+
+液态玻璃的交互移植自 [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass)（MIT），只搬动效和参数，不引入它的 WebGL 引擎：它靠把 DOM 重画进 Canvas2D 来取背景，读不到持续变化的 WebGL 背景，还要求 Tailwind v4，部分组件依赖 three.js。按压光和拖拽回弹的参数在它那里也来自 Glass HQ。
+
+[`glass-motion.ts`](../src/components/glass-motion.ts) 直接改玻璃元素本身：
+
+- 悬停放大 4%，按下放大 8%，每边最多 6 px；宽和高用两根相位错开的弹簧，变大时像水滴一样晃一下。
+- 按下时从按压点亮起一层白色径向渐变，半径为长边的 0.9 倍（36 至 180 px），浅色背景上 30%、深色背景上 16%（`--press-light`）。键盘按空格或回车时，从获得焦点的控件中心亮起。
+- 按住拖动时玻璃跟着指针走：长边不超过 72 px 的小玻璃从按下点开始跟随，大玻璃只在指针越过边缘后跟随，距离经橡皮筋函数衰减；沿拖动方向拉长、垂直方向变细，松手后像果冻一样回弹。指针在 window 上监听，不在玻璃上 capture，否则按钮收不到 click。
+- 所有弹簧比原版快 1.2 倍（`TEMPO`）：新标签页一天打开几十次、打开就走，控件要回应得更快。
+
+CSS 侧的 `--ease-spring` 是周期 0.3 s、回弹 0.25 的弹簧写成的 `linear()`，约 150 ms 到 95%，过冲约 3%，在 `--duration-spring`（360 ms）内停稳；Chrome 113 以前没有 `linear()`，退回一条相近的 `cubic-bezier`。打开时用它，关闭用 `--ease-out` 和更短的 `--duration-fast`。
+
 ## 磨砂玻璃
 
 收藏浮层、书签菜单和设置面板使用 CSS `backdrop-filter` 磨砂，各自设定模糊参数；边框、内阴影和柔和渐变提供边缘高光。不支持 SVG 背景滤镜时，底栏、设置按钮和来源胶囊也回到磨砂：`blur(16px) saturate(1.3)`。

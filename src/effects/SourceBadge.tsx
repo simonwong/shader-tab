@@ -51,7 +51,8 @@ export function SourceBadge({
 
   const act = (action: () => void) => (event: MouseEvent<HTMLButtonElement>) => {
     const pill = event.currentTarget.parentElement;
-    if (pill) setLockedWidth(width => width ?? pill.getBoundingClientRect().width);
+    // offsetWidth: the layout width, without the swell of the glass under the press.
+    if (pill) setLockedWidth(width => width ?? pill.offsetWidth);
     action();
   };
   // A touch pointer leaves on every lift, so only a mouse or pen leaving ends the lock.

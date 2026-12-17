@@ -3,6 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { GridViewIcon, StarIcon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
 import { GlassPanel } from '../../components/GlassPanel';
+import { SelectionMark } from '../../components/SelectionMark';
 import { SiteMark } from '../../components/SiteMark';
 import type { BookmarkNode } from '../bookmarks/model';
 import type { FavoriteAction } from '../favorites/model';
@@ -97,6 +98,7 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
       >
         <h2 id="onboarding-title">{t('onboardingLayout')}</h2>
         <div className="layout-options" role="radiogroup" aria-labelledby="onboarding-title">
+          <SelectionMark className="layout-option-mark" selector=".layout-option:has(:checked)" />
           {LAYOUTS.map(([value, label, hint]) => (
             <label key={value} className="layout-option">
               <input
