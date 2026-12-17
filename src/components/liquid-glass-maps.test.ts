@@ -44,16 +44,41 @@ describe('liquid glass maps', () => {
     expect(at(60, 43)[1]).toBeLessThan(55);
   });
 
-  it('lights the top and bottom rims and shades the sides', () => {
-    const maps = createLiquidMaps(capsule);
-    const light = pixel(maps, 'light'),
-      shade = pixel(maps, 'shade');
-    expect(light(60, 0)[3]).toBeGreaterThan(100);
-    expect(light(60, 22)[3]).toBe(0);
-    expect(light(0, 22)[3]).toBeLessThan(light(60, 0)[3]!);
-    expect(shade(0, 22)[3]).toBeGreaterThan(0);
-    expect(shade(60, 0)[3]).toBe(0);
-    expect(shade(60, 22)[3]).toBe(0);
+  it('lights the whole rim, brightest toward the light at the top left and its opposite', () => {
+    // At density 2, as on most screens: one map pixel is too coarse for a diagonal stroke.
+    const maps = createLiquidMaps({ ...capsule, density: 2 });
+    const light = (x: number, y: number) => pixel(maps, 'light')(x, y)[3]!,
+      shade = (x: number, y: number) => pixel(maps, 'shade')(x, y)[3]!;
+    // The brightest pixel on the ray from (cx, cy) outward at `degrees` (0° is right, 90° down), in CSS px.
+    const rim = (cx: number, cy: number, degrees: number, at = light) => {
+      const [dx, dy] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+      let most = 0;
+      for (let r = 15; r < 23; r += 0.1) {
+        const [x, y] = [Math.floor((cx + dx * r) * 2), Math.floor((cy + dy * r) * 2)];
+        if (x >= 0 && x < maps.width && y >= 0 && y < maps.height) most = Math.max(most, at(x, y));
+      }
+      return most;
+    };
+    const top = rim(60, 22, -90),
+      bottom = rim(60, 22, 90),
+      left = rim(22, 22, 180),
+      right = rim(98, 22, 0),
+      topLeft = rim(22, 22, -135),
+      topRight = rim(98, 22, -45),
+      bottomLeft = rim(22, 22, 135),
+      bottomRight = rim(98, 22, 45);
+    for (const lit of [top, bottom, left, right, topLeft, topRight, bottomLeft, bottomRight]) {
+      expect(lit).toBeGreaterThan(110);
+    }
+    expect(topLeft).toBeGreaterThan(200);
+    expect(topLeft).toBeGreaterThan(topRight + 80);
+    expect(bottomRight).toBeGreaterThan(bottomLeft + 40);
+    expect(top).toBeGreaterThan(bottom);
+    expect(light(120, 44)).toBe(0);
+    // The shade sits on the diagonal the light misses.
+    expect(rim(98, 22, -45, shade)).toBeGreaterThan(rim(22, 22, -135, shade));
+    expect(shade(120, 0)).toBe(0);
+    expect(shade(120, 44)).toBe(0);
   });
 
   it('scales with density, bounds allocation and handles invalid geometry', () => {
