@@ -100,9 +100,13 @@ function measure(element: HTMLElement): LiquidShape | undefined {
 export function LiquidGlassPanel({
   className = '',
   style,
+  lens = false,
   children,
   ...props
-}: ComponentPropsWithoutRef<'div'>) {
+}: ComponentPropsWithoutRef<'div'> & {
+  /** A highlight that slides to the hovered, expanded or focused control inside (`glass-motion.ts`). */
+  lens?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [id] = useState(() => `liquid-glass-${++filterCount}`);
   const [shape, setShape] = useState<LiquidShape>();
@@ -206,6 +210,7 @@ export function LiquidGlassPanel({
       {...props}
     >
       <span className="glass-light" aria-hidden="true" />
+      {lens && <span className="glass-lens" aria-hidden="true" />}
       {children}
       {texture && (
         <svg className="liquid-glass-defs" aria-hidden="true" width="0" height="0">

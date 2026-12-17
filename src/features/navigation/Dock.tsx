@@ -189,6 +189,7 @@ export function Dock(props: DockProps) {
     >
       <LiquidGlassPanel
         className="dock ui-surface"
+        lens
         role="navigation"
         aria-label={t('bookmarkNavigation')}
         data-layout={tiled ? 'dock' : 'tray'}

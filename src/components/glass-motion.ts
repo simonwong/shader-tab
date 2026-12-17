@@ -9,8 +9,9 @@
  * Bilal Abdullah Gürşen, https://github.com/bilalgursen/liquid-glass), whose
  * press light and pull are those of Glass HQ's liquid-glass 0.0.2 (MIT).
  * Modified by Shader Tab: it moves the glass element itself through CSS instead
- * of a WebGL lens, the pull leaves out the drift of glass that moves on the
- * page, and every spring runs TEMPO times as fast.
+ * of a WebGL lens, it swells a little more (SWELL), the pull leaves out the
+ * drift of glass that moves on the page, and every spring runs TEMPO times as
+ * fast. The sliding highlight among the controls (`followLens`) is Shader Tab's.
  */
 
 export interface Spring {
@@ -45,11 +46,19 @@ export const SPRINGS = {
   release: timed(0.5, 0.42),
 };
 
-/** How much the glass grows: × its size under a hover and a press, and at most `maxPx` on each side. */
-export const SWELL = { hover: 1.04, press: 1.08, maxPx: 6 };
+/**
+ * How much the glass grows: × its size under a hover and a press, and at most
+ * `maxPx` on each side. A little more than Liquid Glass UI's 1.04, 1.08 and 6 px,
+ * whose lens also swells inside the element: here the element is all there is.
+ */
+export const SWELL = { hover: 1.05, press: 1.1, maxPx: 8 };
 
-/** The light of a press: its radius is `size ×` the glass's longer side, between the two bounds (px). */
-export const LIGHT = { size: 0.9, sizeMin: 36, sizeMax: 180 };
+/**
+ * The light: its radius is `size ×` the glass's longer side, between the two
+ * bounds (px). It follows the pointer at `hover` of its strength and comes to
+ * full strength under a press.
+ */
+export const LIGHT = { size: 0.9, sizeMin: 36, sizeMax: 180, hover: 0.6 };
 
 /**
  * The pull. Glass whose longer side is at most `smallUntil` px follows the
@@ -144,6 +153,88 @@ export function stretchOf(x: Spring, y: Spring, width: number, height: number, s
 
 const PRESS_KEYS = new Set([' ', 'Enter']);
 
+/** The controls a lens moves among: the glass's own links and buttons. */
+const controlOf = (host: HTMLElement, target: EventTarget | null) => {
+  const control = target instanceof Element ? target.closest('a, button') : null;
+  return control instanceof HTMLElement && control.parentElement === host ? control : undefined;
+};
+
+/**
+ * Slides `lens` to the control under the pointer, else to the one whose panel
+ * is open, else to the one focused from the keyboard; with none it fades where
+ * it is. Coming from nowhere it appears in place. Returns the function that stops it.
+ */
+function followLens(host: HTMLElement, lens: HTMLElement) {
+  let hovered: HTMLElement | undefined;
+  let focused: HTMLElement | undefined;
+  let shown = false;
+  const place = () => {
+    const target =
+      hovered ??
+      host.querySelector<HTMLElement>(':scope > [aria-expanded="true"]') ??
+      (focused?.isConnected ? focused : undefined);
+    if (!target) {
+      delete lens.dataset.shown;
+      shown = false;
+      return;
+    }
+    if (!shown) lens.dataset.jump = '';
+    lens.style.translate = `${target.offsetLeft}px ${target.offsetTop}px`;
+    lens.style.width = `${target.offsetWidth}px`;
+    lens.style.height = `${target.offsetHeight}px`;
+    lens.dataset.shown = '';
+    if (!shown) {
+      // Settle the new place before the slide comes back on, so it fades in there.
+      void getComputedStyle(lens).translate;
+      delete lens.dataset.jump;
+    }
+    shown = true;
+  };
+  const over = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return;
+    // The gaps between controls keep the last one, so the lens does not blink between them.
+    const control = controlOf(host, event.target);
+    if (!control || control === hovered) return;
+    hovered = control;
+    place();
+  };
+  const leave = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return;
+    hovered = undefined;
+    place();
+  };
+  const focusIn = (event: FocusEvent) => {
+    const control = controlOf(host, event.target);
+    focused = control?.matches(':focus-visible') ? control : undefined;
+    place();
+  };
+  const focusOut = () => {
+    focused = undefined;
+    place();
+  };
+  // A panel opening or closing, and the menu's trigger taking its placeholder's place.
+  const observer = new MutationObserver(place);
+  observer.observe(host, { childList: true, subtree: true, attributeFilter: ['aria-expanded'] });
+  host.addEventListener('pointerover', over);
+  host.addEventListener('pointerleave', leave);
+  host.addEventListener('focusin', focusIn);
+  host.addEventListener('focusout', focusOut);
+  host.dataset.lens = '';
+  hovered = [...host.querySelectorAll<HTMLElement>(':hover')].find(
+    element => element.parentElement === host && element.matches('a, button'),
+  );
+  place();
+  return () => {
+    observer.disconnect();
+    host.removeEventListener('pointerover', over);
+    host.removeEventListener('pointerleave', leave);
+    host.removeEventListener('focusin', focusIn);
+    host.removeEventListener('focusout', focusOut);
+    delete host.dataset.lens;
+    delete lens.dataset.shown;
+  };
+}
+
 interface Held {
   pointer: number;
   /** Where the press landed, and where the pointer is now (client px). */
@@ -157,11 +248,14 @@ interface Held {
 
 /**
  * Makes `host` answer the pointer, and returns the function that stops it. A
- * direct child `.glass-light` takes the light of a press. Reduced motion keeps
- * the light and leaves the glass still.
+ * direct child `.glass-light` takes the light of a press, and a `.glass-lens`
+ * slides among the controls (followLens). Reduced motion keeps the light and
+ * the lens and leaves the glass still.
  */
 export function attachGlassMotion(host: HTMLElement): () => void {
   const light = host.querySelector<HTMLElement>(':scope > .glass-light');
+  const lens = host.querySelector<HTMLElement>(':scope > .glass-lens');
+  const stopLens = lens ? followLens(host, lens) : undefined;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const hoverX: Spring = { x: 0, v: 0 };
   const hoverY: Spring = { x: 0, v: 0 };
@@ -190,7 +284,13 @@ export function attachGlassMotion(host: HTMLElement): () => void {
     const height = host.offsetHeight;
     const longer = Math.max(width, height);
     const down = held !== undefined || keyed;
-    let moving = stepSpring(glow, down ? 1 : 0, down ? SPRINGS.lightRise : SPRINGS.lightFade, dt);
+    const glowTo = down ? 1 : hovered ? LIGHT.hover : 0;
+    let moving = stepSpring(
+      glow,
+      glowTo,
+      glow.x < glowTo ? SPRINGS.lightRise : SPRINGS.lightFade,
+      dt,
+    );
     let sx = 1;
     let sy = 1;
     if (calm.matches) {
@@ -241,7 +341,7 @@ export function attachGlassMotion(host: HTMLElement): () => void {
     written = next;
   }
 
-  /** Puts the light where a press landed: client px, taken back to the glass's unscaled box. */
+  /** Puts the light under the pointer or where a press landed: client px, taken back to the glass's unscaled box. */
   function aim(clientX: number, clientY: number) {
     if (!light) return;
     const rect = host.getBoundingClientRect();
@@ -257,7 +357,13 @@ export function attachGlassMotion(host: HTMLElement): () => void {
   const enter = (event: PointerEvent) => {
     if (event.pointerType === 'touch') return;
     hovered = true;
+    aim(event.clientX, event.clientY);
     wake();
+  };
+  // The light follows the pointer over the glass, and stays where a press landed while it is held.
+  const hover = (event: PointerEvent) => {
+    if (held || keyed || event.pointerType === 'touch') return;
+    aim(event.clientX, event.clientY);
   };
   const leave = (event: PointerEvent) => {
     if (event.pointerType === 'touch') return;
@@ -332,6 +438,7 @@ export function attachGlassMotion(host: HTMLElement): () => void {
   };
 
   host.addEventListener('pointerenter', enter);
+  host.addEventListener('pointermove', hover);
   host.addEventListener('pointerleave', leave);
   host.addEventListener('pointerdown', down);
   host.addEventListener('keydown', keyDown);
@@ -340,10 +447,12 @@ export function attachGlassMotion(host: HTMLElement): () => void {
   if (hovered) wake();
 
   return () => {
+    stopLens?.();
     cancelAnimationFrame(frame);
     frame = 0;
     if (held) release();
     host.removeEventListener('pointerenter', enter);
+    host.removeEventListener('pointermove', hover);
     host.removeEventListener('pointerleave', leave);
     host.removeEventListener('pointerdown', down);
     host.removeEventListener('keydown', keyDown);

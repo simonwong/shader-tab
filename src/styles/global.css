@@ -247,6 +247,20 @@ small {
       var(--liquid-light) 0 0 / 100% 100%,
       var(--liquid-shade) 0 0 / 100% 100%;
     opacity: var(--liquid-light-opacity);
+    transition: opacity 240ms ease;
+  }
+
+  /* Under the pointer the rim catches more light. */
+  @media (hover: hover) {
+    .liquid-glass.dock[data-liquid='ready']:hover {
+      box-shadow:
+        var(--liquid-shadow),
+        inset 0 0 0 1px var(--rim-hover);
+    }
+
+    .liquid-glass.dock[data-liquid='ready']:hover::before {
+      opacity: 1;
+    }
   }
 }
 
@@ -281,6 +295,47 @@ small {
 .liquid-glass-defs {
   position: absolute;
   pointer-events: none;
+}
+
+/*
+ * The highlight under the hovered, expanded or focused control of a dock, which
+ * slides from one to the next (glass-motion.ts): a drop of clearer glass with
+ * its own rim, not a flat fill. Until that module loads, and without it, each
+ * button keeps its own hover background.
+ */
+.glass-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background: var(--lens-fill);
+  box-shadow: var(--lens-rim);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    translate var(--duration-spring) var(--ease-spring),
+    width var(--duration-spring) var(--ease-spring),
+    height var(--duration-spring) var(--ease-spring),
+    opacity 160ms ease;
+}
+
+.glass-lens[data-shown] {
+  opacity: 1;
+}
+
+.glass-lens[data-jump] {
+  transition: opacity 160ms ease;
+}
+
+.liquid-glass[data-lens] > .dock-button:hover,
+.liquid-glass[data-lens] > .dock-button[aria-expanded='true'] {
+  background: transparent;
+}
+
+/* A dock of one button is the button: the glass answers the hover (light, rim, swell), with no disc inside it. */
+.liquid-glass[data-liquid='ready'] > .dock-button:only-of-type:hover {
+  background: transparent;
 }
 
 /* The light of a press: white at the point pressed, fading to nothing at its radius (glass-motion.ts). */
@@ -374,6 +429,19 @@ small {
 .dock-button:active {
   transform: scale(0.93);
   transition-duration: 200ms, 100ms;
+}
+
+/* The icon under the pointer comes forward a little, as in a dock. */
+.dock-button > svg,
+.dock-button > .site-mark {
+  transition: scale var(--duration-spring) var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .dock-button:hover > svg,
+  .dock-button:hover > .site-mark {
+    scale: 1.14;
+  }
 }
 
 /* Favorites tiled in the dock: one icon per button, the title in a tooltip above. */
