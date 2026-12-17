@@ -1,8 +1,11 @@
 /*
  * Material maps for liquid glass over a rounded rectangle, after the WGSL maps
  * in Glass-HQ/liquid-glass (MIT): a circular edge profile bends the backdrop
- * inward at the rim, a thin specular stroke lights the top and bottom, and a
- * soft shade darkens the sides.
+ * inward at the rim. A thin specular stroke runs the whole rim, lit from the
+ * top left: brightest where the rim faces the light and, a little less, where
+ * it faces away (light passing through the glass), dimmest on the diagonal
+ * between them, where a soft shade darkens it. The reference lights only the
+ * top and bottom and shades the sides.
  */
 
 export interface LiquidShape {
@@ -23,7 +26,7 @@ export interface LiquidMaps {
   displacement: Uint8ClampedArray<ArrayBuffer>;
   /** White specular stroke and diffuse rim light. */
   light: Uint8ClampedArray<ArrayBuffer>;
-  /** Black shade along the sides. */
+  /** Black shade on the rim's diagonal away from the light. */
   shade: Uint8ClampedArray<ArrayBuffer>;
 }
 
@@ -61,11 +64,24 @@ export function edgeBend(distance: number, bevel: number) {
   return 1 - sat(Math.sqrt((2 - depth) * depth));
 }
 
-const SPECULAR_SPREAD = Math.cos(1.08);
-const DIFFUSE_SPREAD = Math.cos(1.08 * 0.65);
-const SIDE_SPREAD = Math.cos(0.98);
-const SHADE_OPACITY = 0.54;
+/** Direction the light comes from: up and to the left, 65° above the horizontal. */
+const LIGHT_X = -Math.cos((65 * Math.PI) / 180),
+  LIGHT_Y = -Math.sin((65 * Math.PI) / 180);
+/** How much of the light reaches the rim facing away from it. */
+const LIGHT_THROUGH = 0.75;
+/** The rim's light where it faces neither way, as a share of its brightest. */
+const RIM_FLOOR = 0.5;
+const SPECULAR_SPREAD = Math.cos(1.35);
+const DIM_SPREAD = 0.6;
+const SHADE_OPACITY = 0.3;
 const lobe = (cosine: number, spread: number) => sat((cosine - spread) / (1 - spread));
+
+/** How squarely a rim with outward normal (nx, ny) faces the light, 0 to 1. */
+export function rimFacing(nx: number, ny: number) {
+  const toward = nx * LIGHT_X + ny * LIGHT_Y;
+  const facing = toward > 0 ? toward : -toward * LIGHT_THROUGH;
+  return Math.pow(lobe(facing, SPECULAR_SPREAD), 1.25);
+}
 
 export function createLiquidMaps(input: LiquidShape): LiquidMaps {
   const w = Math.max(1, finite(input.width, 1)),
@@ -95,13 +111,11 @@ export function createLiquidMaps(input: LiquidShape): LiquidMaps {
 
       const coverage = sat(0.5 - d / aa);
       const stroke = sat((d + 0.9) / aa + 0.5) * coverage;
-      let specular = Math.pow(lobe(Math.abs(ny), SPECULAR_SPREAD), 1.25) * stroke;
+      const facing = rimFacing(nx, ny);
+      const reach = RIM_FLOOR + (1 - RIM_FLOOR) * facing;
+      let specular = reach * stroke;
       specular /= 1 + 0.5 * (1 - specular);
-      const diffuse =
-        Math.pow(lobe(Math.abs(ny), DIFFUSE_SPREAD), 1.25) *
-        0.18 *
-        Math.pow(1 - sat(-d / 4.5), 2) *
-        coverage;
+      const diffuse = reach * 0.18 * Math.pow(1 - sat(-d / 4.5), 2) * coverage;
       light[offset] = light[offset + 1] = light[offset + 2] = 255;
       light[offset + 3] = sat(specular + diffuse) * 255;
 
@@ -110,11 +124,8 @@ export function createLiquidMaps(input: LiquidShape): LiquidMaps {
       const falloff = 1 - sat(-rim / 0.5);
       const ramp = 0.25 * (falloff > 0 ? 1 : 0) + 0.75 * falloff;
       const outline = ramp * sat((rim + 0.5) / aa + 0.5) * sat(-rim / aa + 0.5);
-      const side = (n: number) => {
-        const weight = lobe(n, SIDE_SPREAD) * outline;
-        return weight / (1 + 0.4 * (1 - weight));
-      };
-      shade[offset + 3] = sat(side(nx) + side(-nx)) * SHADE_OPACITY * 255;
+      const dim = lobe(1 - facing, DIM_SPREAD) * outline;
+      shade[offset + 3] = (dim / (1 + 0.4 * (1 - dim))) * SHADE_OPACITY * 255;
     }
   }
   return { width: mapWidth, height: mapHeight, displacement, light, shade };
