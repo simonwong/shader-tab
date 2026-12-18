@@ -2313,6 +2313,23 @@ details[open] > .picker-folder .folder-chevron {
   pointer-events: none;
 }
 
+/*
+ * Settings covers the page (App.tsx makes <main> inert): the navigation page
+ * steps back so only the dialog reads, and returns when it closes. A layout
+ * that arrives behind the dialog holds its entrance until then, as the dock does.
+ */
+.new-tab[inert] .board-zone > * {
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.new-tab[inert] .board-zone :is(.board, .board-column) {
+  animation-play-state: paused;
+}
+
 .board-column {
   display: flex;
   flex-direction: column;
