@@ -68,6 +68,17 @@ export function PageSettings({ preferences, disabled, onChange, onEditBoard }: P
             </span>
             <span className="page-style-name">{t(label)}</span>
             <small>{t(hint)}</small>
+            <span className="page-style-check" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path
+                  d="M2.75 6.4 5 8.6l4.25-5"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
           </button>
         ))}
       </div>
