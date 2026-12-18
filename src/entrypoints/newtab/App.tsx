@@ -39,6 +39,7 @@ import { useIdleControls } from '../../features/navigation/use-idle';
 import type { Platform } from '../../platform/types';
 import { useLiveQuery } from '../../platform/use-live-query';
 import { defaultTone, writeBoot, type BootState } from './boot';
+import { BOARD_EXIT_MS, followPage, leavePage } from './page-switch';
 import { useOptimistic, useSaveQueue } from './use-saves';
 
 // A new lazy component per attempt: React caches a failed import, so a retry needs a fresh one.
@@ -148,6 +149,16 @@ export function App({ platform, boot }: Props) {
     preferencesReady;
   // Before the saved preferences load this is the cached layout, which only starts the chunk early.
   const boardPage = preferences.pageLayout === 'board';
+  // What is on screen: the navigation page stays a moment after it is left, to sink away.
+  const [page, setPage] = useState({ board: boardPage, ready: false, switched: false });
+  const followed = followPage(page, boardPage, ready);
+  if (followed !== page) setPage(followed);
+  const boardLeaving = page.board && !boardPage;
+  useEffect(() => {
+    if (!boardLeaving) return;
+    const timer = setTimeout(() => setPage(leavePage), BOARD_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [boardLeaving]);
   const shownError = readError || saves.error;
   // Shown once the data it decides from (favorites, the bookmarks bar) has loaded.
   const showOnboarding = ready && preferences.onboarding && !boardPage;
@@ -309,6 +320,7 @@ export function App({ platform, boot }: Props) {
         data-effect={selection?.effect ?? pageBackground.effect}
         data-tone={tone}
         data-page={boardPage ? 'board' : 'ambient'}
+        data-switched={page.switched || undefined}
       >
         {selection ? (
           <AmbientBackground
@@ -322,8 +334,9 @@ export function App({ platform, boot }: Props) {
           <div className="ambient-background boot-background" aria-hidden="true" />
         )}
         {/* Its width depends on the layout, entries and favorites; showing defaults first would jump. */}
-        {boardPage && ready && Board && (
+        {page.board && ready && Board && (
           <Board
+            leaving={boardLeaving}
             board={savedBoard.data!}
             tree={sortedTree}
             editing={boardEditing}
@@ -333,7 +346,7 @@ export function App({ platform, boot }: Props) {
             onOpenUrl={onOpenUrl}
           />
         )}
-        {!boardPage && (ready || readError) && (
+        {!page.board && (ready || readError) && (
           <Dock
             showFavorites={preferences.showFavorites}
             showBookmarks={preferences.showBookmarks}
