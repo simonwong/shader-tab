@@ -378,6 +378,41 @@ small {
   transition-delay: 0s, 0s, 700ms;
 }
 
+/*
+ * After the navigation page has sunk away (data-switched, App.tsx), the dock
+ * springs up from where it went. It usually arrives hidden behind settings, so
+ * the motion waits for the controls to show. The second animation holds the
+ * zone opaque over its own 700ms fade above, which would hide the spring.
+ */
+[data-switched] .bookmark-dock {
+  /* The zone is centered by a shift of half its width: this is the middle of its bottom edge. */
+  transform-origin: 0 100%;
+  animation:
+    dock-arrive var(--duration-spring) var(--ease-spring) backwards,
+    dock-arrive-fade 700ms linear backwards;
+}
+
+[data-switched] .bookmark-dock[data-visible='false'] {
+  animation-play-state: paused;
+}
+
+@keyframes dock-arrive {
+  from {
+    scale: 0.86;
+    translate: 0 16px;
+  }
+}
+
+@keyframes dock-arrive-fade {
+  from {
+    opacity: 0;
+  }
+  20%,
+  to {
+    opacity: 1;
+  }
+}
+
 .settings-zone {
   left: var(--dock-bottom);
   transform: none;
@@ -2199,14 +2234,83 @@ details[open] > .picker-folder .folder-chevron {
   pointer-events: auto;
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
   backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
+  /* Towards the dock: the sheet rises from there and sinks back to it. */
+  transform-origin: 50% 100%;
   animation: board-enter var(--duration-enter) var(--ease-out);
+  /* Opacity and transform move only when a layout switch is taken back mid-exit. */
+  transition:
+    opacity var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-theme) ease,
+    border-color var(--duration-theme) ease,
+    box-shadow var(--duration-theme) ease,
+    color var(--duration-theme) ease;
 }
 
+/* A new tab: quiet, since it plays every time. */
 @keyframes board-enter {
   from {
     opacity: 0;
     transform: translateY(6px);
   }
+}
+
+/*
+ * Switching layouts (App.tsx sets data-switched from the first switch on).
+ * The sheet springs up from the dock's place as surfaces do, and its columns
+ * settle one after another; a new tab keeps the quiet entrance above.
+ */
+[data-switched] .board {
+  animation: board-arrive var(--duration-spring) var(--ease-spring) backwards;
+}
+
+@keyframes board-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* Not after editing: the columns the editor hands back are already in place. */
+[data-switched] .board-zone:not([data-settled]) .board-column {
+  animation: board-column-arrive 280ms var(--ease-out) 40ms backwards;
+}
+
+[data-switched] .board-zone:not([data-settled]) .board-column:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+[data-switched] .board-zone:not([data-settled]) .board-column:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+[data-switched] .board-zone:not([data-settled]) .board-column:nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+
+@keyframes board-column-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/*
+ * Leaving for the minimal page: everything sinks towards the dock and is gone
+ * within BOARD_EXIT_MS (page-switch.ts). Each glass fades itself, as fading
+ * the zone would take the blur from under them at once.
+ */
+.board-zone[data-leaving] > * {
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  transition:
+    opacity var(--duration-fast) ease-in,
+    transform var(--duration-fast) ease-in;
+  animation: none;
+  pointer-events: none;
 }
 
 .board-column {

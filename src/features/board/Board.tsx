@@ -63,6 +63,8 @@ interface Props {
   /** The editor is open. The page owns this, so settings can open it too. */
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
+  /** Another layout was chosen: the page is on its way out and takes no input. */
+  leaving: boolean;
   /** Saves are in flight; the button that fills an empty board waits. */
   saving: boolean;
   /** Resolves false when the save failed. */
@@ -79,12 +81,21 @@ export function Board({
   tree,
   editing,
   onEditingChange: setEditing,
+  leaving,
   saving,
   onChange,
   onOpenUrl,
 }: Props) {
   const { t } = useI18n();
   const fit = useColumnsThatFit(editing);
+  // Columns come in one after another only as the page arrives, not when the editor hands them back.
+  const [settled, setSettled] = useState(editing);
+  if (editing && !settled) setSettled(true);
+  const zoneState = {
+    'data-settled': settled || undefined,
+    'data-leaving': leaving || undefined,
+    inert: leaving,
+  };
   const untitled = t('untitledFolder');
   // An edit shows at once; it gives way to the saved board when that changes, or when the save fails.
   const [edited, setEdited] = useState<{ from: BoardData; board: BoardData }>();
@@ -182,7 +193,7 @@ export function Board({
 
   if (empty && !editing) {
     return (
-      <div className="board-zone">
+      <div className="board-zone" {...zoneState}>
         <BoardStart
           tree={tree}
           fit={fit}
@@ -203,7 +214,7 @@ export function Board({
   // While editing, one more column stands open for groups to be dragged into.
   const spare = editing && columns.length < Math.min(fit, MAX_COLUMNS);
   return (
-    <div className="board-zone" ref={setZone} data-editing={editing || undefined}>
+    <div className="board-zone" ref={setZone} data-editing={editing || undefined} {...zoneState}>
       <GlassPanel
         className="board ui-surface"
         role="navigation"
