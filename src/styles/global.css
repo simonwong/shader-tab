@@ -977,34 +977,39 @@ small {
 }
 
 .layout-option {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2);
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: var(--field);
   cursor: pointer;
   transition:
     background-color 200ms ease,
-    border-color 200ms ease;
+    scale var(--duration-spring) var(--ease-spring);
 }
 
-.layout-option:hover {
-  background: var(--on);
+.layout-option:hover:not(:has(:checked)) {
+  background: var(--field);
 }
 
-.layout-option:has(:checked) {
-  background: var(--on);
+.layout-option:active {
+  scale: 0.98;
+  transition-duration: 200ms, 100ms;
 }
 
+/* The choice is a plate of glass under the cards, which slides to the chosen one. */
 .layout-option-mark {
   position: absolute;
-  z-index: 1;
   top: 0;
   left: 0;
-  border: 1px solid var(--fg);
   border-radius: var(--radius-md);
+  background: var(--lens-fill);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--fg) 12%, transparent),
+    var(--lens-rim),
+    0 8px 20px -10px rgb(0 0 0 / 28%);
   pointer-events: none;
   transition:
     translate var(--duration-spring) var(--ease-spring),
@@ -1410,35 +1415,101 @@ small {
   gap: var(--space-3);
 }
 
+/*
+ * The choice is a plate of glass lying under the two cards, lit like the
+ * dock's lens, which slides to the chosen one on a spring. The cards are clear,
+ * so their sketch and text ride over it; a check lands on the chosen sketch.
+ */
 .page-style {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 6px 6px var(--space-3);
-  border: 2px solid var(--line);
+  padding: 7px 7px 13px;
+  border: 1px solid var(--line);
   border-radius: 16px;
   text-align: left;
-  transition: border-color 200ms ease;
+  transition: scale var(--duration-spring) var(--ease-spring);
+}
+
+.page-style:active:not(:disabled) {
+  scale: 0.98;
+  transition-duration: 100ms;
+}
+
+.page-style-mark {
+  --plate: rgb(255 255 255 / 72%);
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 16px;
+  background: var(--plate);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--fg) 12%, transparent),
+    var(--lens-rim),
+    0 2px 6px rgb(0 0 0 / 6%),
+    0 12px 26px -12px rgb(0 0 0 / 30%);
+  pointer-events: none;
+  transition:
+    translate var(--duration-spring) var(--ease-spring),
+    width var(--duration-spring) var(--ease-spring),
+    height var(--duration-spring) var(--ease-spring),
+    scale var(--duration-spring) var(--ease-spring),
+    background-color var(--duration-theme) ease;
+}
+
+/* The dock lens's 7% white is too faint to mark a choice on the dark dialog. */
+:root[data-theme='night'] .page-style-mark {
+  --plate: rgb(255 255 255 / 13%);
+}
+
+/* The plate gives with the chosen card under a press. */
+.page-styles:has(.page-style[aria-checked='true']:active:not(:disabled)) > .page-style-mark {
+  scale: 0.98;
+  transition-duration: 100ms;
+}
+
+.page-style-check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--fg);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 22%);
+  color: var(--bg);
+  opacity: 0;
+  scale: 0.5;
+  transition:
+    opacity 120ms var(--ease-out),
+    scale 160ms var(--ease-out);
+}
+
+/* The check lands last and overshoots more than the app's spring: it is small. */
+.page-style[aria-checked='true'] > .page-style-check {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 120ms var(--ease-out) 110ms,
+    scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 110ms;
+}
+
+/* Forced colours drop fills and shadows; the system's outline stands in for the plate. */
+@media (forced-colors: active) {
+  .page-style-mark,
+  .layout-option-mark {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* Options that cannot be changed dim their mark as they dim themselves. */
 .segmented:has(:disabled) > .segmented-mark,
 .page-styles:has(:disabled) > .page-style-mark {
   opacity: 0.4;
-}
-
-.page-style-mark {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border: 2px solid var(--fg);
-  border-radius: 16px;
-  pointer-events: none;
-  transition:
-    translate var(--duration-spring) var(--ease-spring),
-    width var(--duration-spring) var(--ease-spring),
-    height var(--duration-spring) var(--ease-spring),
-    border-color var(--duration-theme) ease;
 }
 
 .page-style-name,
@@ -1466,6 +1537,21 @@ small {
   padding: 10px 14px;
   border-radius: 10px;
   background: linear-gradient(135deg, #8fa8e8, #d6a4c9 55%, #f0c9a0);
+  opacity: 0.72;
+  filter: saturate(0.7);
+  transition:
+    opacity 240ms ease,
+    filter 240ms ease;
+}
+
+/* The sketch of the style not in use sits back; it comes forward under the pointer and when chosen. */
+.page-style:hover:not(:disabled) > .page-sketch {
+  opacity: 0.9;
+}
+
+.page-style[aria-checked='true'] > .page-sketch {
+  opacity: 1;
+  filter: none;
 }
 
 .page-sketch i {
