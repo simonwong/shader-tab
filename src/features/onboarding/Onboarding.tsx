@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { GridViewIcon, StarIcon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
@@ -19,7 +19,7 @@ interface Props {
   tree: BookmarkNode[];
   /** No favorites yet: after the layout, offer the bookmarks bar. */
   empty: boolean;
-  /** Out of the way while a dock panel is open; the chosen step is kept. */
+  /** Out of the way while a dock panel is open or its end is being saved; the chosen step is kept. */
   hidden: boolean;
   onPreferenceChange: (update: PreferenceUpdate) => void;
   /** Resolves false when the save failed. */
@@ -68,6 +68,20 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
   const [saving, setSaving] = useState(false);
   const picks = useMemo(() => bookmarkBarPicks(tree), [tree]);
   const primary = useRef<HTMLButtonElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  // Focus on a card that goes moves on to the dock, and back if its end could not be saved.
+  const passed = useRef<HTMLElement>(undefined);
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (hidden && card.current?.contains(active)) {
+      passed.current =
+        document.querySelector<HTMLElement>('.bookmark-dock .dock-button') ?? undefined;
+      passed.current?.focus();
+    } else if (!hidden && passed.current) {
+      if (active === passed.current) primary.current?.focus();
+      passed.current = undefined;
+    }
+  }, [hidden]);
   // The layout is saved with the end of onboarding: on a fresh install any saved
   // preference would read as onboarding done and take the second step away.
   const finish = (patch: { favoritesLayout?: FavoritesLayout } = {}) =>
@@ -79,6 +93,7 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
   }, [step]);
 
   const importPicks = async () => {
+    if (saving) return;
     setSaving(true);
     const saved = await onFavoriteChange({ type: 'import', ids: picks.map(pick => pick.id) });
     setSaving(false);
@@ -89,6 +104,7 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
   if (step === 'layout')
     return (
       <GlassPanel
+        ref={card}
         className="onboarding ui-surface"
         role="region"
         aria-labelledby="onboarding-title"
@@ -120,6 +136,7 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
             {t('skip')}
           </button>
           <button
+            ref={primary}
             className="small-button primary-button"
             onClick={() => {
               if (empty) setStep('import');
@@ -134,6 +151,7 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
 
   return (
     <GlassPanel
+      ref={card}
       className="onboarding ui-surface"
       role="region"
       aria-labelledby="onboarding-title"
@@ -162,7 +180,8 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
             <button
               ref={primary}
               className="small-button primary-button"
-              disabled={saving}
+              // Not `disabled`, which would drop focus from it, and leave it nowhere if the save fails.
+              aria-disabled={saving || undefined}
               onClick={() => void importPicks()}
             >
               {picks.length === 1

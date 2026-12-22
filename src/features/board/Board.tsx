@@ -12,6 +12,7 @@ import { useI18n } from '../../i18n/react';
 import { GlassPanel } from '../../components/GlassPanel';
 import type { BookmarkNode } from '../bookmarks/model';
 import type { OpenUrl } from '../navigation/open-bookmark';
+import { useOptimistic } from '../../platform/use-optimistic';
 import type { UndoNote } from './BoardEditor';
 import { BoardStart } from './BoardStart';
 import { Group } from './Group';
@@ -72,6 +73,14 @@ interface Props {
   onOpenUrl: OpenUrl;
 }
 
+/** A change that can be taken back: why, the boards before and after it, and the change. */
+interface Undoable {
+  note: UndoNote;
+  board: BoardData;
+  over: BoardData;
+  action: BoardAction;
+}
+
 /**
  * The navigation page: bookmark groups in columns on one glass sheet. Columns
  * that do not fit the window fold under the ones before them.
@@ -97,31 +106,42 @@ export function Board({
     inert: leaving,
   };
   const untitled = t('untitledFolder');
-  // An edit shows at once; it gives way to the saved board when that changes, or when the save fails.
-  const [edited, setEdited] = useState<{ from: BoardData; board: BoardData }>();
-  const board = edited?.from === saved ? edited.board : saved;
-  // The board before the last change that can be undone, and why it can.
-  const [undo, setUndo] = useState<{ note: UndoNote; board: BoardData }>();
+  // Edits still saving, applied to whatever is saved by now: an earlier one's save, or another tab's.
+  const { values: edits, begin } = useOptimistic<BoardAction>(saved);
+  const board = useMemo(
+    () => edits.reduce((current, action) => changeBoard(current, action, tree), saved),
+    [edits, saved, tree],
+  );
+  // The last change that can be undone.
+  const [undo, setUndo] = useState<Undoable>();
   const latestChange = useRef(0);
   const change = useCallback(
-    (action: BoardAction, note?: UndoNote) => {
+    (action: BoardAction, note?: UndoNote, onFailed?: () => void) => {
       const turn = ++latestChange.current;
       setUndo(undefined);
-      setEdited({ from: saved, board: changeBoard(board, action, tree) });
+      const settle = begin(action);
+      const over = changeBoard(board, action, tree);
       void onChange(action).then(done => {
-        if (!done) setEdited(undefined);
+        if (!done && turn === latestChange.current) onFailed?.();
+        settle(done);
         // Said once it is saved, and only of the last change: undoing an earlier one would take back both.
-        else if (note && turn === latestChange.current) setUndo({ note, board });
+        if (done && note && turn === latestChange.current) setUndo({ note, board, over, action });
       });
     },
-    [saved, board, tree, onChange],
+    [board, tree, onChange, begin],
   );
   // The offer stays while the pointer or the focus is on it, so it cannot vanish under a hand.
   const [undoHeld, setUndoHeld] = useState(false);
   // The groups left out of a first board, kept here so Undo brings the same picks back.
   const [left, setLeft] = useState<ReadonlySet<string>>(() => new Set());
-  // A first board was just kept: its button is gone, so focus moves on to the board's first row.
-  const started = useRef(false);
+  // What had focus goes with the change it makes; this finds what gets it, once the change shows.
+  const handover = useRef<() => HTMLElement | null | undefined>(undefined);
+  useEffect(() => {
+    handover.current?.()?.focus();
+    handover.current = undefined;
+    // `board` is not read: its change is when the edit shows.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+  }, [board]);
   useEffect(() => {
     if (!undo || undoHeld) return;
     const timer = setTimeout(() => setUndo(undefined), UNDO_MS);
@@ -163,11 +183,37 @@ export function Board({
 
   // The bookmarks panel mounts in the zone, beside the board rather than inside its glass.
   const [zone, setZone] = useState<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!started.current || !zone) return;
-    started.current = false;
-    zone.querySelector<HTMLElement>('.board-row')?.focus();
-  }, [zone]);
+  // Where the board stood as editing began. It stays there: centered, it would jump with every row and group that goes.
+  const [top, setTop] = useState<number>();
+  if (editing !== (top !== undefined))
+    setTop(editing ? (zone?.querySelector<HTMLElement>('.board')?.offsetTop ?? 0) : undefined);
+  /** After a save that failed: focus back on the control it was asked for with, unless it has moved on. */
+  const askAgain = (selector: string) => {
+    handover.current = () =>
+      document.activeElement === document.body
+        ? document.querySelector<HTMLElement>(selector)
+        : undefined;
+  };
+  const takeBack = (last: Undoable) => {
+    const { board: back, over } = last;
+    handover.current = () => {
+      const page = document.querySelector('.board-zone');
+      // The group that is back, or else the first control of the board or of the proposal.
+      const kept = new Set(over.columns.flat().map(group => group.id));
+      const at = fitColumns(resolveBoard(back, tree, untitled), fit)
+        .flat()
+        .findIndex(group => !kept.has(group.id));
+      const group = page?.querySelectorAll('.board-group-edit')[at];
+      return (
+        group?.querySelector<HTMLElement>('.drag-handle') ??
+        page?.querySelector<HTMLElement>('.board-tools button, .board-pick')
+      );
+    };
+    change({ type: 'restore', board: back, over, undone: last.action }, undefined, () => {
+      setUndo(last);
+      askAgain('.board-toast button');
+    });
+  };
   const undoNote = undo && t(UNDO_NOTES[undo.note], { count: MAX_GROUP_ITEMS });
   const toast = (
     <>
@@ -184,10 +230,7 @@ export function Board({
           onBlur={() => setUndoHeld(false)}
         >
           <span aria-hidden="true">{undoNote}</span>
-          <button
-            className="text-button"
-            onClick={() => change({ type: 'restore', board: undo.board })}
-          >
+          <button className="text-button" onClick={() => takeBack(undo)}>
             {t('undo')}
           </button>
         </div>
@@ -206,8 +249,10 @@ export function Board({
           onLeftChange={setLeft}
           // The user has seen and trimmed it already: it lands as the finished page, with a way back.
           onKeep={kept => {
-            started.current = true;
-            change({ type: 'restore', board: kept }, 'started');
+            handover.current = () => document.querySelector<HTMLElement>('.board-zone .board-row');
+            change({ type: 'restore', board: kept, over: board }, 'started', () =>
+              askAgain('.board-proposal-actions .primary-button'),
+            );
           }}
           onArrange={() => setEditing(true)}
         />
@@ -225,7 +270,10 @@ export function Board({
         aria-label={t('pageBoard')}
         data-editing={editing || undefined}
         style={
-          { '--board-columns': Math.max(1, columns.length + (spare ? 1 : 0)) } as CSSProperties
+          {
+            '--board-columns': Math.max(1, columns.length + (spare ? 1 : 0)),
+            '--board-top': top === undefined ? undefined : `${top}px`,
+          } as CSSProperties
         }
       >
         <div className="board-tools">

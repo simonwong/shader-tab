@@ -50,8 +50,13 @@ export type BoardAction =
   | { type: 'setItems'; items: Record<string, string[]> }
   /** Several changes that one drop or click makes together. */
   | { type: 'all'; actions: BoardAction[] }
-  /** Puts a whole board in place: the one before a change, which is what Undo does, or a first board the user kept. */
-  | { type: 'restore'; board: Board };
+  /**
+   * Puts `board` in place of `over`: the board before a change in place of the one
+   * after it, which is what Undo does, or a first board in place of an empty one.
+   * Where another tab has changed `over` since, its changes stay. `undone` is the
+   * change being taken back, for Undo.
+   */
+  | { type: 'restore'; board: Board; over: Board; undone?: BoardAction };
 
 /** A group dragged onto the board: a folder, or a new list with its first bookmarks. */
 export type NewGroup =
@@ -152,6 +157,58 @@ const groupWeight = (group: BoardGroup, folders: ReturnType<typeof folderIndex>)
     ? group.items.length
     : (folders.get(group.folderId)?.node.children?.length ?? 0));
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** A board as it reads from storage, so two that hold the same compare the same. */
+const normal = (board: Board) => readBoard({ [BOARD_KEY]: board });
+
+const byId = (board: Board) => new Map(board.columns.flat().map(group => [group.id, group]));
+
+/** The lists `action` made of folder groups, each with the id of the group it was. */
+function listsMade(action: BoardAction | undefined): Map<string, string> {
+  if (action?.type === 'toList') return new Map([[action.listId, action.id]]);
+  if (action?.type === 'all') return new Map(action.actions.flatMap(each => [...listsMade(each)]));
+  return new Map();
+}
+
+/**
+ * `current` with the difference between `over` and `board` applied: groups only
+ * `board` has go back where they were, groups only `over` has go, and a group
+ * that reads otherwise in both goes back to `board`'s. A group that is no longer
+ * as in `over` was changed by another tab, and is left alone.
+ */
+function restored(current: Board, board: Board, over: Board, undone?: BoardAction): Board {
+  const [now, back, from] = [normal(current), normal(board), normal(over)];
+  if (same(now, from)) return back;
+  const [here, before, after] = [byId(now), byId(back), byId(from)];
+  const made = listsMade(undone);
+  // Another tab has gone on from a list this change made of a folder. Bringing the folder's group
+  // back would show its links twice, or undo a removal, so the whole change stays as it is.
+  for (const id of made.keys()) if (!same(here.get(id), after.get(id))) return now;
+  const columns = now.columns
+    .map(column =>
+      column.flatMap(group => {
+        if (!same(group, after.get(group.id))) return [group];
+        const was = made.get(group.id) ?? group.id;
+        return (was === group.id || !here.has(was) ? before.get(was) : undefined) ?? [];
+      }),
+    )
+    .filter(column => column.length);
+  const placed = new Set(columns.flat().map(group => group.id));
+  for (const [index, column] of back.columns.entries())
+    for (const [row, group] of column.entries()) {
+      if (here.has(group.id) || after.has(group.id) || placed.has(group.id)) continue;
+      if (placed.size >= MAX_GROUPS) return { columns };
+      // Beside the groups it shared its column with. Without any left, it had the column to itself.
+      const beside = columns.find(each => each.some(({ id }) => column.some(own => own.id === id)));
+      const at = Math.min(index, columns.length);
+      if (beside) beside.splice(row, 0, group);
+      else if (columns.length < MAX_COLUMNS) columns.splice(at, 0, [group]);
+      else columns[Math.min(at, MAX_COLUMNS - 1)]!.splice(row, 0, group);
+      placed.add(group.id);
+    }
+  return { columns };
+}
+
 /**
  * Applies `action` against the current bookmark tree. Folder groups whose
  * folder is gone are dropped from the result, so they stop counting toward the
@@ -160,7 +217,7 @@ const groupWeight = (group: BoardGroup, folders: ReturnType<typeof folderIndex>)
 export function changeBoard(board: Board, action: BoardAction, tree: BookmarkNode[]): Board {
   if (action.type === 'all')
     return action.actions.reduce((next, each) => changeBoard(next, each, tree), board);
-  if (action.type === 'restore') board = readBoard({ [BOARD_KEY]: action.board });
+  if (action.type === 'restore') board = restored(board, action.board, action.over, action.undone);
   const folders = folderIndex(tree);
   let columns = board.columns
     .map(column => column.filter(group => group.kind !== 'folder' || folders.has(group.folderId)))

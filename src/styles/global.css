@@ -1318,8 +1318,14 @@ small {
   background: var(--field);
 }
 
-.settings-content {
+.settings-body {
+  position: relative;
+  min-width: 0;
   min-height: 0;
+}
+
+.settings-content {
+  height: 100%;
   padding: var(--space-6) var(--space-8) var(--space-8);
   overflow: auto;
   overscroll-behavior: contain;
@@ -1372,13 +1378,9 @@ small {
 }
 
 /* One column of rows, narrow enough that a label and its control stay within a glance. */
-.settings-panel,
-.settings-error {
+.settings-panel {
   max-width: 560px;
   margin: 0 auto;
-}
-
-.settings-panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -1390,13 +1392,27 @@ small {
   line-height: 32px;
 }
 
+/* Beside the close button, over the section's heading: a failure moves no row, wherever the section is scrolled to. */
 .settings-error {
-  margin-bottom: var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  border-radius: 10px;
+  position: absolute;
+  z-index: 1;
+  top: var(--space-4);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 2 * 56px);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
   font-size: var(--text-sm);
-  color: var(--fg);
-  background: var(--field);
+  line-height: 1.5;
+  color: var(--bg);
+  background: var(--fg);
+  pointer-events: none;
+}
+
+/* A control focused by keyboard scrolls clear of the message. */
+.settings-error + .settings-content {
+  scroll-padding-top: 72px;
 }
 
 .settings-group {
@@ -2158,6 +2174,9 @@ details[open] > .picker-folder .folder-chevron,
     flex-direction: row;
     overflow-x: auto;
     scrollbar-width: none;
+    /* Room for the focus ring, which the scrolling edge would cut. */
+    margin: -5px;
+    padding: 5px;
   }
 
   .settings-tab {
@@ -2169,8 +2188,11 @@ details[open] > .picker-folder .folder-chevron,
     right: var(--space-3);
   }
 
-  .settings-content {
+  .settings-body {
     flex: 1;
+  }
+
+  .settings-content {
     padding: var(--space-5);
   }
 
@@ -2501,6 +2523,8 @@ details[open] > .picker-folder .folder-chevron,
 /* Solid enough to read as a work surface; columns run its full height, so a group can be dropped below a short one. */
 .board[data-editing] {
   align-items: stretch;
+  /* Where it stood when editing began, under the zone's padding: centered, it would jump with every group that goes. */
+  margin-top: max(0px, var(--board-top) - 48px);
   background-color: var(--fill-surface);
 }
 
@@ -2803,6 +2827,10 @@ details[open] > .picker-folder .folder-chevron,
   .board-zone[data-editing] {
     padding-left: 32px;
     padding-bottom: calc(44dvh + 28px);
+  }
+
+  .board[data-editing] {
+    margin-top: 0;
   }
 
   .board-source {

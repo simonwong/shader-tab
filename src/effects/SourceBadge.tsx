@@ -10,8 +10,8 @@ interface Props {
   effect: EffectId;
   variant: string | undefined;
   visible: boolean;
-  onEnter: () => void;
-  onLeave: () => void;
+  onEnter: (event: PointerEvent) => void;
+  onLeave: (event: PointerEvent) => void;
   /** Shows the next background; omitted when there is nothing else to show. */
   onShuffle?: () => void;
   /** Whether this variant is shown on every page instead of a draw. */
@@ -20,6 +20,16 @@ interface Props {
   /** Leaves this variant out of future draws; omitted when it is the last one left. */
   onHide?: () => void;
 }
+
+/**
+ * Ref of a button that may go once it is used: with the keyboard on it, the pin
+ * takes over, as focus would drop to the page. One function, so React calls it
+ * only as the button comes and goes.
+ */
+const passFocusOn = (button: HTMLButtonElement | null) => () => {
+  if (document.activeElement === button)
+    button?.parentElement?.querySelector<HTMLElement>('.source-pin')?.focus();
+};
 
 /**
  * Corner link crediting the current background and its upstream source, with
@@ -58,7 +68,7 @@ export function SourceBadge({
   // A touch pointer leaves on every lift, so only a mouse or pen leaving ends the lock.
   const leave = (event: PointerEvent) => {
     if (event.pointerType !== 'touch') setLockedWidth(undefined);
-    onLeave();
+    onLeave(event);
   };
   const blur = (event: FocusEvent) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setLockedWidth(undefined);
@@ -93,6 +103,7 @@ export function SourceBadge({
         </button>
         {onShuffle && !pinned && (
           <button
+            ref={passFocusOn}
             className="source-action source-shuffle"
             aria-label={t('shuffleBackground')}
             title={t('shuffleBackground')}
@@ -103,6 +114,7 @@ export function SourceBadge({
         )}
         {onHide && (
           <button
+            ref={passFocusOn}
             className="source-action source-hide"
             aria-label={t('hideVariant')}
             title={t('hideVariant')}

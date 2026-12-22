@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Tick02Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
@@ -13,7 +13,7 @@ import {
   type PreferenceUpdate,
   type Preferences,
 } from '../preferences/model';
-import { Row, Segmented, Switch } from './controls';
+import { radioKeys, Row, Segmented, Switch } from './controls';
 import { effectThumbnail } from './effect-thumbnails';
 
 interface Props {
@@ -78,6 +78,15 @@ function EffectGrid({ preferences, disabled, onChange }: Props) {
       role={shuffle ? 'group' : 'radiogroup'}
       aria-label={t('backgrounds')}
       data-mode={shuffle ? 'multiple' : 'single'}
+      onKeyDown={
+        shuffle
+          ? undefined
+          : radioKeys(
+              EFFECTS.map(effect => effect.id),
+              preferences.activeEffect,
+              select,
+            )
+      }
     >
       {EFFECTS.map(effect => {
         const selected = shuffle
@@ -94,6 +103,7 @@ function EffectGrid({ preferences, disabled, onChange }: Props) {
             aria-checked={selected}
             aria-label={`${effect.name}, ${variants}`}
             title={t(`effect.${effect.id}`)}
+            tabIndex={shuffle || selected ? 0 : -1}
             disabled={disabled}
             onClick={() => select(effect.id)}
           >
@@ -126,20 +136,24 @@ function EffectGrid({ preferences, disabled, onChange }: Props) {
 export function BackgroundSettings(props: Props) {
   const { preferences, disabled, onChange } = props;
   const { t } = useI18n();
-  const pinned = pinnedLabel(preferences.pinnedVariant);
+  const pin = preferences.pinnedVariant;
+  // The banner outlasts the pin while the section is open: what is under it stays put, and the pin can be put back.
+  const [lastPin, setLastPin] = useState(pin);
+  if (pin && pin !== lastPin) setLastPin(pin);
+  const pinned = pinnedLabel(lastPin);
   const still = useStillReason();
   return (
     <>
       {/* A pinned background overrides everything below, so it comes first. */}
       {pinned && (
         <div className="settings-banner">
-          <Row label={t('pinnedVariant')} hint={pinned}>
+          <Row label={t('pinnedVariant')} hint={pinned} off={!pin}>
             <button
               className="small-button"
               disabled={disabled}
-              onClick={() => onChange({ pinnedVariant: null })}
+              onClick={() => onChange({ pinnedVariant: pin ? null : lastPin })}
             >
-              {t('unpinVariant')}
+              {t(pin ? 'unpinVariant' : 'undo')}
             </button>
           </Row>
         </div>

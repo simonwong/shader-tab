@@ -66,6 +66,13 @@ function growFrom(popup: HTMLElement, opener: HTMLElement | null) {
   popup.style.transformOrigin = `${Math.round(x)}px ${Math.round(y)}px`;
 }
 
+/** Escape first ends what it is closer to than the dialog: a search, which the browser clears… */
+const endsSearch = (target: EventTarget | null) =>
+  target instanceof HTMLInputElement && target.type === 'search' && target.value !== '';
+/** …or a drag, which dnd-kit ends from a listener on the document. */
+const endsDrag = (target: EventTarget | null) =>
+  target instanceof Element && target.matches('.drag-handle[aria-pressed=true]');
+
 export function SettingsDialog(props: Props) {
   const { t } = useI18n();
   const { preferences, unavailable: disabled, onPreferenceChange: onChange } = props;
@@ -90,7 +97,19 @@ export function SettingsDialog(props: Props) {
     [returnFocus],
   );
   return (
-    <Dialog.Root open={props.open && mounted} onOpenChange={open => props.onOpenChange(open)}>
+    <Dialog.Root
+      open={props.open && mounted}
+      onOpenChange={(open, details) => {
+        const { event, reason } = details;
+        if (reason === 'escape-key' && endsDrag(event.target)) {
+          details.cancel();
+          details.allowPropagation();
+          // Used up, for the page's own Escape keys further out.
+          event.preventDefault();
+        } else if (reason === 'escape-key' && endsSearch(event.target)) details.cancel();
+        else props.onOpenChange(open);
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Backdrop className="settings-overlay" />
         <Dialog.Popup
@@ -123,52 +142,55 @@ export function SettingsDialog(props: Props) {
               <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} />
             </Dialog.Close>
             <Dialog.Description className="sr-only">{t('settingsDescription')}</Dialog.Description>
-            {/* Keyed by section, so each one opens scrolled to its top. */}
-            <div className="settings-content" key={id}>
+            <div className="settings-body">
+              {/* Over the section, not in it: seen wherever it is scrolled to, and moving no row. */}
               {props.error && (
                 <p className="settings-error" role="alert">
                   {props.error}
                 </p>
               )}
-              {/* One panel that follows the tab: a panel per section would leave the last one mounted beside the next for a moment. */}
-              <Tabs.Panel value={id} className="settings-panel">
-                <h2>{t(label)}</h2>
-                {id === 'page' && (
-                  <PageSettings
-                    preferences={preferences}
-                    disabled={disabled}
-                    onChange={onChange}
-                    onEditBoard={props.onEditBoard}
-                  />
-                )}
-                {id === 'background' && (
-                  <BackgroundSettings
-                    preferences={preferences}
-                    disabled={disabled}
-                    onChange={onChange}
-                  />
-                )}
-                {id === 'bookmarks' && (
-                  <BookmarkSettings
-                    tree={props.tree}
-                    bookmarks={props.bookmarks}
-                    favorites={props.favorites}
-                    sort={preferences.bookmarkSort}
-                    board={preferences.pageLayout === 'board'}
-                    disabled={disabled}
-                    onChange={props.onFavoriteChange}
-                    onSortChange={bookmarkSort => onChange({ bookmarkSort })}
-                  />
-                )}
-                {id === 'general' && (
-                  <GeneralSettings
-                    preferences={preferences}
-                    disabled={disabled}
-                    preview={props.preview}
-                    onChange={onChange}
-                  />
-                )}
-              </Tabs.Panel>
+              {/* Keyed by section, so each one opens scrolled to its top. */}
+              <div className="settings-content" key={id}>
+                {/* One panel that follows the tab: a panel per section would leave the last one mounted beside the next for a moment. */}
+                <Tabs.Panel value={id} className="settings-panel">
+                  <h2>{t(label)}</h2>
+                  {id === 'page' && (
+                    <PageSettings
+                      preferences={preferences}
+                      disabled={disabled}
+                      onChange={onChange}
+                      onEditBoard={props.onEditBoard}
+                    />
+                  )}
+                  {id === 'background' && (
+                    <BackgroundSettings
+                      preferences={preferences}
+                      disabled={disabled}
+                      onChange={onChange}
+                    />
+                  )}
+                  {id === 'bookmarks' && (
+                    <BookmarkSettings
+                      tree={props.tree}
+                      bookmarks={props.bookmarks}
+                      favorites={props.favorites}
+                      sort={preferences.bookmarkSort}
+                      board={preferences.pageLayout === 'board'}
+                      disabled={disabled}
+                      onChange={props.onFavoriteChange}
+                      onSortChange={bookmarkSort => onChange({ bookmarkSort })}
+                    />
+                  )}
+                  {id === 'general' && (
+                    <GeneralSettings
+                      preferences={preferences}
+                      disabled={disabled}
+                      preview={props.preview}
+                      onChange={onChange}
+                    />
+                  )}
+                </Tabs.Panel>
+              </div>
             </div>
           </Tabs.Root>
         </Dialog.Popup>

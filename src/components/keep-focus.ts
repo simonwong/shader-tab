@@ -32,11 +32,14 @@ export function keepFocus(root: HTMLElement): () => void {
     if (!place || place.element.isConnected) return;
     const { next } = place;
     place = undefined;
-    // A dialog takes focus back to itself first, in this frame; the control goes after it.
+    // A dialog takes focus back to itself first, at once and again in the next frame, before or after a
+    // callback asked for here; the control goes after both.
     frame = requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (active && active !== document.body && active !== root) return;
-      next.find(control => control.isConnected && !control.matches(':disabled'))?.focus();
+      frame = requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && active !== root) return;
+        next.find(control => control.isConnected && !control.matches(':disabled'))?.focus();
+      });
     });
   });
 
