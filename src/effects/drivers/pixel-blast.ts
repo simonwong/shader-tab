@@ -7,8 +7,14 @@
  * read as solid colour and thin regions break into scattered pixels. Cells grow
  * and shrink as the field drifts past their threshold rather than switching on
  * and off. The pointer carries a soft, slow lens that swells nearby cells, and
- * a click sends out one faint ring. Everything is drawn by one fragment shader
- * over a fullscreen triangle: one draw call per frame, no offscreen buffers.
+ * a click sends out one faint ring.
+ *
+ * The field is the same everywhere in a cell, so it is evaluated at the cell's
+ * four corners instead of at its 256 pixels (at two device pixels per CSS
+ * pixel): every cell is an instanced quad, its vertex shader works out how far
+ * the cell has grown, and the fragment shader only draws the shape. One draw
+ * call per frame, no buffers, no offscreen targets. A point per cell saves
+ * another 0.1 ms on an M4, but needs a viewport wider than the canvas.
  */
 import { getEffect, THEME_BRIGHTNESS } from '../presets';
 import { hexColor, mountShader } from './webgl';
@@ -32,12 +38,8 @@ const HOVER_FOLLOW = 0.35;
 /** Seconds after the last pointer move before the lens starts to fade. */
 const HOVER_HOLD = 1.2;
 
-const FRAGMENT = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
+const VERTEX = `#version 300 es
 precision highp float;
-#else
-precision mediump float;
-#endif
 
 #define RIPPLES ${RIPPLES}
 #define RIPPLE_LIFE ${RIPPLE_LIFE.toFixed(2)}
@@ -45,13 +47,11 @@ precision mediump float;
 uniform vec2 uResolution;
 uniform float uTime;
 uniform float uCell;
-uniform float uShape;
-uniform vec3 uInk;
-uniform vec3 uPaper;
-uniform float uInkStrength;
-uniform float uBrightness;
+uniform float uColumns;
 uniform vec3 uHover;          // xy: pointer in 0..1 (y up), z: strength
 uniform vec4 uRipples[RIPPLES]; // xy: origin in 0..1 (y up), z: age in seconds, w: strength
+
+flat out vec2 vCell; // x: how far the cell has grown, y: its tone
 
 vec2 grad(vec2 cell) {
   vec3 q = fract(vec3(cell.xyx) * vec3(.1013, .1171, .0927));
@@ -95,28 +95,13 @@ float bayer8(vec2 a) {
   return bayer4(a * .5) * .25 + bayer2(a);
 }
 
-float shapeDistance(vec2 p, float size) {
-  if (uShape < .5) return max(abs(p.x), abs(p.y)) - size;
-  if (uShape < 1.5) return length(p) - size * 1.12;
-  if (uShape < 2.5) {
-    float inradius = size * .68;
-    p.y += inradius * .5;
-    return max(-p.y, abs(p.x) * .8660254 + p.y * .5) - inradius;
-  }
-  return (abs(p.x) + abs(p.y)) * .7071068 - size * .98;
-}
-
-// Matches the CSS fallback gradients so the canvas fades in without a jump.
-float glow(vec2 uv, vec2 center, vec2 radius, float stop) {
-  return 1.0 - smoothstep(0.0, stop, length((uv - center) / radius));
-}
-
 void main() {
-  vec2 frag = gl_FragCoord.xy;
-  vec2 uv = frag / uResolution;
+  int columns = int(uColumns);
+  vec2 cellId = vec2(gl_InstanceID % columns, gl_InstanceID / columns);
+  vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  gl_Position = vec4((cellId + corner) * uCell / uResolution * 2.0 - 1.0, 0.0, 1.0);
+
   float aspect = uResolution.x / uResolution.y;
-  vec2 cellId = floor(frag / uCell);
-  vec2 local = fract(frag / uCell) - .5;
   vec2 center = (cellId + .5) * uCell / uResolution.y;
 
   float t = uTime * .6;
@@ -146,20 +131,62 @@ void main() {
   float threshold = bayer8(cellId) * .96 + .02;
   // Cells swell from nothing as the level passes their threshold, so a drifting
   // field reads as pixels breathing in and out instead of blinking.
-  float grow = smoothstep(threshold - .1, threshold + .12, level);
-  float tone = mix(.62, 1.0, smoothstep(0.0, .35, level - threshold));
+  vCell = vec2(
+    smoothstep(threshold - .1, threshold + .12, level),
+    mix(.62, 1.0, smoothstep(0.0, .35, level - threshold))
+  );
+}
+`;
 
-  float size = floor(.34 * uCell + .5) / uCell * grow;
-  float edge = shapeDistance(local, size) * uCell;
-  float cover = clamp(.5 - edge, 0.0, 1.0) * smoothstep(0.0, .35, grow);
+const FRAGMENT = `#version 300 es
+precision highp float;
+
+uniform vec2 uResolution;
+uniform float uCell;
+uniform float uShape;
+uniform vec3 uInk;
+uniform vec3 uPaper;
+uniform float uInkStrength;
+uniform float uBrightness;
+
+flat in vec2 vCell;
+out vec4 color;
+
+float shapeDistance(vec2 p, float size) {
+  if (uShape < .5) return max(abs(p.x), abs(p.y)) - size;
+  if (uShape < 1.5) return length(p) - size * 1.12;
+  if (uShape < 2.5) {
+    float inradius = size * .68;
+    p.y += inradius * .5;
+    return max(-p.y, abs(p.x) * .8660254 + p.y * .5) - inradius;
+  }
+  return (abs(p.x) + abs(p.y)) * .7071068 - size * .98;
+}
+
+// Matches the CSS fallback gradients so the canvas fades in without a jump.
+float glow(vec2 uv, vec2 center, vec2 radius, float stop) {
+  return 1.0 - smoothstep(0.0, stop, length((uv - center) / radius));
+}
+
+void main() {
+  vec2 frag = gl_FragCoord.xy;
+  vec2 uv = frag / uResolution;
 
   vec3 paper = uPaper;
   paper = mix(paper, uInk, .33 * glow(uv, vec2(.75, .7), vec2(1.06, .99), .65));
   paper = mix(paper, uInk, .2 * glow(uv, vec2(.2, .2), vec2(1.13, 1.13), .6));
-  vec3 color = mix(paper, uInk, cover * tone * uInkStrength);
+
+  float grow = vCell.x;
+  if (grow > 0.0) {
+    vec2 local = fract(frag / uCell) - .5;
+    float size = floor(.34 * uCell + .5) / uCell * grow;
+    float edge = shapeDistance(local, size) * uCell;
+    float cover = clamp(.5 - edge, 0.0, 1.0) * smoothstep(0.0, .35, grow);
+    paper = mix(paper, uInk, cover * vCell.y * uInkStrength);
+  }
   // Half-step noise keeps the soft background gradients free of 8-bit banding.
   float grain = fract(sin(dot(frag, vec2(12.9898, 78.233))) * 43758.5453) - .5;
-  gl_FragColor = vec4(color * uBrightness + grain / 255.0, 1.0);
+  color = vec4(paper * uBrightness + grain / 255.0, 1.0);
 }
 `;
 
@@ -172,9 +199,14 @@ function toUv(pointer: Pointer, out: { x: number; y: number }) {
 export const createDriver: DriverFactory = (host, { theme, variant }) =>
   mountShader(host, {
     engine: 'shader-tab-webgl',
-    context: 'webgl2-or-webgl',
+    context: 'webgl2',
+    vertex: VERTEX,
     fragment: FRAGMENT,
-    setup(gl, uniform) {
+    attribute: null,
+    setup(context, uniform) {
+      const gl = context as WebGL2RenderingContext;
+      const columns = uniform('uColumns');
+      let cells = 0;
       const resolution = uniform('uResolution');
       const time = uniform('uTime');
       const cell = uniform('uCell');
@@ -212,7 +244,14 @@ export const createDriver: DriverFactory = (host, { theme, variant }) =>
       return {
         resize({ pixelWidth, pixelHeight, density }) {
           gl.uniform2f(resolution, pixelWidth, pixelHeight);
-          gl.uniform1f(cell, Math.max(4, 2 * Math.round((CELL_CSS * density) / 2)));
+          const size = Math.max(4, 2 * Math.round((CELL_CSS * density) / 2));
+          const across = Math.ceil(pixelWidth / size);
+          cells = across * Math.ceil(pixelHeight / size);
+          gl.uniform1f(cell, size);
+          gl.uniform1f(columns, across);
+        },
+        draw() {
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cells);
         },
         move(pointer) {
           toUv(pointer, cursor);

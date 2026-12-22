@@ -4,12 +4,28 @@
 
 - 各背景渲染器按需加载，首屏先显示 CSS 配色（首屏缓存记住上次的背景色）。稳定状态只有一个可见画布，切换淡入期间最多两个。
 - 帧率由 `rate-policy.ts` 决定：默认 20 fps（动效静档 10、活档 30），指针绘制类背景移动时 30 fps，电池 15，失焦超过 15 秒或设置打开 10，2 分钟无输入 5，10 分钟无输入停在当前帧。绘制只发生在 rAF 回调内。隐藏立即停绘，10 秒后释放资源，返回重建。细节见[架构](architecture.md#帧率策略)。
-- 缓冲区最长边 2560、总像素不超过 400 万、DPR 上限 2；Grain Gradient 密度上限 1.25，Shader Gradient 上限 1，使用电池时所有背景上限 1。Paper 显式接收所选像素密度，避免尺寸观察器与浏览器 DPR 不一致时落到低分辨率。
-- Paper 自动时钟关闭，用 setFrame 推进；指针 uniform 改变时另提交一次更新。Pixel Field 每帧一个 draw，无离屏纹理。Shader Gradient 每帧一个 draw（192 段细分平面，无后处理 pass）。Fluted Glass 的照片在加载时于 2D canvas 处理一次并上传为纹理，之后每帧只更新 `u_shift` 并做一个 draw。Arc 全部变体为片元着色器，背景不加载 three.js。
+- 缓冲区最长边 2560、总像素不超过 400 万、DPR 上限 2；Grain Gradient 密度上限 1.25；Shader Gradient、Mesh Gradient、Perlin Noise、Warp、Smoke Ring、God Rays、Water 画面柔和，上限 1（`SOFT_DENSITY`）；使用电池时所有背景上限 1。Paper 显式接收所选像素密度，避免尺寸观察器与浏览器 DPR 不一致时落到低分辨率。
+- Paper 自动时钟关闭，用 setFrame 推进；指针 uniform 改变时另提交一次更新。Pixel Field 每帧一个实例化 draw，无离屏纹理。Shader Gradient 每帧一个 draw（192 段细分平面，无后处理 pass）。Fluted Glass 的照片在加载时于 2D canvas 处理一次并上传为纹理，之后每帧只更新 `u_shift` 并做一个 draw。Arc 全部变体为片元着色器，背景不加载 three.js。
 - 切换时新场景在旧场景上淡入（首次 350 ms，切换 600 ms），淡入期间旧画面冻结、不再绘制，结束后释放。过期异步结果释放资源。
 - 玻璃仅覆盖导航、收藏条、设置与来源胶囊；材质纹理按尺寸缓存。设置和拖拽代码首次打开才加载，书签菜单空闲时预取。首屏 JS 预算 265 KB。
 - 动效上限由 `scripts/review-motion.mjs` 检查：每个变体每秒变化像素比例，静止不超过 2.5%，指针移动和点击各自额外不超过 1.5%。
-- `scripts/measure-performance.mjs` 的空闲、书签菜单、设置与后台采样使用日间 Dithering。headless Chrome 有时会在几秒内把 rAF 限到每秒约 1 次（定时器不受影响），之后自行恢复；脚本每次采样前先等 rAF 恢复到每秒 40 次以上，等待超过 100 ms 时会打印出来。2026-10-14 在提交 e6ba70d 上实测：各效果 40 draw / 2 s，空闲 200 / 10 s，书签菜单 100 / 5 s，设置 50 / 5 s。下面的历史记录使用日间 CRT（已移除），新结果不能与之直接对比。
+- `scripts/measure-performance.mjs` 的空闲、书签菜单、设置与后台采样使用日间 Dithering。headless Chrome 有时会在几秒内把 rAF 限到每秒约 1 次（定时器不受影响），之后自行恢复；脚本每次采样前先等 rAF 恢复到每秒 40 次以上，等待超过 300 ms 时会打印出来；15 秒仍未恢复就报错退出，常见原因是显示器已休眠，唤醒后重跑。2026-10-14 在提交 e6ba70d 上实测：各效果 40 draw / 2 s，空闲 200 / 10 s，书签菜单 100 / 5 s，设置 50 / 5 s。下面的历史记录使用日间 CRT（已移除），新结果不能与之直接对比。
+
+## GPU 时间（2026-12-22）
+
+`scripts/measure-shaders.mjs` 逐个挂载渲染器，连续绘制并在每帧后用 `readPixels` 等 GPU 画完，减去只清屏的画布的耗时，三轮取最快一轮。Apple M4、日间、1440 × 900、DPR 2，按页面实际使用的密度。改动前连续测两次，相差不超过 0.08 ms；没有改动的变体在改动后那次相差最多约 0.15 ms，小于这个数的变化不算数。
+
+| 变体                          |       改动前 ms/帧 |       改动后 ms/帧 | 做法                                                   |
+| ----------------------------- | -----------------: | -----------------: | ------------------------------------------------------ |
+| Pixel Field（4 种）           |          2.08–2.10 |          0.42–0.45 | 噪声和涟漪改为在每格四个角上算（实例化），不再每像素算 |
+| Smoke Ring                    |               2.62 |               0.97 | 密度上限 1，固定参数编译进着色器                       |
+| Water                         |               1.70 |               0.72 | 同上                                                   |
+| Warp（marble / silk / check） | 1.14 / 0.89 / 1.06 | 0.30 / 0.28 / 0.34 | 同上                                                   |
+| God Rays                      |               1.01 |               0.44 | 同上                                                   |
+| Fluted Glass default          |               0.62 |               0.44 | 固定参数编译进着色器                                   |
+| Fluted Glass abstract / waves |        1.12 / 2.41 |        0.99 / 2.30 | 同上，变化在噪声附近                                   |
+
+哪些背景可以降到密度 1 由实验决定：同一时刻分别按原密度和密度 1 绘制，把后者放大后逐像素比较。Warp、Smoke Ring、God Rays、Water 日夜两套配色下 99.9% 的像素相差不超过 1/255，于是采用；Simplex Noise、Neuro Noise、Fluted Glass 和 Predictive Arc 有可见差别，保持原密度。固定参数编译进着色器和实例化不改变画面：新旧版本逐像素最多相差 1/255。
 
 ## 第二阶段基础设施对比（2026-10-08）
 
@@ -63,6 +79,7 @@
 ```sh
 pnpm check
 pnpm perf:measure [name]
+node scripts/measure-shaders.mjs --compare baseline   # 需要 pnpm dev
 node scripts/review-favicons.mjs
 ```
 

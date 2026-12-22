@@ -114,8 +114,8 @@ export interface ShaderCallbacks {
 
 export interface ShaderSpec {
   engine: string;
-  /** Context to create: WebGL 1 (the default), WebGL 2, or WebGL 2 falling back to 1. */
-  context?: 'webgl' | 'webgl2' | 'webgl2-or-webgl';
+  /** Context to create: WebGL 1 (the default) or WebGL 2. */
+  context?: 'webgl' | 'webgl2';
   /** Whether the context gets a depth buffer; off by default. */
   depth?: boolean;
   fragment: string;
@@ -146,11 +146,7 @@ export function mountShader(host: HTMLElement, spec: ShaderSpec): EffectDriver {
     powerPreference: 'low-power',
   };
   const kind = spec.context ?? 'webgl';
-  const gl: GL | null =
-    kind === 'webgl'
-      ? canvas.getContext('webgl', attributes)
-      : (canvas.getContext('webgl2', attributes) ??
-        (kind === 'webgl2-or-webgl' ? canvas.getContext('webgl', attributes) : null));
+  const gl = canvas.getContext(kind, attributes) as GL | null;
   if (!gl) throw new Error(kind === 'webgl2' ? 'WebGL 2 is unavailable' : 'WebGL is unavailable');
   let linked: LinkedProgram | undefined;
   const buffers: (WebGLBuffer | null)[] = [];

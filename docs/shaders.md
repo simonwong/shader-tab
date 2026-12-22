@@ -1,14 +1,14 @@
 # 框架背景
 
-| 效果                                                                                                  | 来源                                                                 | 引擎                    | 交互                                                                                 |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------ |
-| Grain Gradient                                                                                        | [Paper Shaders](https://shaders.paper.design/grain-gradient) 0.0.81  | ShaderMount / WebGL2    | 渐变偏移与轻微旋转                                                                   |
-| Shader Gradient                                                                                       | [ShaderGradient](https://shadergradient.co/) 着色器移植              | 自建 WebGL1 宿主        | 无指针交互；噪声褶皱随呼吸时钟起伏                                                   |
-| Dithering                                                                                             | [Paper Shaders](https://shaders.paper.design/dithering) 0.0.81       | ShaderMount / WebGL2    | 点阵漩涡偏移                                                                         |
-| Fluted Glass                                                                                          | [Paper Shaders](https://shaders.paper.design/fluted-glass) 0.0.81    | 自建 WebGL2 宿主        | 无指针交互；棱纹网格随呼吸时钟往复滑动                                               |
-| Pixel Field                                                                                           | 本项目原创                                                           | 单 pass WebGL2 / WebGL1 | 指针拨动像素，移动与点击产生涟漪                                                     |
-| Predictive Arc                                                                                        | [ThreeUI](https://threeui.com/backgrounds/predictive-arc/data-pixel) | WebGL 片元着色器        | 7 种变体，弧线、点阵或光带轻微跟随鼠标                                               |
-| Mesh Gradient、Warp、Simplex Noise、Perlin Noise、Neuro Noise、Dot Orbit、Smoke Ring、God Rays、Water | [Paper Shaders](https://shaders.paper.design/) 0.0.81                | ShaderMount / WebGL2    | 偏移与轻微旋转，幅度按类别为 Dithering 的 0.3–1 倍；Dot Orbit 与 God Rays 不跟随指针 |
+| 效果                                                                                                  | 来源                                                                 | 引擎                  | 交互                                                                                 |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
+| Grain Gradient                                                                                        | [Paper Shaders](https://shaders.paper.design/grain-gradient) 0.0.81  | ShaderMount / WebGL2  | 无指针交互                                                                           |
+| Shader Gradient                                                                                       | [ShaderGradient](https://shadergradient.co/) 着色器移植              | 自建 WebGL1 宿主      | 无指针交互；噪声褶皱随呼吸时钟起伏                                                   |
+| Dithering                                                                                             | [Paper Shaders](https://shaders.paper.design/dithering) 0.0.81       | ShaderMount / WebGL2  | 点阵漩涡偏移                                                                         |
+| Fluted Glass                                                                                          | [Paper Shaders](https://shaders.paper.design/fluted-glass) 0.0.81    | 自建 WebGL2 宿主      | 无指针交互；棱纹网格随呼吸时钟往复滑动                                               |
+| Pixel Field                                                                                           | 本项目原创                                                           | 单 pass WebGL2 实例化 | 指针拨动像素，移动带出柔和光斑，点击产生一圈涟漪                                     |
+| Predictive Arc                                                                                        | [ThreeUI](https://threeui.com/backgrounds/predictive-arc/data-pixel) | WebGL 片元着色器      | 7 种变体，弧线、点阵或光带轻微跟随鼠标                                               |
+| Mesh Gradient、Warp、Simplex Noise、Perlin Noise、Neuro Noise、Dot Orbit、Smoke Ring、God Rays、Water | [Paper Shaders](https://shaders.paper.design/) 0.0.81                | ShaderMount / WebGL2  | 偏移与轻微旋转，幅度按类别为 Dithering 的 0.3–1 倍；Dot Orbit 与 God Rays 不跟随指针 |
 
 Paper 直接使用 npm 包导出的 shader；Grain Gradient、Dithering 和 9 个新增 Paper 类别通过 ShaderMount 渲染，Fluted Glass 使用自建宿主。Shader Gradient 的着色器移植到 `src/effects/drivers/shader-gradient.ts`，不加载 three.js 或 React Three Fiber。ThreeUI 复用官方渲染核心，文件位于 `src/effects/vendor/`；不安装它们整套组件集合。适配层负责生命周期、分辨率、时钟和指针，保持官方视觉算法。
 
@@ -16,7 +16,7 @@ Dithering 的点阵格（`u_pxSize`）按渲染密度取整到整数设备像素
 
 ## Pixel Field
 
-2026-10-08 起替换原 React Bits Pixel Blast 移植版，为本项目从零编写的实现（`src/effects/drivers/pixel-blast.ts`，效果与变体 id 保持不变）。全屏三角形上的单个片元着色器把屏幕划为 8 CSS px 的格子；域扭曲梯度噪声给出每格密度，8×8 Bayer 有序抖动阈值决定亮灭，密集处连成实色，稀疏处散成单点。格子形状按变体为方形、圆形、三角形或菱形，边缘按 1 设备像素抗锯齿。指针移动产生弱涟漪，点击产生强涟漪；波峰点亮并外推格子，波后短暂清空。日夜亮度系数 0.94 / 0.8 写在输出颜色中。
+2026-10-08 起替换原 React Bits Pixel Blast 移植版，为本项目从零编写的实现（`src/effects/drivers/pixel-blast.ts`，效果与变体 id 保持不变）。屏幕划为 8 CSS px 的格子，每格是一个实例化的方块；顶点着色器在每格四个角各算一次域扭曲梯度噪声、光斑和涟漪，得到这一格的密度（2026-12-22 前每个像素都算一遍，GPU 时间约为现在的五倍），片元着色器只画格子形状。这样需要 WebGL2；只有 WebGL1 的设备显示静态背景，与 Paper 各类别相同。8×8 Bayer 有序抖动阈值决定亮灭，密集处连成实色，稀疏处散成单点。格子形状按变体为方形、圆形、三角形或菱形，边缘按 1 设备像素抗锯齿。指针带一片柔和光斑，附近的格子随之胀大；点击产生一圈淡涟漪。日夜亮度系数 0.94 / 0.8 写在输出颜色中。
 
 ## Shader Gradient
 
@@ -38,7 +38,9 @@ Dithering 的点阵格（`u_pxSize`）按渲染密度取整到整数设备像素
 - Perlin Noise 的基频为 10，同样作用在时间上，所以 `u_scale` 为 12，时钟放慢到 500。
 - Water 官方叠加在图片上，这里传一个透明像素作 `u_image`，只保留水面光纹。
 - Warp、Dot Orbit、Smoke Ring、God Rays 需要噪声纹理；驱动在第一帧前解码纹理和图片。
-- Mesh Gradient 与 Perlin Noise 是大面积软渐变，渲染密度上限为 1。
+- 画面柔和的类别渲染密度上限为 1（`variants.ts` 的 `SOFT_DENSITY`）：Mesh Gradient、Perlin Noise、Warp、Smoke Ring、God Rays、Water。选择依据见[性能](performance.md#gpu-时间2026-12-22)。
+- 不随时间和指针变化的参数由 `drivers/constants.ts` 的 `inlineUniforms` 写成常量编译进着色器，编译器可以据此去掉用不到的分支。Fluted Glass 同样处理。
+- Mesh Gradient 的颜色差很小，8 位输出会出现色带；输出前加上 Paper 自带的静态抖动（`colorBandingFix`），其他 Paper 渐变本来就有。
 
 ## Fluted Glass
 
@@ -53,8 +55,9 @@ ShaderMount 只接受已加载的 `<img>` 纹理，并自带帧循环，所以�
 上游源码获取日期：2026-09-20；Predictive Arc 系列扩充于 2026-09-21。
 
 - [ThreeUI dataPixelArcRenderer.ts](https://github.com/MengTo/threeui/blob/main/src/shaders/data-pixel-arc/dataPixelArcRenderer.ts)：绘制由 Canvas 2D 改写为片元着色器（逐格逻辑保持一致），用公共时间与像素密度替换逐帧累加和内部密度选择，指针调节现有弧线参数。
+- ThreeUI ribbon-field：细颗粒原来每帧换一次，低帧率下像闪烁的噪点，改为静止。
 - [ShaderGradient](https://github.com/ruucm/shadergradient)（2026-10-14 移植）：plane 与 waterPlane 的顶点、片元着色器改写为 WebGL1 GLSL，three.js 的网格、相机与光照计算改在 CPU 上完成；片元输出乘以日夜亮度系数，并加静态抖动。
-- [Paper Fluted Glass](https://github.com/paper-design/shaders)：片元着色器与示例照片原样使用，照片的夜间着色和 Abstract 模糊在 2D canvas 上预先处理。
+- [Paper Fluted Glass](https://github.com/paper-design/shaders)：片元着色器只把固定参数写成常量，示例照片原样使用，照片的夜间着色和 Abstract 模糊在 2D canvas 上预先处理。
 
 Paper Shaders（含 Fluted Glass 示例照片）为 Apache-2.0；ShaderGradient、ThreeUI 为 MIT。许可证与 Paper NOTICE 随扩展放入 `licenses/`。
 
@@ -64,7 +67,7 @@ Paper Shaders（含 Fluted Glass 示例照片）为 Apache-2.0；ShaderGradient�
 
 背景保留原始配色与饱和度。日间亮度为原始输出的 94%，夜间为 80%；静态承接背景与动态画布使用同一亮度处理。Grain Gradient 减少颗粒并柔化边缘。运动以 12 秒为周期平滑加速、减速，平均每秒推进 0.12 秒动画时间；呼吸节奏不调制背景亮度。指针跟随幅度为归一化位移的 35%。
 
-共享时钟：空闲目标 20 fps，鼠标交互上限 30 fps。Paper 的原生自动循环关闭；指针 uniform 有实际变化时另提交一次 uniform 更新。Pixel Field 每帧一个 draw，涟漪存于 10 个槽位的 uniform 环形缓冲，没有离屏纹理。Shader Gradient 与 Fluted Glass 每帧一个 draw，纹理只上传一次。各引擎成本不能仅用 draw 次数横向比较。
+共享时钟：空闲目标 20 fps，鼠标交互上限 30 fps。Paper 的原生自动循环关闭；指针 uniform 有实际变化时另提交一次 uniform 更新。Pixel Field 每帧一个 draw，涟漪存于 4 个槽位的 uniform 环形缓冲，没有离屏纹理。Shader Gradient 与 Fluted Glass 每帧一个 draw，纹理只上传一次。各引擎成本不能仅用 draw 次数横向比较。
 
 隐藏时立即暂停，10 秒后释放；减少动态效果时不创建渲染器。切换先用 CSS 配色承接，新画布就绪后淡入（首次 350 ms，切换 600 ms）；过期的加载结果立即销毁。缓冲区按 DPR、最长边 2560 与 400 万像素限制选择，保留少量取整余量。
 

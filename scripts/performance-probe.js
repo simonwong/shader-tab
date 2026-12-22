@@ -11,7 +11,7 @@
   for (const name of ['WebGLRenderingContext', 'WebGL2RenderingContext']) {
     const proto = window[name]?.prototype;
     if (!proto) continue;
-    for (const method of ['drawArrays', 'drawElements']) {
+    for (const method of ['drawArrays', 'drawArraysInstanced', 'drawElements']) {
       const draw = proto[method];
       proto[method] = function (...args) {
         const start = performance.now();

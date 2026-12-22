@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { browserSession, fromRoot } from './lib/browser.mjs';
 import { loadVariants } from './lib/variants.mjs';
@@ -55,7 +55,8 @@ const { run, evaluate, waitFor, sleep, screenshot, close } = browserSession('gla
 });
 const hideControls =
   "(() => { const s = document.createElement('style'); s.textContent = 'main > :not(.ambient-background) { visibility: hidden !important; }'; document.head.append(s); })()";
-const baseline = resolve(output, 'baseline.png');
+/** One per run, so runs over different variants can go side by side. */
+const baseline = resolve(output, `baseline-${process.pid}.png`);
 const frames = resolve(output, 'frames');
 /** Percentage of pixels that differ from the last baseline screenshot. */
 const changed = () =>
@@ -122,12 +123,17 @@ try {
       `${record.variant.padEnd(36)} idle ${String(record.idle).padStart(4)}%  pointer +${String(record.pointer).padStart(4)}%  click +${String(record.click).padStart(4)}%${record.over.length ? `  OVER: ${record.over.join(', ')}` : ''}`,
     );
   }
+  // A run over some variants has a file of its own, so it does not replace the full run or one beside it.
+  const name = [theme, ...(motion === 'soft' ? [] : [motion]), ...filters]
+    .join('-')
+    .replace(/[/:]/g, '_');
   await writeFile(
-    resolve(output, motion === 'soft' ? `${theme}.json` : `${theme}-${motion}.json`),
+    resolve(output, `${name}.json`),
     JSON.stringify({ theme, motion, budget: BUDGET, records }, null, 2),
   );
 } finally {
   close();
+  await rm(baseline, { force: true });
 }
 const over = records.filter(record => record.over.length);
 console.log(

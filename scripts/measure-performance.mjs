@@ -14,33 +14,47 @@ const fcp = entry =>
 const profile = await tempDir('glass-tab-performance');
 const { run, evaluate, close } = browserSession('glass-performance');
 /*
- * Headless Chrome sometimes delivers rAF only about once a second for several
- * seconds (timers keep running normally), then recovers on its own. Wait until
- * frames flow at 40+ per second before sampling, so a sample measures the page
- * and not the browser. Returns the milliseconds spent waiting.
+ * While the Mac's display sleeps, Chrome with an extension runs at one rAF a
+ * second as soon as a page has had a CSS animation, and every sample would
+ * measure that. Wait until frames flow at 40+ per second, in case it is
+ * passing, and say what to do when it is not. Returns the milliseconds waited.
  */
-const framesFlowing = () =>
-  evaluate(`(async()=>{
-    const start=performance.now();
-    while(performance.now()-start<20000){
+const framesFlowing = () => {
+  const start = Date.now();
+  while (Date.now() - start < 15_000) {
+    const frames = evaluate(`(async()=>{
       let frames=0,counting=true;
       const tick=()=>{frames++;if(counting)requestAnimationFrame(tick)};
       requestAnimationFrame(tick);
       await new Promise(r=>setTimeout(r,250));
       counting=false;
-      if(frames>=10)return Math.max(0,Math.round(performance.now()-start-250));
-    }
-    throw new Error('rAF stayed throttled for 20 s');
-  })()`);
-const sample = ms => {
+      return frames;
+    })()`);
+    if (frames >= 10) return Math.max(0, Date.now() - start - 400);
+  }
+  throw new Error('Chrome is held at 1 fps: is the display asleep? Wake it and run this again.');
+};
+const sampleOnce = ms => {
   const waitedMs = framesFlowing();
-  if (waitedMs > 100) console.log(`  (waited ${waitedMs} ms for the browser to deliver frames)`);
+  if (waitedMs > 300) console.log(`  (waited ${waitedMs} ms for the browser to deliver frames)`);
   return {
     ...evaluate(
       `(async()=>{window.__glassProbe.reset();const start=performance.now();await new Promise(r=>setTimeout(r,${ms}));return {...window.__glassProbe.read(),seconds:(performance.now()-start)/1000,hidden:document.hidden}})()`,
     ),
     waitedMs,
   };
+};
+// The browser can start holding frames back in the middle of a sample too: about one a second. Take that one again.
+const sample = ms => {
+  let result;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    result = sampleOnce(ms);
+    if (result.raf >= result.seconds * 5) return result;
+    console.log('  (the browser held frames back during the sample; sampling again)');
+  }
+  throw new Error(
+    `The browser held frames back in every sample: ${result.raf} frames and ${result.draws} draws in ${result.seconds.toFixed(1)} s.`,
+  );
 };
 // A late timer (main thread busy opening a panel) lengthens the window, so bound draws by its real length.
 const withinRate = (result, fps) => result.draws > 0 && result.draws <= result.seconds * fps + 2;
@@ -63,24 +77,26 @@ try {
     const folder=await chrome.bookmarks.create({parentId:'1',title:'Glass Tab Performance Fixture'});
     const ids=[];
     for(let i=0;i<6;i++) ids.push((await chrome.bookmarks.create({parentId:folder.id,title:'Example '+i,url:'https://example.com/'+i})).id);
-    await chrome.storage.local.set({'favorites:v2':ids,'preference:v1:appearance':'day','preference:v1:shuffle':false,'preference:v1:activeEffect':'dithering'});
+    await chrome.storage.local.set({'favorites:v2':ids,'preference:v1:appearance':'day','preference:v1:shuffle':false,'preference:v1:activeEffect':'dithering','preference:v1:language':'zh-CN'});
     return folder.id;
   })()`);
   run('press', 'Control+,');
   run('wait', '--fn', 'document.querySelector("[role=dialog]") !== null');
-  // Switches are disabled while a preference save is in flight, so wait between clicks.
-  const switchesIdle = '[...document.querySelectorAll("[role=switch]")].every(s => !s.disabled)';
-  run('find', 'role', 'switch', 'click', '--name', '显示常用书签', '--exact');
+  // Clicked in the page: turning one off can move the rows under it, and a click by position would miss.
+  const saved = 'document.querySelector("[role=dialog]").ariaBusy !== "true"';
+  evaluate(`document.querySelector('[data-section="page"]').click()`);
+  run('wait', '--fn', 'document.querySelector("[role=switch][aria-label=常用书签]") !== null');
+  evaluate('document.querySelector("[role=switch][aria-label=常用书签]").click()');
   run(
     'wait',
     '--fn',
-    `document.querySelector('[aria-label=显示常用书签]').ariaChecked === 'false' && ${switchesIdle}`,
+    `document.querySelector('[role=switch][aria-label=常用书签]').ariaChecked === 'false' && ${saved}`,
   );
-  run('find', 'role', 'switch', 'click', '--name', '显示系统书签', '--exact');
+  evaluate('document.querySelector("[role=switch][aria-label=全部书签]").click()');
   run(
     'wait',
     '--fn',
-    `document.querySelector('[aria-label=显示系统书签]').ariaChecked === 'false' && ${switchesIdle}`,
+    `document.querySelector('[role=switch][aria-label=全部书签]').ariaChecked === 'false' && ${saved}`,
   );
   run('press', 'Escape');
   run('wait', '--fn', 'document.querySelector("[aria-label=书签导航]") === null');
@@ -202,6 +218,7 @@ try {
     `settings dialog: ${settings.draws} draws, ${settings.raf} rAF / ${settings.seconds.toFixed(2)}s`,
   );
   assert.ok(withinRate(settings, 10), JSON.stringify(settings.seconds));
+  framesFlowing();
   run('press', 'Escape');
   run('wait', '--fn', 'document.querySelector("[role=dialog]") === null');
   evaluate(

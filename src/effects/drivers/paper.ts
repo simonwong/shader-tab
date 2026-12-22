@@ -28,6 +28,7 @@ import {
   type Theme,
   type VariantPalette,
 } from '../presets';
+import { inlineUniforms } from './constants';
 import { MAX_RENDER_PIXELS } from './surface';
 import { loseContext } from './webgl';
 import type { DriverFactory } from './types';
@@ -61,6 +62,18 @@ export interface PaperShader {
    */
   pixelSize?: (variant: string) => number;
 }
+
+/**
+ * Mesh Gradient is the one smooth Paper shader without the static dither that
+ * hides 8-bit steps, and its broad, dark night blends show them as contour
+ * lines. This is the dither the others carry (`colorBandingFix`), a step wide.
+ */
+const MESH_OUTPUT = 'fragColor = vec4(color, opacity);';
+const meshGradientDithered = meshGradientFragmentShader.replace(
+  MESH_OUTPUT,
+  `color += 1. / 256. * (fract(sin(dot(.014 * gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453123) - .5);
+  ${MESH_OUTPUT}`,
+);
 
 /** Cover the screen, centred. Shaders set their own `u_scale`. */
 const SIZING = {
@@ -150,7 +163,7 @@ export const PAPER_SHADERS: Partial<Record<EffectId, PaperShader>> = {
   // Rates and shapes below were tuned on the candidate page (design/shader-candidates) to stay
   // under the motion budget: at most 2.5% of the screen changing per second at rest.
   'mesh-gradient': {
-    fragmentShader: meshGradientFragmentShader,
+    fragmentShader: meshGradientDithered,
     rate: 1500,
     parallax: 1,
     uniforms: params => {
@@ -342,13 +355,19 @@ export const createDriver: DriverFactory = async (host, { effect, theme, variant
   if (image) image.src = shader.image!;
   await Promise.all([noise?.decode(), image?.decode()]);
   const pixelSize = shader.pixelSize?.(variant);
+  const look = shader.uniforms({ theme, variant, color });
+  // What the shader looks like is fixed once it is mounted; the vertex shader's sizing stays uniforms.
+  const { source, inlined } = inlineUniforms(
+    shader.fragmentShader,
+    Object.fromEntries(Object.entries(look).filter(([name]) => !(name in SIZING))),
+  );
   const mount = new ShaderMount(
     host,
-    shader.fragmentShader,
+    source,
     {
       ...SIZING,
       ...(pixelSize ? { u_pxSize: pixelSize } : {}),
-      ...shader.uniforms({ theme, variant, color }),
+      ...Object.fromEntries(Object.entries(look).filter(([name]) => !inlined.has(name))),
       ...(noise ? { u_noiseTexture: noise } : {}),
       ...(image ? { u_image: image } : {}),
     },

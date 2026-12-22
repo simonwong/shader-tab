@@ -48,17 +48,25 @@ it('keeps the live variant set', () => {
   });
 });
 
+/** Soft pictures render below the full budget; pixel, dot, line and dither patterns keep all of it. */
+const DENSITY: Partial<Record<string, number>> = {
+  'grain-gradient': 1.25,
+  'shader-gradient': 1,
+  'mesh-gradient': 1,
+  'perlin-noise': 1,
+  warp: 1,
+  'smoke-ring': 1,
+  'god-rays': 1,
+  water: 1,
+};
+
 it('describes every variant completely for both themes', () => {
   for (const effect of EFFECT_IDS)
     for (const variant of EFFECT_VARIANTS[effect]) {
       expect(variant.label).not.toBe('');
       expect(variant.source).toMatch(/^https:\/\//);
       expect(typeof variant.load).toBe('function');
-      expect(variant.density ?? 1).toBeGreaterThan(0);
-      // Only soft gradients lower their density; pixel, dot and dither patterns keep the full budget.
-      expect(variant.density === undefined).toBe(
-        !['grain-gradient', 'shader-gradient', 'mesh-gradient', 'perlin-noise'].includes(effect),
-      );
+      expect(variant.density, `${effect}/${variant.id}`).toBe(DENSITY[effect]);
       for (const theme of ['day', 'night'] as const) {
         expect(variant.background(theme)).not.toBe('');
         expect(['light', 'dark']).toContain(variant.tone(theme));
