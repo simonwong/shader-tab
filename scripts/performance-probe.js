@@ -1,4 +1,7 @@
 (() => {
+  // The page draws less often on battery; the samples must not depend on whether the computer is plugged in.
+  const battery = Object.assign(new EventTarget(), { charging: true });
+  navigator.getBattery = async () => battery;
   const stats = { draws: 0, raf: 0, submitMs: 0, longTasks: [], started: performance.now() };
   // Never reset: startup long tasks would otherwise be lost by the first sample's reset().
   const startup = { longTasks: [], layerReadyMs: null };

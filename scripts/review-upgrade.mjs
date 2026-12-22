@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { browserSession, removeDir, root as project, tempDir } from './lib/browser.mjs';
 // Usage: node scripts/review-upgrade.mjs [previous version]; both ZIPs must exist in .output/.
-const previous = process.argv[2] ?? '0.3.13';
+const previous = process.argv[2] ?? '0.7.1';
 const current = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).version;
 const temp = await tempDir('shader-upgrade');
 const extension = join(temp, 'extension'),

@@ -44,12 +44,15 @@ const sampleOnce = ms => {
     waitedMs,
   };
 };
-// The browser can start holding frames back in the middle of a sample too: about one a second. Take that one again.
+/*
+ * The browser can start holding frames back in the middle of a sample too.
+ * Take that one again: the page asks for 40 frames a second or more here.
+ */
 const sample = ms => {
   let result;
   for (let attempt = 0; attempt < 4; attempt++) {
     result = sampleOnce(ms);
-    if (result.raf >= result.seconds * 5) return result;
+    if (result.raf >= result.seconds * 20) return result;
     console.log('  (the browser held frames back during the sample; sampling again)');
   }
   throw new Error(
@@ -63,6 +66,8 @@ try {
   run(
     '--profile',
     profile,
+    '--args',
+    '--force-device-scale-factor=2',
     '--extension',
     `${root}.output/chrome-mv3`,
     'open',

@@ -30,7 +30,16 @@ try {
   await mkdir(output, { recursive: true });
   await new Promise(listening => server.listen(0, '127.0.0.1', listening));
   const page = `http://127.0.0.1:${server.address().port}/cached`;
-  await run('--profile', profile, '--extension', fromRoot('.output/chrome-mv3'), 'open', page);
+  await run(
+    '--profile',
+    profile,
+    '--args',
+    '--force-device-scale-factor=2',
+    '--extension',
+    fromRoot('.output/chrome-mv3'),
+    'open',
+    page,
+  );
   await run('wait', '--text', 'Cached icon fixture');
   const deadline = Date.now() + 10_000;
   while (!requests.includes('/favicon.png') && Date.now() < deadline)
@@ -46,11 +55,11 @@ try {
       ['同站新路径', page + '/unvisited'],
       ['无缓存图标', 'https://glass-tab-no-icon.invalid/'],
     ])}) ids.push((await chrome.bookmarks.create({parentId:folder.id,title,url})).id);
-    await chrome.storage.local.set({'favorites:v2':ids,'preference:v1:appearance':'day','preference:v1:activeEffect':'grain-gradient','preference:v1:shuffle':false});
+    await chrome.storage.local.set({'favorites:v2':ids,'preference:v1:appearance':'day','preference:v1:activeEffect':'grain-gradient','preference:v1:shuffle':false,'preference:v1:language':'zh-CN'});
     return folder.id;
   })()`);
-  await run('set', 'viewport', '1440', '900', '2');
   await run('tab', 'new', 'chrome://newtab');
+  await run('set', 'viewport', '1440', '900', '2');
   await run(
     'wait',
     '--fn',
@@ -77,12 +86,14 @@ try {
   await run('press', 'Escape');
   await run('press', 'Control+,');
   await run('wait', '--fn', 'document.querySelector("[role=dialog]") !== null');
+  await evaluate(`document.querySelector('[data-section="bookmarks"]').click()`);
   await run(
     'wait',
     '--fn',
-    'document.querySelectorAll(".site-mark[data-favicon=true]").length === 3',
+    'document.querySelectorAll(".pinned-row .site-mark[data-favicon=true]").length === 3',
   );
-  const icons = await evaluate(`Array.from(document.querySelectorAll('.site-mark img'),img=>{
+  const icons =
+    await evaluate(`Array.from(document.querySelectorAll('.pinned-row .site-mark img'),img=>{
     const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
     const context=canvas.getContext('2d');context.drawImage(img,0,0,32,32);
     return {src:img.src,width:img.naturalWidth,pixel:Array.from(context.getImageData(5,16,1,1).data)};

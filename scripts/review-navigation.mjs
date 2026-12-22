@@ -40,6 +40,8 @@ try {
   assert.equal(evaluate('document.activeElement.getAttribute("aria-label")'), '设置');
   const layouts = [];
   for (const width of [1440, 390, 320]) {
+    // Away from the dock: another button may come under a pointer that rests there, and open its menu.
+    run('mouse', 'move', '10', '300');
     run('set', 'viewport', String(width), '844');
     run('mouse', 'move', '160', '720');
     run('find', 'role', 'button', 'hover', '--name', '常用书签', '--exact');

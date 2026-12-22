@@ -82,25 +82,28 @@ try {
   run('screenshot', resolve(output, 'controls-source-hover.png'));
   // Pin, unpin and hide from the pill. Pinning and unpinning keep the background on screen.
   const shown = () => evaluate('document.querySelector(".ambient-background").dataset.variant');
-  const stored = key =>
-    evaluate(`JSON.parse(localStorage.getItem('glass-tab-preview:preference:v1:${key}'))`);
+  /** The page shows a change before it is saved. */
+  const saved = (key, value) =>
+    wait(
+      `localStorage.getItem('glass-tab-preview:preference:v1:${key}') === ${JSON.stringify(JSON.stringify(value))}`,
+    );
   const first = shown();
   run('click', '.source-pin');
   wait(
     `document.querySelector('.source-pin').ariaPressed === 'true' && !document.querySelector('.source-shuffle') && !document.querySelector('.source-hide')`,
   );
-  assert.equal(stored('pinnedVariant'), `pixel-blast/${first}`);
+  saved('pinnedVariant', `pixel-blast/${first}`);
   run('click', '.source-pin');
   wait(
     `document.querySelector('.source-pin').ariaPressed === 'false' && ${revealed('.source-hide')}`,
   );
-  assert.equal(stored('pinnedVariant'), null);
+  saved('pinnedVariant', null);
   assert.equal(shown(), first);
   run('click', '.source-hide');
   wait(
     `document.querySelector('.ambient-background').dataset.variant !== ${JSON.stringify(first)} && document.querySelector('.ambient-background').dataset.transitioning === 'false'`,
   );
-  assert.deepEqual(stored('hiddenVariants'), [`pixel-blast/${first}`]);
+  saved('hiddenVariants', [`pixel-blast/${first}`]);
   run('mouse', 'move', '700', '760');
   settings('background');
   // Motion level and restoring hidden styles sit under the background cards.
@@ -139,14 +142,16 @@ try {
   // Choosing another background takes a pin away, or the choice would show nothing.
   run('press', 'Shift+Tab');
   pressOn('.effect-card[aria-label^="Pixel Field,"]');
-  wait('document.querySelector(".settings-banner") === null');
-  assert.equal(stored('pinnedVariant'), null);
+  // The banner stays, dimmed, with a way back: nothing under it moves.
+  const unpinned = 'document.querySelector(".settings-banner .setting-row[data-off]") !== null';
+  wait(unpinned);
+  saved('pinnedVariant', null);
   wait('document.querySelector("main").dataset.effect === "pixel-blast"');
   preference({ pinnedVariant: 'dithering/swirl:8x8' });
-  wait('document.querySelector(".settings-banner") !== null');
+  wait(`!(${unpinned})`);
   pressOn('.settings-banner button');
-  wait('document.querySelector(".settings-banner") === null');
-  focusOn('每次打开换背景');
+  wait(unpinned);
+  focusOn('撤销');
   pressOn('.settings-group:last-child .small-button');
   wait('!document.querySelector(".settings-panel").textContent.includes("全部恢复")');
   focusOn('活泼');

@@ -37,7 +37,45 @@ function parse(stdout) {
   return response.data;
 }
 
+/**
+ * Chrome's own arguments, one a line. agent-browser opens a window, which takes the focus, as soon
+ * as an extension is loaded, `--headed false` or not; Chrome runs extensions without one too, so
+ * ask it directly. Without a window macOS puts Chrome to sleep (App Nap): it then draws one frame
+ * a second. The last two keep this one process awake.
+ * It also has no screen to take a scale factor from: scripts about Retina rendering ask for one with
+ * `--args --force-device-scale-factor=2`, as Paper does not follow the one `set viewport` emulates.
+ */
+const LAUNCH = ['--headless=new', '-NSAppSleepDisabled', 'YES'];
+/** Adds LAUNCH to the command that starts the browser, next to the `--args` it may have already. */
+const launching = rest => {
+  const own = rest.indexOf('--args');
+  if (own === -1) return ['--args', LAUNCH.join('\n'), ...rest];
+  return rest.with(own + 1, [...LAUNCH, rest[own + 1]].join('\n'));
+};
 const args = (session, rest) => ['--session', session, '--json', ...rest];
+
+/**
+ * The page takes a new viewport a moment later, a second on a busy machine; until then its
+ * layout is the old one, and a click lands where the control used to be.
+ */
+const resized = ([command, setting, width, height]) =>
+  command === 'set' &&
+  setting === 'viewport' &&
+  `innerWidth===${Number(width)}&&innerHeight===${Number(height)}`;
+
+/** Commands that aim at where an element is now: one that still moves is missed. */
+const aims = ([command, ...rest]) =>
+  command === 'click' ||
+  command === 'hover' ||
+  (command === 'find' && rest.some(word => ['click', 'hover', 'fill'].includes(word)));
+/** Truthy when every control stayed where it was for 100 ms. */
+const AT_REST = `(async()=>{
+  const places=()=>[...document.querySelectorAll('button,a,input,select,[role]')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width]}).join();
+  const before=places();
+  await new Promise(done=>setTimeout(done,100));
+  await new Promise(done=>requestAnimationFrame(done));
+  return places()===before;
+})()`;
 
 /**
  * Synchronous agent-browser session. `name` is suffixed with the process id so parallel runs
@@ -45,10 +83,14 @@ const args = (session, rest) => ['--session', session, '--json', ...rest];
  */
 export function browserSession(name, { timeout = DEFAULT_TIMEOUT_MS } = {}) {
   const session = `${name}-${process.pid}`;
+  let launched = false;
   const run = (...rest) => {
+    if (aims(rest)) run('wait', '--fn', AT_REST);
     let stdout;
+    const command = launched ? rest : launching(rest);
+    launched = true;
     try {
-      stdout = execFileSync(CLI, args(session, rest), {
+      stdout = execFileSync(CLI, args(session, command), {
         encoding: 'utf8',
         timeout,
         maxBuffer: MAX_BUFFER,
@@ -56,7 +98,10 @@ export function browserSession(name, { timeout = DEFAULT_TIMEOUT_MS } = {}) {
     } catch (error) {
       throw failure(error);
     }
-    return parse(stdout);
+    const data = parse(stdout);
+    const applied = resized(rest);
+    if (applied) run('wait', '--fn', applied);
+    return data;
   };
   const evaluate = code => run('eval', code).result;
   return {
@@ -86,17 +131,25 @@ export function browserSession(name, { timeout = DEFAULT_TIMEOUT_MS } = {}) {
  */
 export function browserSessionAsync(name, { timeout = DEFAULT_TIMEOUT_MS } = {}) {
   const session = `${name}-${process.pid}`;
+  let launched = false;
   const run = async (...rest) => {
+    if (aims(rest)) await run('wait', '--fn', AT_REST);
+    let stdout;
+    const command = launched ? rest : launching(rest);
+    launched = true;
     try {
-      const { stdout } = await execFileAsync(CLI, args(session, rest), {
+      ({ stdout } = await execFileAsync(CLI, args(session, command), {
         encoding: 'utf8',
         timeout,
         maxBuffer: MAX_BUFFER,
-      });
-      return parse(stdout);
+      }));
     } catch (error) {
       throw failure(error);
     }
+    const data = parse(stdout);
+    const applied = resized(rest);
+    if (applied) await run('wait', '--fn', applied);
+    return data;
   };
   const evaluate = async code => (await run('eval', code)).result;
   return {

@@ -51,6 +51,8 @@ try {
   wait(
     "document.querySelectorAll('.pinned-row').length===1&&document.querySelector('.ambient-background').dataset.renderer==='live'",
   );
+  // The row shows before the favorite is saved.
+  wait(`chrome.storage.local.get('favorites:v2').then(found=>found['favorites:v2']?.length===1)`);
   evaluate(
     "window.localeCanvas=document.querySelector('.ambient-background canvas');window.localeVariant=document.querySelector('.ambient-background').dataset.variant",
   );
