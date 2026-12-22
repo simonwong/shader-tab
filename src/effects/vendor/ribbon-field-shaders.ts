@@ -68,7 +68,7 @@ export const fragment = `
           float scan = 0.72 + 0.28 * sin((uv.x + uv.y) * 38.0 + time * 1.3);
           float dots = dotShape * (0.48 + 0.52 * noise) * scan;
 
-          float micro = hash(gl_FragCoord.xy + time) * 0.035;
+          float micro = hash(gl_FragCoord.xy) * 0.035;
           float alpha = clamp((glow * 1.55 + bloom * 0.50) * dots * rightFade, 0.0, 1.0);
           alpha *= 1.0 - centerDark * 0.56;
 

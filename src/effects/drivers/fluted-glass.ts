@@ -19,6 +19,7 @@ import {
 } from '@paper-design/shaders';
 import photoUrl from '../../assets/fluted-glass/paper-flowers.webp?url&no-inline';
 import { THEME_BRIGHTNESS, type Theme } from '../presets';
+import { inlineUniforms } from './constants';
 import { mountShader } from './webgl';
 import type { DriverFactory } from './types';
 
@@ -165,11 +166,36 @@ export const createDriver: DriverFactory = async (host, { theme, variant }) => {
   const preset = PRESETS[variant] ?? PRESETS.default!;
   const photo = preparePhoto(await loadPhoto(), theme, preset.photoBlur);
   const photoAspect = photo.width / photo.height;
+  const brightness = THEME_BRIGHTNESS[theme];
+  const tint = TINT[theme];
+  // Fixed once mounted: compiled in, so the compiler drops what a preset leaves out.
+  const { source } = inlineUniforms(flutedGlassFragmentShader, {
+    u_colorBack: [...SKY.map((value, index) => value * tint[index]! * brightness), 1],
+    u_colorShadow: [0, 0, 0, 1],
+    u_colorHighlight: [brightness, brightness, brightness, 1],
+    u_imageAspectRatio: photoAspect,
+    u_shadows: preset.shadows,
+    u_size: preset.size,
+    u_angle: preset.angle,
+    u_shape: GlassGridShapes[preset.shape],
+    u_distortionShape: GlassDistortionShapes[preset.distortionShape],
+    u_distortion: preset.distortion,
+    u_highlights: preset.highlights,
+    u_blur: preset.blur,
+    u_edges: preset.edges,
+    u_stretch: preset.stretch,
+    u_grainMixer: preset.grainMixer,
+    u_grainOverlay: preset.grainOverlay,
+    u_marginLeft: 0,
+    u_marginRight: 0,
+    u_marginTop: 0,
+    u_marginBottom: 0,
+  });
   return mountShader(host, {
     engine: 'paper-fluted-glass',
     context: 'webgl2',
     vertex: VERTEX,
-    fragment: flutedGlassFragmentShader,
+    fragment: source,
     attribute: 'a_position',
     setup(gl, uniform, resources) {
       resources.onDispose(() => {
@@ -183,36 +209,8 @@ export const createDriver: DriverFactory = async (host, { theme, variant }) => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
 
-      const brightness = THEME_BRIGHTNESS[theme];
       gl.uniform1i(uniform('u_image'), 0);
       gl.uniform1f(uniform('u_scale'), preset.scale);
-      gl.uniform1f(uniform('u_imageAspectRatio'), photoAspect);
-      const tint = TINT[theme];
-      gl.uniform4f(
-        uniform('u_colorBack'),
-        ...(SKY.map((value, index) => value * tint[index]! * brightness) as [
-          number,
-          number,
-          number,
-        ]),
-        1,
-      );
-      gl.uniform4f(uniform('u_colorShadow'), 0, 0, 0, 1);
-      gl.uniform4f(uniform('u_colorHighlight'), brightness, brightness, brightness, 1);
-      gl.uniform1f(uniform('u_shadows'), preset.shadows);
-      gl.uniform1f(uniform('u_size'), preset.size);
-      gl.uniform1f(uniform('u_angle'), preset.angle);
-      gl.uniform1f(uniform('u_shape'), GlassGridShapes[preset.shape]);
-      gl.uniform1f(uniform('u_distortionShape'), GlassDistortionShapes[preset.distortionShape]);
-      gl.uniform1f(uniform('u_distortion'), preset.distortion);
-      gl.uniform1f(uniform('u_highlights'), preset.highlights);
-      gl.uniform1f(uniform('u_blur'), preset.blur);
-      gl.uniform1f(uniform('u_edges'), preset.edges);
-      gl.uniform1f(uniform('u_stretch'), preset.stretch);
-      gl.uniform1f(uniform('u_grainMixer'), preset.grainMixer);
-      gl.uniform1f(uniform('u_grainOverlay'), preset.grainOverlay);
-      for (const side of ['Left', 'Right', 'Top', 'Bottom'])
-        gl.uniform1f(uniform(`u_margin${side}`), 0);
       const resolution = uniform('u_resolution'),
         pixelRatio = uniform('u_pixelRatio'),
         cover = uniform('u_cover'),

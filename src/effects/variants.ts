@@ -78,12 +78,14 @@ const paper = () => import('./drivers/paper').then(module => module.createDriver
  * Render density caps (device pixels per CSS pixel). Grain gradients are soft
  * colour fields: at 1.25 the backing store has about half the pixels of the
  * global budget (~2 MP instead of ~4 MP at 1440x900@2x). Their grain is drawn
- * per render pixel, so 1.0 or lower visibly coarsens it. Shader Gradient has
- * no grain and renders at 1. Dither, pixel, dot
+ * per render pixel, so 1.0 or lower visibly coarsens it. SOFT_DENSITY is for
+ * fields with no fine detail: rendered at 1 and scaled up, at least 99.9% of
+ * their pixels are within 1/255 of the full-density frame. Dither, pixel, dot
  * grid (including the ribbon and void fields) and particle variants keep the
  * global budget.
  */
 const GRAIN_DENSITY = 1.25;
+const SOFT_DENSITY = 1;
 
 /*
  * Dithering keeps the 8x8 Bayer matrix: it gives the finest, calmest pattern.
@@ -98,9 +100,9 @@ const DITHERING_IDS = [...DITHERING_SHAPES.map(shape => `${shape}:8x8`), 'sphere
 /*
  * Paper families with their own palette per variant (`PAPER_PALETTES`): the
  * static background is drawn from that palette, so the first frame and a
- * fallback match the variant rather than the family. Mesh gradients and Perlin
- * fog are soft fields with no fine detail, so they render at density 1 like
- * Shader Gradient.
+ * fallback match the variant rather than the family. The filaments of Neuro
+ * Noise, the contours of Simplex Noise and the dots of Dot Orbit are fine
+ * detail and keep the full density.
  */
 function paperPalette(effect: EffectId, density?: number): VariantDef[] {
   const palettes = PAPER_PALETTES[effect]!;
@@ -155,7 +157,7 @@ export const EFFECT_VARIANTS: Record<EffectId, readonly VariantDef[]> = {
   }),
   // Calm looks designed from ShaderGradient's customiser; soft gradients, so density 1 is enough.
   'shader-gradient': define('shader-gradient', ['dusk', 'ocean', 'sage'], {
-    density: 1,
+    density: SOFT_DENSITY,
     load: () => import('./drivers/shader-gradient').then(module => module.createDriver),
   }),
   // Ripple fills most of the frame with the front colour, so it reads dark in both themes.
@@ -181,15 +183,15 @@ export const EFFECT_VARIANTS: Record<EffectId, readonly VariantDef[]> = {
     source: arcSource(id),
     ...ARC_VARIANTS[id]!,
   })),
-  'mesh-gradient': paperPalette('mesh-gradient', 1),
-  warp: paperPalette('warp'),
+  'mesh-gradient': paperPalette('mesh-gradient', SOFT_DENSITY),
+  warp: paperPalette('warp', SOFT_DENSITY),
   'simplex-noise': paperPalette('simplex-noise'),
-  'perlin-noise': paperPalette('perlin-noise', 1),
+  'perlin-noise': paperPalette('perlin-noise', SOFT_DENSITY),
   'neuro-noise': paperPalette('neuro-noise'),
   'dot-orbit': paperPalette('dot-orbit'),
-  'smoke-ring': paperPalette('smoke-ring'),
-  'god-rays': paperPalette('god-rays'),
-  water: paperPalette('water'),
+  'smoke-ring': paperPalette('smoke-ring', SOFT_DENSITY),
+  'god-rays': paperPalette('god-rays', SOFT_DENSITY),
+  water: paperPalette('water', SOFT_DENSITY),
 };
 
 /** Variant ids of one effect, in registry order. */

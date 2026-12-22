@@ -30,7 +30,7 @@
         return original.call(this, location, ...values);
       };
     }
-    for (const method of ['drawArrays', 'drawElements']) {
+    for (const method of ['drawArrays', 'drawArraysInstanced', 'drawElements']) {
       const draw = proto[method];
       proto[method] = function (...args) {
         window.__shaderProbe.draws++;
