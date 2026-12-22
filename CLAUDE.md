@@ -12,7 +12,7 @@ A change is done when `pnpm check` passes. It is the CI gate: lint, format check
 
 - One test file: `pnpm vitest run src/effects/variants.test.ts`; one test: add `-t '<name>'`. Tests are `src/**/*.test.ts` and run in `node`, with no DOM.
 - `pnpm dev` serves the page at `http://localhost:4317/src/entrypoints/newtab/index.html`. In a plain browser tab it runs on the preview platform: sample bookmarks and a separate localStorage namespace. Real bookmarks need `.output/chrome-mv3-dev` loaded unpacked at `chrome://extensions`.
-- The browser review scripts (`scripts/review-*`, `capture-*`, `measure-*`, `diagnose-*`) drive an isolated Chrome through the `agent-browser` CLI and sit outside `pnpm check`. Each needs either `pnpm dev` on 4317 or a fresh `pnpm build`; the 专项验证 table in `docs/development.md` says which. Output goes to `artifacts/`.
+- The browser review scripts (`scripts/review-*`, `capture-*`, `measure-*`, `compare-*`, `diagnose-*`) drive an isolated Chrome for Testing, without a window, through the `agent-browser` CLI and sit outside `pnpm check`. Each needs either `pnpm dev` on 4317 or a fresh `pnpm build`; the 专项验证 table in `docs/development.md` says which. Output goes to `artifacts/`.
 
 ## Sources of truth
 

@@ -15,6 +15,8 @@ try {
   run(
     '--profile',
     profile,
+    '--args',
+    '--force-device-scale-factor=2',
     '--extension',
     fromRoot('.output/chrome-mv3'),
     'open',

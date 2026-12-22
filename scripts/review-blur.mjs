@@ -6,7 +6,16 @@ const root = fromRoot('.'),
 const { run, evaluate: ev, waitFor: wait, close } = browserSession('glass-blur');
 await mkdir(root + '/artifacts/opacity-review', { recursive: true });
 try {
-  run('--profile', profile, '--extension', root + '/.output/chrome-mv3', 'open', 'chrome://newtab');
+  run(
+    '--profile',
+    profile,
+    '--args',
+    '--force-device-scale-factor=2',
+    '--extension',
+    root + '/.output/chrome-mv3',
+    'open',
+    'chrome://newtab',
+  );
   run('set', 'viewport', '600', '300', '2');
   ev(
     "chrome.storage.local.set({'preference:v1:appearance':'day','preference:v1:shuffle':false,'preference:v1:activeEffect':'dithering','preference:v1:idleDelay':1000})",

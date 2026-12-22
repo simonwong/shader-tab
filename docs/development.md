@@ -86,33 +86,42 @@ pnpm site:deploy
 
 ## 专项验证
 
-`scripts/` 下的 review、capture、measure 和 diagnose 脚本通过 [agent-browser](https://agent-browser.dev) CLI 驱动独立的 Chrome，不在 `pnpm check` 和 CI 中运行。首次使用先全局安装 CLI 并下载浏览器：
+`scripts/` 下的 review、capture、measure 和 diagnose 脚本通过 [agent-browser](https://agent-browser.dev) CLI 驱动独立的 Chrome for Testing，不在 `pnpm check` 和 CI 中运行。首次使用先全局安装 CLI 并下载浏览器：
 
 ```sh
 npm install -g agent-browser   # 或 brew install agent-browser
 agent-browser install
 ```
 
-公共逻辑在 `scripts/lib/`：`browser.mjs` 提供按会话隔离的 `run`、`evaluate`、`waitFor`、`sleep`、`screenshot` 和 `close`，临时 Chrome 配置建在 `os.tmpdir()` 下，路径按仓库根目录解析；`variants.mjs` 从 `src/effects/variants.ts` 读取变体清单。截图和报告写入被 Git 忽略的 `artifacts/`。
+浏览器全程在后台运行，不开窗口，也不抢焦点。这由 `scripts/lib/browser.mjs` 里的三个启动参数保证，不要删：
+
+- `--headless=new`：agent-browser 默认不开窗口，但一加载扩展就会打开真实窗口，`--headed false` 也拦不住。
+- `-NSAppSleepDisabled YES`：没有窗口的 Chrome 会被 macOS 的 App Nap 降到每秒一帧，动画停住，点击落空。参数只对这一次启动的进程生效。
+
+没有窗口时屏幕缩放是 1 倍。检查 Retina 渲染的脚本用 `--args --force-device-scale-factor=2` 指定 2 倍；`set viewport` 模拟的缩放对 Paper 的画布无效。
+
+公共逻辑在 `scripts/lib/`：`browser.mjs` 提供按会话隔离的 `run`、`evaluate`、`waitFor`、`sleep`、`screenshot` 和 `close`，临时 Chrome 配置建在 `os.tmpdir()` 下，路径按仓库根目录解析；`cdp.mjs` 直接用 DevTools 协议控制多个页面，补上命令行没有的触屏、输入法组字、媒体特性和共用存储的标签页；`variants.mjs` 从 `src/effects/variants.ts` 读取变体清单。截图和报告写入被 Git 忽略的 `artifacts/`。
 
 加载 `.output/chrome-mv3` 的脚本需要先 `pnpm build`；标注「开发服务」的脚本需要 `pnpm dev` 在 4317 端口运行。
 
-| 命令                                    | 前提     | 覆盖范围                                                                                                                                                                             |
-| --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm capture:effects [id…]`            | 开发服务 | 全部背景类别日夜、横竖屏截图                                                                                                                                                         |
-| `pnpm review:effects`                   | 开发服务 | 动画、指针交互、快速切换、静态回退、上下文丢失                                                                                                                                       |
-| `pnpm review:motion [id…]`              | 开发服务 | 每个变体静止、指针、点击时一秒内的画面变化，超出动效上限时退出码为 1；`--theme night` 测夜间                                                                                         |
-| `pnpm review:board`                     | 开发服务 | 导航页：空白页的建议布局（取消勾选、添加、撤销）、列随窗口折叠、子文件夹菜单、编辑模式（书签面板、拖到新列、改名、从面板拖入书签和文件夹、撤销），以及输入法组字、焦点保持和拖放播报 |
-| `pnpm review:variants [id…]`            | 自动构建 | 每个变体的日夜渲染、单类随机、窄屏设置                                                                                                                                               |
-| `pnpm review:locales`                   | 自动构建 | 八语切换、持久化、布局与离线政策页                                                                                                                                                   |
-| `pnpm perf:measure [name]`              | 自动构建 | 冷启动、各背景绘制次数、空闲帧率、后台 GPU 释放；结果写入 `artifacts/performance/<name>.json`                                                                                        |
-| `node scripts/measure-shaders.mjs`      | 开发服务 | 每个变体一帧的 GPU 时间，约一分钟；`--save <名称>` 保存，`--compare <名称>` 与之比较，`--theme night` 测夜间。需要真实 GPU，不要与其他任务同时运行                                   |
-| `node scripts/review-favicons.mjs`      | 构建产物 | 离线图标缓存、缺图与 Retina 渲染                                                                                                                                                     |
-| `node scripts/diagnose-favicon-api.mjs` | 无       | `_favicon` 接口在有无 `favicon` 权限时的行为                                                                                                                                         |
+| 命令                                         | 前提     | 覆盖范围                                                                                                                                                                             |
+| -------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm capture:effects [id…]`                 | 开发服务 | 全部背景类别日夜、横竖屏截图                                                                                                                                                         |
+| `pnpm review:effects`                        | 开发服务 | 动画、指针交互、快速切换、静态回退、上下文丢失                                                                                                                                       |
+| `pnpm review:motion [id…]`                   | 开发服务 | 每个变体静止、指针、点击时一秒内的画面变化，超出动效上限时退出码为 1；`--theme night` 测夜间                                                                                         |
+| `pnpm review:board`                          | 开发服务 | 导航页：空白页的建议布局（取消勾选、添加、撤销）、列随窗口折叠、子文件夹菜单、编辑模式（书签面板、拖到新列、改名、从面板拖入书签和文件夹、撤销），以及输入法组字、焦点保持和拖放播报 |
+| `pnpm review:variants [id…]`                 | 自动构建 | 每个变体的日夜渲染、单类随机、窄屏设置                                                                                                                                               |
+| `pnpm review:locales`                        | 自动构建 | 八语切换、持久化、布局与离线政策页                                                                                                                                                   |
+| `pnpm perf:measure [name]`                   | 自动构建 | 冷启动、各背景绘制次数、空闲帧率、后台 GPU 释放；结果写入 `artifacts/performance/<name>.json`                                                                                        |
+| `node scripts/measure-shaders.mjs`           | 开发服务 | 每个变体一帧的 GPU 时间，约一分钟；`--save <名称>` 保存，`--compare <名称>` 与之比较，`--theme night` 测夜间。需要真实 GPU，不要与其他任务同时运行                                   |
+| `node scripts/compare-shaders.mjs`           | 开发服务 | 用某个提交（`--against`，默认 HEAD）和当前源码各画一遍，逐像素比较；差别超过 `--allow` 时退出码为 1。`--theme` 选主题，`--scale` 选屏幕缩放                                          |
+| `node scripts/review-conditions.mjs [名称…]` | 开发服务 | 触屏、鼠标、纯键盘、输入法组字、减少透明度、保存失败、两个标签页同时改、存储变慢时，导航页、底栏、设置和首次引导的状态、焦点与布局，43 项，约 30 秒                                  |
+| `node scripts/review-favicons.mjs`           | 构建产物 | 离线图标缓存、缺图与 Retina 渲染                                                                                                                                                     |
+| `node scripts/diagnose-favicon-api.mjs`      | 无       | `_favicon` 接口在有无 `favicon` 权限时的行为                                                                                                                                         |
 
 其余 `review-*.mjs`（导航、设置、书签排序、玻璃模糊、品牌图标、发布页、升级）用法相同，直接用 `node` 运行。
 
-加载扩展的脚本会打开真实窗口。显示器休眠时 Chrome 有时会把这类页面的动画限到每秒一帧，依赖动画的步骤会超时；遇到时先唤醒显示器再跑。
+显示器休眠时 Chrome 有时会把页面的动画限到每秒一帧，依赖动画的步骤会超时；遇到时先唤醒显示器再跑。
 
 ## 目录
 
