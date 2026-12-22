@@ -23,7 +23,12 @@ function compileShader(gl: GL, type: number, source: string): WebGLShader {
 }
 
 /** Compiles and links a program; everything created is released again if any step fails. */
-function linkProgram(gl: GL, vertexSource: string, fragmentSource: string): LinkedProgram {
+function linkProgram(
+  gl: GL,
+  vertexSource: string,
+  fragmentSource: string,
+  attribute: string | null,
+): LinkedProgram {
   const vertex = compileShader(gl, gl.VERTEX_SHADER, vertexSource);
   let fragment: WebGLShader | undefined;
   let program: WebGLProgram | null = null;
@@ -33,6 +38,8 @@ function linkProgram(gl: GL, vertexSource: string, fragmentSource: string): Link
     if (!program) throw new Error('Unable to create shader program');
     gl.attachShader(program, vertex);
     gl.attachShader(program, fragment);
+    // The same place in every program, so they can share the fullscreen triangle.
+    if (attribute !== null) gl.bindAttribLocation(program, 0, attribute);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       throw new Error(gl.getProgramInfoLog(program) || 'Shader link failed');
@@ -54,20 +61,15 @@ function deleteProgram(gl: GL, linked: LinkedProgram | undefined): void {
 }
 
 /**
- * Uploads one triangle that covers the viewport and binds it to `attribute`.
+ * Uploads one triangle that covers the viewport and binds it to attribute 0.
  * Returns the buffer so the caller can delete it on dispose.
  */
-function bindFullscreenTriangle(
-  gl: GL,
-  program: WebGLProgram,
-  attribute: string,
-): WebGLBuffer | null {
+function bindFullscreenTriangle(gl: GL): WebGLBuffer | null {
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const location = gl.getAttribLocation(program, attribute);
-  gl.enableVertexAttribArray(location);
-  gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   return buffer;
 }
 
@@ -92,12 +94,25 @@ export interface ShaderSurface {
 
 type UniformLookup = (name: string) => WebGLUniformLocation | null;
 
+/** A program that fills a texture instead of the canvas, for work a frame need not repeat. */
+export interface TexturePass {
+  uniform: UniformLookup;
+  /**
+   * Draws the fullscreen triangle into `target`, an RGBA texture that has its
+   * storage. `prepare` sets the pass's uniforms and binds what it reads. The
+   * driver's own program, viewport and canvas are current again afterwards.
+   */
+  draw: (target: WebGLTexture | null, width: number, height: number, prepare: () => void) => void;
+}
+
 /** Helpers for `setup`. Buffers, textures and cleanups made here are released with the driver. */
 export interface ShaderResources {
   /** Location of a vertex attribute in the program. */
   attribute: (name: string) => number;
   buffer: () => WebGLBuffer | null;
   texture: () => WebGLTexture | null;
+  /** Links a GLSL ES 1.00 fragment shader; needs a driver that draws the fullscreen triangle. */
+  pass: (fragment: string) => TexturePass;
   /** Runs `cleanup` when the driver is disposed. */
   onDispose: (cleanup: () => void) => void;
 }
@@ -152,6 +167,8 @@ export function mountShader(host: HTMLElement, spec: ShaderSpec): EffectDriver {
   const buffers: (WebGLBuffer | null)[] = [];
   const textures: (WebGLTexture | null)[] = [];
   const cleanups: (() => void)[] = [];
+  const attribute = spec.attribute === undefined ? 'position' : spec.attribute;
+  const passes: { linked: LinkedProgram; frame: WebGLFramebuffer | null }[] = [];
   const resources: ShaderResources = {
     attribute: name => (linked ? gl.getAttribLocation(linked.program, name) : -1),
     buffer: () => {
@@ -164,22 +181,47 @@ export function mountShader(host: HTMLElement, spec: ShaderSpec): EffectDriver {
       textures.push(texture);
       return texture;
     },
+    pass: fragment => {
+      const pass = {
+        linked: linkProgram(gl, FULLSCREEN_VERTEX, fragment, 'position'),
+        frame: gl.createFramebuffer(),
+      };
+      passes.push(pass);
+      const { program } = pass.linked;
+      return {
+        uniform: name => gl.getUniformLocation(program, name),
+        draw(target, width, height, prepare) {
+          gl.useProgram(program);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, pass.frame);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+          gl.viewport(0, 0, width, height);
+          prepare();
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.useProgram(linked?.program ?? null);
+        },
+      };
+    },
     onDispose: cleanup => cleanups.push(cleanup),
   };
   const dispose = () => {
     textures.forEach(texture => gl.deleteTexture(texture));
     buffers.forEach(buffer => gl.deleteBuffer(buffer));
+    passes.forEach(pass => {
+      gl.deleteFramebuffer(pass.frame);
+      deleteProgram(gl, pass.linked);
+    });
     deleteProgram(gl, linked);
     loseContext(gl);
     releaseCanvas(canvas);
     cleanups.forEach(cleanup => cleanup());
   };
   try {
-    linked = linkProgram(gl, spec.vertex ?? FULLSCREEN_VERTEX, spec.fragment);
+    linked = linkProgram(gl, spec.vertex ?? FULLSCREEN_VERTEX, spec.fragment, attribute);
     const { program } = linked;
     gl.useProgram(program);
-    const attribute = spec.attribute === undefined ? 'position' : spec.attribute;
-    if (attribute !== null) buffers.push(bindFullscreenTriangle(gl, program, attribute));
+    if (attribute !== null) buffers.push(bindFullscreenTriangle(gl));
     const callbacks = spec.setup(gl, name => gl.getUniformLocation(program, name), resources);
     const draw = callbacks.draw ?? (() => gl.drawArrays(gl.TRIANGLES, 0, 3));
     host.append(canvas);

@@ -6,7 +6,9 @@
  * The filter has no clock, so the motion is the glass itself: the rib grid
  * (`u_shift`) slides slowly to and fro on the shared breathing clock while the
  * photo stays put. The photo is prepared once on a 2D canvas (theme tint, and
- * Abstract's blur) and uploaded as a texture a single time.
+ * Abstract's blur) and uploaded as a texture a single time. Waves' blur runs
+ * along the photo and is the same at every pixel, so it is drawn into a texture
+ * when the size changes instead of 31 texture reads per pixel, every frame.
  *
  * Paper's ShaderMount only takes loaded <img> textures and owns its own frame
  * loop, so this driver runs the fragment shader itself with a minimal vertex
@@ -35,6 +37,30 @@ void main() {
 }
 `;
 
+/**
+ * The blur in Paper's shader (`getBlur`) with its vertical direction, a gaussian
+ * over whole steps of `u_step`, for every texel of the photo.
+ */
+const BLUR = `precision highp float;
+uniform sampler2D u_photo;
+uniform vec2 u_size;
+uniform float u_step;
+uniform float u_sigma;
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_size;
+  vec4 sum = vec4(0.0);
+  float weights = 0.0;
+  for (int i = -50; i <= 50; i++) {
+    float x = float(i);
+    if (abs(x) > ceil(3.0 * u_sigma)) continue;
+    float weight = exp(-x * x / (2.0 * u_sigma * u_sigma));
+    sum += texture2D(u_photo, uv + vec2(0.0, x * u_step)) * weight;
+    weights += weight;
+  }
+  gl_FragColor = sum / weights;
+}
+`;
+
 interface GlassPreset {
   scale: number;
   shadows: number;
@@ -44,6 +70,7 @@ interface GlassPreset {
   highlights: number;
   shape: keyof typeof GlassGridShapes;
   distortion: number;
+  /** Paper's `u_blur`, drawn into the photo at each size by `BLUR`. */
   blur: number;
   /** Blur baked into the photo, in photo pixels; stands in for a costly shader blur. */
   photoBlur: number;
@@ -181,7 +208,7 @@ export const createDriver: DriverFactory = async (host, { theme, variant }) => {
     u_distortionShape: GlassDistortionShapes[preset.distortionShape],
     u_distortion: preset.distortion,
     u_highlights: preset.highlights,
-    u_blur: preset.blur,
+    u_blur: 0,
     u_edges: preset.edges,
     u_stretch: preset.stretch,
     u_grainMixer: preset.grainMixer,
@@ -202,12 +229,20 @@ export const createDriver: DriverFactory = async (host, { theme, variant }) => {
         photo.width = photo.height = 1;
       });
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, resources.texture());
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
+      const upload = () => {
+        const texture = resources.texture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
+        return texture;
+      };
+      const sharp = upload();
+      // The texture bound last is the one the glass shows.
+      const blurred = preset.blur ? upload() : null;
+      const blur = blurred && resources.pass(BLUR);
 
       gl.uniform1i(uniform('u_image'), 0);
       gl.uniform1f(uniform('u_scale'), preset.scale);
@@ -220,6 +255,13 @@ export const createDriver: DriverFactory = async (host, { theme, variant }) => {
         resize({ pixelWidth, pixelHeight, width, height, density }) {
           gl.uniform2f(resolution, pixelWidth, pixelHeight);
           gl.uniform1f(pixelRatio, density);
+          blur?.draw(blurred, photo.width, photo.height, () => {
+            gl.bindTexture(gl.TEXTURE_2D, sharp);
+            gl.uniform2f(blur.uniform('u_size'), photo.width, photo.height);
+            gl.uniform1f(blur.uniform('u_step'), 1 / pixelHeight / density);
+            gl.uniform1f(blur.uniform('u_sigma'), 50 * preset.blur);
+          });
+          if (blurred) gl.bindTexture(gl.TEXTURE_2D, blurred);
           // Half the photo's UV range visible across the screen for `fit: cover`.
           const aspect = width / height;
           gl.uniform2f(

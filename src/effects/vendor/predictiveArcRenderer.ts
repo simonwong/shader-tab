@@ -72,6 +72,29 @@ vec3 inkFor(float intensity, bool light) {
   return floor(color * uGain) / 255.0;
 }
 
+/* The colour with the dot at corner drawn over it, for the pixel at device. */
+vec3 withDot(vec3 color, vec2 corner, vec2 device, bool light) {
+  if (corner.x < 0.0 || corner.y < 0.0) return color;
+  float intensity = intensityAt(corner);
+  if (intensity <= 0.02) return color;
+  float size = DOT_SIZE * intensity * uDensity;
+  vec2 low = corner * uDensity;
+  float coverage;
+  if (size < 1.0) {
+    // Sub-pixel squares: Chrome's canvas spreads them over a 1 px footprint
+    // (fitted against Chrome's own rendering of the original).
+    vec2 spread = clamp(1.0 - abs(device - low - size * 0.5), 0.0, 1.0);
+    coverage = spread.x * spread.y * min(1.0, 1.21 * size);
+  } else {
+    // Edge antialiasing from the signed distance to the square, as Chrome's canvas does.
+    vec2 outside = max(low - device, device - low - size);
+    coverage = clamp(0.5 - length(max(outside, 0.0)) - min(max(outside.x, outside.y), 0.0), 0.0, 1.0);
+  }
+  if (coverage <= 0.0) return color;
+  vec3 ink = inkFor(intensity, light);
+  return light ? mix(color, ink, coverage) : min(color + ink * coverage, 1.0);
+}
+
 void main() {
   vec2 device = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y);
   vec2 css = device / uDensity;
@@ -79,34 +102,20 @@ void main() {
   vec3 color = light ? vec3(238.0, 241.0, 246.0) / 255.0 : vec3(3.0) / 255.0;
   vec2 cell = floor(css / SPACING);
   // A square reaches at most 1 CSS px into the next cell, and a sub-pixel square
-  // spreads up to 1 device px back; visit the reachable dots in the original
-  // order (columns left to right, each column top to bottom).
-  vec2 reach = step(SPACING - 1.0 / uDensity, css - cell * SPACING);
-  for (int column = -1; column <= 1; column++) {
-    if (column == 1 && reach.x < 0.5) continue;
-    for (int row = -1; row <= 1; row++) {
-      if (row == 1 && reach.y < 0.5) continue;
-      vec2 corner = (cell + vec2(float(column), float(row))) * SPACING;
-      if (corner.x < 0.0 || corner.y < 0.0) continue;
-      float intensity = intensityAt(corner);
-      if (intensity <= 0.02) continue;
-      float size = DOT_SIZE * intensity * uDensity;
-      vec2 low = corner * uDensity;
-      float coverage;
-      if (size < 1.0) {
-        // Sub-pixel squares: Chrome's canvas spreads them over a 1 px footprint
-        // (fitted against Chrome's own rendering of the original).
-        vec2 spread = clamp(1.0 - abs(device - low - size * 0.5), 0.0, 1.0);
-        coverage = spread.x * spread.y * min(1.0, 1.21 * size);
-      } else {
-        // Edge antialiasing from the signed distance to the square, as Chrome's canvas does.
-        vec2 outside = max(low - device, device - low - size);
-        coverage = clamp(0.5 - length(max(outside, 0.0)) - min(max(outside.x, outside.y), 0.0), 0.0, 1.0);
-      }
-      if (coverage <= 0.0) continue;
-      vec3 ink = inkFor(intensity, light);
-      color = light ? mix(color, ink, coverage) : min(color + ink * coverage, 1.0);
-    }
+  // spreads up to 1 device px back. Near the start of its cell a pixel can meet the
+  // dot before, near the end the dot after, never both: two dots each way are enough.
+  // Visit them in the original order (columns left to right, each top to bottom).
+  if (uDensity >= 0.5) {
+    cell -= step(css - cell * SPACING, vec2(DOT_SIZE - SPACING + 1.0 / uDensity));
+    for (int column = 0; column <= 1; column++)
+      for (int row = 0; row <= 1; row++)
+        color = withDot(color, (cell + vec2(float(column), float(row))) * SPACING, device, light);
+  } else {
+    // A pixel wider than 2 CSS px (the page zoomed far out) can meet both. In a loop of
+    // its own: one loop with a varying end took a third longer at every density.
+    for (int column = -1; column <= 1; column++)
+      for (int row = -1; row <= 1; row++)
+        color = withDot(color, (cell + vec2(float(column), float(row))) * SPACING, device, light);
   }
   gl_FragColor = vec4(clamp(color, 0.0, 1.0) * uDim, 1.0);
 }
