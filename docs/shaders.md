@@ -44,7 +44,7 @@ Dithering 的点阵格（`u_pxSize`）按渲染密度取整到整数设备像素
 
 ## Fluted Glass
 
-Paper 的 fluted-glass 是静态图像滤镜，没有时钟，需要一张输入图。输入图是 Paper 文档自带的示例照片（paper-design/shaders 的 `docs/public/images/image-filters/0018.webp`，Apache-2.0），以 `src/assets/fluted-glass/paper-flowers.webp`（1500 × 1124，56 KB）随包分发，作为独立资源加载。照片只在 2D canvas 上处理一次：夜间乘以偏冷的暗色，Abstract 的 shader 模糊改为 12 px canvas 模糊烘焙进照片（原预设每像素最多读取 101 次纹理）；处理后上传为纹理，之后不再上传。
+Paper 的 fluted-glass 是静态图像滤镜，没有时钟，需要一张输入图。输入图是 Paper 文档自带的示例照片（paper-design/shaders 的 `docs/public/images/image-filters/0018.webp`，Apache-2.0），以 `src/assets/fluted-glass/paper-flowers.webp`（1500 × 1124，56 KB）随包分发，作为独立资源加载。照片只在 2D canvas 上处理一次：夜间乘以偏冷的暗色，Abstract 的 shader 模糊改为 12 px canvas 模糊烘焙进照片（原预设每像素最多读取 101 次纹理）；处理后上传为纹理，之后不再上传。Waves 的 shader 模糊只沿照片纵向、每个像素都一样，但步长随画布尺寸变化，所以在每次改变尺寸时用同样的权重算进一张纹理（`mountShader` 的 `pass`），每帧不再读 31 次。
 
 滤镜本身没有时钟，运动来自棱纹网格：`u_shift = slide · sin(呼吸时钟秒数)`，照片保持不动。Default 与 Abstract 的 slide 为 0.5 个棱纹宽度，Waves 为 0.1，因为波形棱纹会让整张照片弯曲，小幅滑动已改变大部分画面。`u_colorBack` 设为按主题着色后的天空色，靠近屏幕边缘的棱纹折射到照片外时显示天空色而不是黑色。
 

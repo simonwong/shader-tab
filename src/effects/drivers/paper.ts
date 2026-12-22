@@ -75,6 +75,23 @@ const meshGradientDithered = meshGradientFragmentShader.replace(
   ${MESH_OUTPUT}`,
 );
 
+/**
+ * Dot Orbit looks for the nearest dot in nine cells. With the size and spread
+ * set below no dot leaves the middle of its own cell, so the pixel's own cell is
+ * the only one to look in. The distance then jumps where cells meet, which the
+ * derivative that softens a dot's edge would take for an edge: past `DOT_REACH`
+ * of a cell's dot there is nothing to draw.
+ */
+export const DOT_ORBIT = { size: 0.4, spreading: 0.3 };
+export const DOT_REACH = 0.25;
+const dotOrbitOwnCell = dotOrbitFragmentShader
+  .replace('int y = -1; y <= 1; y++', 'int y = 0; y <= 0; y++')
+  .replace('int x = -1; x <= 1; x++', 'int x = 0; x <= 0; x++')
+  .replace(
+    'float dots = 1. -',
+    `float dots = step(dist, ${DOT_REACH}) - step(dist, ${DOT_REACH}) *`,
+  );
+
 /** Cover the screen, centred. Shaders set their own `u_scale`. */
 const SIZING = {
   u_fit: 2,
@@ -253,7 +270,7 @@ export const PAPER_SHADERS: Partial<Record<EffectId, PaperShader>> = {
     },
   },
   'dot-orbit': {
-    fragmentShader: dotOrbitFragmentShader,
+    fragmentShader: dotOrbitOwnCell,
     rate: 1500,
     // Hundreds of small dots: shifting the grid moves every one of them at once.
     parallax: 0,
@@ -266,9 +283,9 @@ export const PAPER_SHADERS: Partial<Record<EffectId, PaperShader>> = {
         u_colors: colors,
         u_colorsCount: colors.length,
         u_stepsPerColor: 2,
-        u_size: 0.4,
+        u_size: DOT_ORBIT.size,
         u_sizeRange: 0.5,
-        u_spreading: 0.3,
+        u_spreading: DOT_ORBIT.spreading,
       };
     },
   },
