@@ -83,8 +83,8 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
 interface HoverZone {
   /** Whether the zone is shown (controls are awake and no modal is open). */
   visible: boolean;
-  onEnter: () => void;
-  onLeave: () => void;
+  onEnter: (event: PointerEvent) => void;
+  onLeave: (event: PointerEvent) => void;
 }
 
 interface DockProps extends HoverZone {
@@ -147,7 +147,7 @@ export function Dock(props: DockProps) {
 
   const openOnHover = (next: DockPanel) => (event: PointerEvent) => {
     if (event.pointerType !== 'mouse') return;
-    onEnter();
+    onEnter(event);
     clearTimeout(hoverTimer.current);
     // With a panel already open, moving to the other button switches at once.
     if (panel !== null) onPanelChange(next);
@@ -161,11 +161,12 @@ export function Dock(props: DockProps) {
     if (panel !== null) onPanelChange(null);
   };
   const toggle = (next: DockPanel) => (event: MouseEvent) => {
-    // detail is 0 for keyboard activation. A mouse click on a panel that hover already opened keeps it open.
-    const keyboard = event.detail === 0;
+    // Hover has opened the panel a mouse clicks for, so it stays; a tap or a key press closes it.
+    const keepOpen = (event.nativeEvent as globalThis.PointerEvent).pointerType === 'mouse';
     clearTimeout(hoverTimer.current);
-    if (next === 'favorites') focusTray.current = keyboard;
-    onPanelChange(current => (current === next && keyboard ? null : next));
+    // detail is 0 for keyboard activation.
+    if (next === 'favorites') focusTray.current = event.detail === 0;
+    onPanelChange(current => (current === next && !keepOpen ? null : next));
   };
   // Placeholder only: once the menu chunk loads, its own trigger handles keys.
   const menuKey = (event: KeyboardEvent) => {
@@ -180,9 +181,9 @@ export function Dock(props: DockProps) {
     <div
       className="dock-zone bookmark-dock"
       data-visible={visible}
-      onPointerEnter={() => {
+      onPointerEnter={event => {
         wantMenu();
-        onEnter();
+        onEnter(event);
       }}
       onPointerLeave={onLeave}
       onFocus={wantMenu}

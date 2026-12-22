@@ -1,7 +1,7 @@
 import { SelectionMark } from '../../components/SelectionMark';
 import { useI18n } from '../../i18n/react';
 import type { PreferenceUpdate, Preferences } from '../preferences/model';
-import { Row, Segmented, Switch } from './controls';
+import { radioKeys, Row, Segmented, Switch } from './controls';
 
 interface Props {
   preferences: Preferences;
@@ -15,13 +15,6 @@ const PAGE_LAYOUTS = [
   ['ambient', 'pageAmbient', 'pageAmbientHint'],
   ['board', 'pageBoard', 'pageBoardHint'],
 ] as const;
-
-const RADIO_STEPS: Record<string, number | undefined> = {
-  ArrowRight: 1,
-  ArrowDown: 1,
-  ArrowLeft: -1,
-  ArrowUp: -1,
-};
 
 const FAVORITE_LAYOUTS = [
   ['dock', 'layoutDock'],
@@ -39,16 +32,11 @@ export function PageSettings({ preferences, disabled, onChange, onEditBoard }: P
         role="radiogroup"
         aria-label={t('pageLayout')}
         // Arrow keys move the choice, as in any radio group; Tab reaches only the chosen one.
-        onKeyDown={event => {
-          const step = RADIO_STEPS[event.key];
-          if (!step || disabled) return;
-          event.preventDefault();
-          const radios = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')];
-          const at = PAGE_LAYOUTS.findIndex(([value]) => value === preferences.pageLayout);
-          const next = (at + step + PAGE_LAYOUTS.length) % PAGE_LAYOUTS.length;
-          onChange({ pageLayout: PAGE_LAYOUTS[next]![0] });
-          radios[next]?.focus();
-        }}
+        onKeyDown={radioKeys(
+          PAGE_LAYOUTS.map(([value]) => value),
+          preferences.pageLayout,
+          pageLayout => onChange({ pageLayout }),
+        )}
       >
         <SelectionMark className="page-style-mark" selector="[aria-checked=true]" />
         {PAGE_LAYOUTS.map(([value, label, hint]) => (

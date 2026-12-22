@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { BookmarkNode } from '../bookmarks/model';
 import { EMPTY_BOARD, MAX_GROUPS, type Board, type BoardGroup } from './model';
-import { boardFolders, changeBoard, fitColumns, resolveBoard, starterBoard } from './operations';
+import {
+  boardFolders,
+  changeBoard,
+  fitColumns,
+  resolveBoard,
+  starterBoard,
+  type BoardAction,
+} from './operations';
 
 const link = (id: string): BookmarkNode => ({ id, title: id, url: `https://${id}.example/` });
 const folder = (id: string, children: BookmarkNode[], title = id): BookmarkNode => ({
@@ -320,10 +327,85 @@ describe('list groups', () => {
     const before: Board = { columns: [[group('work')], [group('gone'), list('list:1', 'a')]] };
     const undone = changeBoard(
       { columns: [[group('read')]] },
-      { type: 'restore', board: before },
+      { type: 'restore', board: before, over: { columns: [[group('read')]] } },
       tree,
     );
     expect(undone.columns).toEqual([[group('work')], [list('list:1', 'a')]]);
+  });
+
+  it('takes back only its own change when another tab has changed the board since', () => {
+    const before: Board = {
+      columns: [
+        [group('work'), list('list:1', 'a')],
+        [group('read'), list('list:2', 'b')],
+      ],
+    };
+    // This tab removed list:1; the other one removed read, filled list:2 and added docs.
+    const over: Board = { columns: [[group('work')], [group('read'), list('list:2', 'b')]] };
+    const now: Board = { columns: [[group('work')], [list('list:2', 'b', 'd')], [group('docs')]] };
+    const undone = changeBoard(now, { type: 'restore', board: before, over }, tree);
+    expect(undone.columns).toEqual([
+      [group('work'), list('list:1', 'a')],
+      [list('list:2', 'b', 'd')],
+      [group('docs')],
+    ]);
+    // A folder this tab made a list of follows the folder again, and the list goes.
+    const listed: Board = { columns: [[list('list:3', 'c')]] };
+    expect(
+      changeBoard(
+        { columns: [[list('list:3', 'c')], [group('read')]] },
+        { type: 'restore', board: { columns: [[group('work')]] }, over: listed },
+        tree,
+      ).columns,
+    ).toEqual([[group('work')], [group('read')]]);
+  });
+
+  it('leaves a list it made of a folder as it is once another tab has changed the list', () => {
+    const before: Board = { columns: [[group('work')], [group('read')]] };
+    const undone: BoardAction = {
+      type: 'toList',
+      id: 'folder:work',
+      listId: 'list:1',
+      untitledFolder: 'Untitled',
+    };
+    const over = changeBoard(before, undone, tree);
+    const undo = (elsewhere: BoardAction) =>
+      ids(
+        changeBoard(
+          changeBoard(over, elsewhere, tree),
+          { type: 'restore', board: before, over, undone },
+          tree,
+        ),
+      );
+    expect(undo({ type: 'setItems', items: { 'list:1': ['a', 'd'] } })).toEqual([
+      ['list:1'],
+      ['folder:read'],
+    ]);
+    expect(undo({ type: 'removeGroup', id: 'list:1' })).toEqual([['folder:read']]);
+    // A change to another group does not stand in the way.
+    expect(undo({ type: 'renameGroup', id: 'folder:read', title: 'Later' })).toEqual([
+      ['folder:work'],
+      ['folder:read'],
+    ]);
+  });
+
+  it('gives a group that had a column to itself that column back', () => {
+    const before: Board = { columns: [[group('work')], [group('docs')], [group('read')]] };
+    const over: Board = { columns: [[group('work')], [group('read')]] };
+    const now = changeBoard(over, { type: 'renameGroup', id: 'folder:read', title: 'x' }, tree);
+    expect(ids(changeBoard(now, { type: 'restore', board: before, over }, tree))).toEqual([
+      ['folder:work'],
+      ['folder:docs'],
+      ['folder:read'],
+    ]);
+  });
+
+  it('keeps a first board beside the one another tab has started', () => {
+    const kept: Board = { columns: [[group('work')], [group('read')]] };
+    const now: Board = { columns: [[list('list:1', 'a')]] };
+    expect(
+      changeBoard(now, { type: 'restore', board: kept, over: EMPTY_BOARD }, tree).columns,
+    ).toEqual([[group('work')], [group('read')], [list('list:1', 'a')]]);
   });
 
   it('sets what list groups hold, skipping repeats, missing bookmarks and other groups', () => {
@@ -377,13 +459,17 @@ describe('a first board', () => {
     const columns = draft.columns
       .map(column => column.filter(item => item.id !== 'folder:work'))
       .filter(column => column.length);
-    const kept = changeBoard(EMPTY_BOARD, { type: 'restore', board: { columns } }, tree);
+    const kept = changeBoard(
+      EMPTY_BOARD,
+      { type: 'restore', board: { columns }, over: EMPTY_BOARD },
+      tree,
+    );
     expect(ids(kept)).toEqual([['folder:1'], ['folder:read']]);
     // A folder deleted since the proposal was drawn is not kept.
     const stale = { columns: [[group('1')], [group('gone')]] };
-    expect(ids(changeBoard(EMPTY_BOARD, { type: 'restore', board: stale }, tree))).toEqual([
-      ['folder:1'],
-    ]);
+    expect(
+      ids(changeBoard(EMPTY_BOARD, { type: 'restore', board: stale, over: EMPTY_BOARD }, tree)),
+    ).toEqual([['folder:1']]);
   });
 });
 

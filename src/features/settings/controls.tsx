@@ -1,5 +1,28 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { SelectionMark } from '../../components/SelectionMark';
+
+const RADIO_STEPS: Record<string, number | undefined> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
+
+/**
+ * Key handler of a radio group made of buttons in the order of `values`: arrow
+ * keys move the choice and the focus. The buttons take part by giving only the
+ * chosen one a `tabIndex` of 0.
+ */
+export const radioKeys =
+  <Value,>(values: readonly Value[], value: Value, onChange: (value: Value) => void) =>
+  (event: KeyboardEvent<HTMLElement>) => {
+    const step = RADIO_STEPS[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (values.indexOf(value) + step + values.length) % values.length;
+    onChange(values[next]!);
+    event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus();
+  };
 
 /** One setting: its name and an optional line under it on the left, its control on the right. */
 export function Row({

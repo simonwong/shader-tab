@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as Pointer } from 'react';
 
 export type DockPanel = 'favorites' | 'all';
 
@@ -22,11 +22,14 @@ export function useDockPanels({
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const keyboardMode = useRef(false);
 
-  const enter = useCallback(() => {
+  // Touch does not hover: its pointer leaves on every lift, which must not close what the tap opened.
+  const enter = useCallback((event: Pointer) => {
+    if (event.pointerType === 'touch') return;
     clearTimeout(closeTimer.current);
     setInside(true);
   }, []);
-  const leave = useCallback(() => {
+  const leave = useCallback((event: Pointer) => {
+    if (event.pointerType === 'touch') return;
     setInside(false);
     clearTimeout(closeTimer.current);
     closeTimer.current = setTimeout(() => {

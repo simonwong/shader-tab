@@ -12,8 +12,8 @@ const PAGE = 80;
 
 interface ItemsProps {
   entries: MenuEntry[];
-  onEnter: () => void;
-  onLeave: () => void;
+  onEnter: (event: PointerEvent) => void;
+  onLeave: (event: PointerEvent) => void;
   onOpenUrl: OpenUrl;
 }
 
@@ -112,6 +112,8 @@ export function BookmarkMenu({
 }: Props) {
   const { t } = useI18n();
   const button = useRef<HTMLButtonElement>(null);
+  // The menu acts on the mousedown that a tap sends too, and that event does not say which it was.
+  const pressedBy = useRef('');
   // Read during the first render, while the placeholder is still in the document.
   const [takeFocus] = useState(
     () => placeholder.current !== null && document.activeElement === placeholder.current,
@@ -125,14 +127,9 @@ export function BookmarkMenu({
       open={open}
       modal={false}
       onOpenChange={(next, details) => {
-        // A mouse click on a menu that hover already opened keeps it open; keyboard activation toggles.
-        const event = details.event;
-        if (
-          !next &&
-          details.reason === 'trigger-press' &&
-          event instanceof MouseEvent &&
-          event.detail > 0
-        )
+        // A mouse click on a menu that hover already opened keeps it open; a tap or a key press closes it.
+        const clicked = details.event instanceof MouseEvent && details.event.detail > 0;
+        if (!next && details.reason === 'trigger-press' && clicked && pressedBy.current === 'mouse')
           return;
         onOpenChange(next);
       }}
@@ -141,6 +138,9 @@ export function BookmarkMenu({
         ref={button}
         className="dock-button"
         aria-label={t('allBookmarks')}
+        onPointerDown={event => {
+          pressedBy.current = event.pointerType;
+        }}
         onPointerEnter={onTriggerPointerEnter}
         onPointerLeave={onTriggerPointerLeave}
       >

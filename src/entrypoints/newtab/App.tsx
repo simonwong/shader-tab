@@ -38,9 +38,10 @@ import { useGlobalShortcuts } from '../../features/navigation/use-global-shortcu
 import { useIdleControls } from '../../features/navigation/use-idle';
 import type { Platform } from '../../platform/types';
 import { useLiveQuery } from '../../platform/use-live-query';
+import { useOptimistic } from '../../platform/use-optimistic';
 import { defaultTone, writeBoot, type BootState } from './boot';
 import { BOARD_EXIT_MS, followPage, leavePage } from './page-switch';
-import { useOptimistic, useSaveQueue } from './use-saves';
+import { useSaveQueue } from './use-saves';
 
 // A new lazy component per attempt: React caches a failed import, so a retry needs a fresh one.
 const loadSettings = () =>
@@ -164,8 +165,9 @@ export function App({ platform, boot }: Props) {
     return () => clearTimeout(timer);
   }, [boardLeaving]);
   const shownError = readError || saves.error;
-  // Shown once the data it decides from (favorites, the bookmarks bar) has loaded.
-  const showOnboarding = ready && preferences.onboarding && !boardPage;
+  // Mounted once the data it decides from (favorites, the bookmarks bar) has loaded, until its end is
+  // saved: should that save fail, the card is back at the step and the choice the user left.
+  const showOnboarding = ready && basePreferences.onboarding && !boardPage;
   const tone = selection
     ? resolveVariant(selection.effect, selection.variant).tone(theme)
     : (boot.tone?.[theme] ?? defaultTone(theme));
@@ -237,10 +239,15 @@ export function App({ platform, boot }: Props) {
 
   const { closeNow, setPanel } = dock;
   const openSettings = useCallback(() => {
-    const fromFavorites =
-      document.activeElement instanceof HTMLElement &&
-      document.activeElement.closest('.favorites-tray');
-    settingsReturnFocus.current = fromFavorites ? favoritesButton.current : settingsButton.current;
+    const active = document.activeElement;
+    // The shortcut works in settings, too: while they are closing it opens them again.
+    if (active?.closest('.settings-dialog')) return setSettings(true);
+    // Back to where focus was; the favorites tray closes, so its button stands for it.
+    settingsReturnFocus.current = active?.closest('.favorites-tray')
+      ? favoritesButton.current
+      : active instanceof HTMLElement && active.closest('main')
+        ? active
+        : settingsButton.current;
     closeNow();
     if (settingsFailed.current) {
       settingsFailed.current = false;
@@ -320,6 +327,13 @@ export function App({ platform, boot }: Props) {
       settingsReturnFocus.current?.isConnected
         ? settingsReturnFocus.current
         : settingsButton.current,
+    [],
+  );
+  // Focus on a notice that goes moves to the settings button, instead of dropping to the page.
+  const noticeRef = useCallback(
+    (element: HTMLElement | null) => () => {
+      if (element?.contains(document.activeElement)) settingsButton.current?.focus();
+    },
     [],
   );
   const notices = readError ?? (settings ? undefined : (notice ?? saves.error));
@@ -402,7 +416,7 @@ export function App({ platform, boot }: Props) {
           <Onboarding
             tree={tree.data}
             empty={!favorites.length}
-            hidden={settings || dock.panel !== null}
+            hidden={!onboarding || dock.panel !== null}
             onPreferenceChange={onPreferenceChange}
             onFavoriteChange={onFavoriteChange}
           />
@@ -440,7 +454,7 @@ export function App({ platform, boot }: Props) {
           </SettingsBoundary>
         )}
         {notices && (
-          <GlassPanel className="error-notice ui-surface" role="alert">
+          <GlassPanel ref={noticeRef} className="error-notice ui-surface" role="alert">
             {t(notices.key)}
             {readError ? (
               <button
