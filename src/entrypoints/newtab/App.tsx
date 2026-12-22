@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { I18nContext, useLanguage } from '../../i18n/react';
-import { errorMessage, MessageError } from '../../i18n/core';
+import { asError, MessageError } from '../../i18n/core';
 import { GlassPanel } from '../../components/GlassPanel';
 import { SettingsBoundary } from '../../components/SettingsBoundary';
 import { AmbientBackground } from '../../effects/AmbientBackground';
@@ -103,7 +103,7 @@ export function App({ platform, boot }: Props) {
   // A new key remounts the settings boundary, so reopening after a failure tries again.
   const [settingsAttempt, setSettingsAttempt] = useState(0);
   const settingsFailed = useRef(false);
-  const [notice, setNotice] = useState<Error>();
+  const [notice, setNotice] = useState<MessageError>();
   const [Onboarding, setOnboarding] = useState<OnboardingComponent>();
   const [Board, setBoard] = useState<BoardComponent>();
   const [boardEditing, setBoardEditing] = useState(false);
@@ -156,7 +156,11 @@ export function App({ platform, boot }: Props) {
   const boardLeaving = page.board && !boardPage;
   useEffect(() => {
     if (!boardLeaving) return;
-    const timer = setTimeout(() => setPage(leavePage), BOARD_EXIT_MS);
+    const timer = setTimeout(() => {
+      setPage(leavePage);
+      // Coming back later opens the page, not the editor it was left in.
+      setBoardEditing(false);
+    }, BOARD_EXIT_MS);
     return () => clearTimeout(timer);
   }, [boardLeaving]);
   const shownError = readError || saves.error;
@@ -276,7 +280,7 @@ export function App({ platform, boot }: Props) {
       try {
         next = changeFavorites(current, action, bookmarks);
       } catch (error) {
-        setSaveError(error instanceof Error ? error : new MessageError('saveFailed'));
+        setSaveError(asError(error, 'saveFailed'));
         return false;
       }
       // A repeated click (adding twice, removing twice) changes nothing and is not saved again.
@@ -305,10 +309,20 @@ export function App({ platform, boot }: Props) {
     [platform],
   );
 
-  const closeSettings = () => setSettings(false);
-  const returnFocus = () =>
-    settingsReturnFocus.current?.isConnected ? settingsReturnFocus.current : settingsButton.current;
-  const notices = readError ?? (settings ? undefined : notice);
+  const closeSettings = () => {
+    setSettings(false);
+    // The dialog has shown it, unless a read error stood in its place; the page need not repeat it.
+    if (!readError) setSaveError(undefined);
+  };
+  // One function for the page's life: the dialog sets itself up again when it changes.
+  const returnFocus = useCallback(
+    () =>
+      settingsReturnFocus.current?.isConnected
+        ? settingsReturnFocus.current
+        : settingsButton.current,
+    [],
+  );
+  const notices = readError ?? (settings ? undefined : (notice ?? saves.error));
 
   return (
     <I18nContext.Provider value={i18n}>
@@ -405,19 +419,19 @@ export function App({ platform, boot }: Props) {
             <Suspense fallback={null}>
               <SettingsDialog
                 open={settings}
-                onOpenChange={setSettings}
+                onOpenChange={open => (open ? setSettings(true) : closeSettings())}
                 tree={sortedTree}
                 bookmarks={bookmarks}
                 favorites={favorites}
                 preferences={preferences}
                 saving={saves.busy}
                 unavailable={!ready || Boolean(readError)}
-                error={shownError ? errorMessage(shownError, t) : undefined}
+                error={shownError && t(shownError.key)}
                 preview={platform.mode === 'preview'}
                 onFavoriteChange={onFavoriteChange}
                 onPreferenceChange={onPreferenceChange}
                 onEditBoard={() => {
-                  setSettings(false);
+                  closeSettings();
                   setBoardEditing(true);
                 }}
                 returnFocus={returnFocus}
@@ -427,7 +441,7 @@ export function App({ platform, boot }: Props) {
         )}
         {notices && (
           <GlassPanel className="error-notice ui-surface" role="alert">
-            {errorMessage(notices, t)}
+            {t(notices.key)}
             {readError ? (
               <button
                 className="small-button"
@@ -441,7 +455,11 @@ export function App({ platform, boot }: Props) {
                 {t('retry')}
               </button>
             ) : (
-              <button className="small-button" onClick={() => setNotice(undefined)}>
+              <button
+                className="small-button"
+                // Only the one shown: the other has yet to be read.
+                onClick={() => (notice ? setNotice(undefined) : setSaveError(undefined))}
+              >
                 {t('close')}
               </button>
             )}

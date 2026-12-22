@@ -1,4 +1,14 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEventHandler,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import {
   closestCorners,
@@ -11,12 +21,13 @@ import {
   useDroppable,
   useSensor,
   useSensors,
+  type Active,
   type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
+  type Over,
 } from '@dnd-kit/core';
 import {
-  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
@@ -33,9 +44,28 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { revealFrom } from '../../components/reveal';
 import { SiteMark } from '../../components/SiteMark';
 import { flattenBookmarks, type Bookmark, type BookmarkNode } from '../bookmarks/model';
 import { bookmarkPickerTree, type PickerEntry } from '../settings/bookmark-tree';
+import {
+  bookmarkOf,
+  carried,
+  COLUMN,
+  columnOf,
+  isItem,
+  ITEM,
+  itemKey,
+  ITEMS,
+  landing,
+  listOf,
+  NEW_GROUP,
+  settled,
+  SOURCE,
+  sourceKey,
+  type Layout,
+  type Lists,
+} from './drag';
 import { FolderMark } from './Group';
 import { MAX_GROUP_ITEMS, MAX_GROUPS } from './model';
 import {
@@ -48,25 +78,6 @@ import {
 
 /** Rows of one branch of the bookmarks panel shown at a time. */
 const BRANCH_ROWS = 40;
-
-/*
- * Ids in the drag context. A group goes by its own id (`folder:…`, `list:…`).
- * A bookmark in a group goes by the group it rested in and its bookmark id, so
- * the same bookmark in two groups stays two rows, and a row keeps its id while
- * a drag carries it to another group. A row of the bookmarks panel goes by
- * `src|folder|…` or `src|link|…`; while it is dragged, a stand-in on the board
- * shows where it would land: the folder's group, the bookmark's row, or a new
- * group around that row.
- */
-const COLUMN = 'column:';
-const ITEM = 'item|';
-const ITEMS = 'items|';
-const SOURCE = 'src|';
-const NEW_GROUP = 'list:new';
-const itemKey = (groupId: string, bookmarkId: string) => `${ITEM}${groupId}|${bookmarkId}`;
-const sourceKey = (bookmarkId: string) => itemKey('src', bookmarkId);
-const bookmarkOf = (key: string) => key.slice(key.lastIndexOf('|') + 1);
-const isItem = (id: unknown) => String(id).startsWith(ITEM);
 
 interface Source {
   kind: 'folder' | 'link';
@@ -88,20 +99,6 @@ const rowsOf = (group: BoardGroupView) =>
 interface RowInfo {
   title: string;
   bookmark?: Bookmark;
-}
-
-type Lists = Record<string, string[]>;
-
-/** The column holding group `id`, or the column a column id names. */
-function columnOf(columns: string[][], id: string): number {
-  if (id.startsWith(COLUMN)) return Number(id.slice(COLUMN.length));
-  return columns.findIndex(column => column.includes(id));
-}
-
-/** The group holding row `id`, or the group a list's own drop area names. */
-function listOf(lists: Lists, id: string): string | undefined {
-  if (id.startsWith(ITEMS)) return id.slice(ITEMS.length);
-  return Object.keys(lists).find(groupId => lists[groupId]!.includes(id));
 }
 
 /** How far inside the board a drop target is: a row, a group's list, a group, a column. */
@@ -131,6 +128,12 @@ const collide: CollisionDetection = args => {
   return hits.filter(({ id }) => depth(id) === inner);
 };
 
+/** Whether what is dragged is past the middle of what it is over. */
+function isBelow(active: Active, over: Over) {
+  const { translated } = active.rect.current;
+  return translated ? translated.top > over.rect.top + over.rect.height / 2 : false;
+}
+
 function ItemRow({ row, children }: { row: RowInfo; children?: ReactNode }) {
   return (
     <>
@@ -141,16 +144,37 @@ function ItemRow({ row, children }: { row: RowInfo; children?: ReactNode }) {
   );
 }
 
-function EditItem({ id, row, onRemove }: { id: string; row: RowInfo; onRemove: () => void }) {
+function EditItem({
+  id,
+  row,
+  onRemove,
+}: {
+  id: string;
+  row: RowInfo;
+  onRemove: (event: MouseEvent) => void;
+}) {
   const { t } = useI18n();
   // The row holds its remove button, so it is a group to drag rather than a button in a button.
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id,
-    attributes: { role: 'group' },
-  });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, attributes: { role: 'group' } });
+  // As the activator, the row takes only key presses of its own, not those on its button.
+  const setRow = useCallback(
+    (node: HTMLElement | null) => {
+      setNodeRef(node);
+      setActivatorNodeRef(node);
+    },
+    [setNodeRef, setActivatorNodeRef],
+  );
   return (
     <div
-      ref={setNodeRef}
+      ref={setRow}
       {...attributes}
       {...listeners}
       className="board-row board-item"
@@ -164,7 +188,6 @@ function EditItem({ id, row, onRemove }: { id: string; row: RowInfo; onRemove: (
           aria-label={t('removeLabel', { title: row.title })}
           // The row is the drag handle; a press on the button is only a click.
           onPointerDown={event => event.stopPropagation()}
-          onKeyDown={event => event.stopPropagation()}
           onClick={onRemove}
         >
           <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={12} />
@@ -184,7 +207,7 @@ function EditList({
   groupId: string;
   keys: string[];
   rows: ReadonlyMap<string, RowInfo>;
-  onRemove: (key: string) => void;
+  onRemove: (key: string, event: MouseEvent) => void;
 }) {
   const { t } = useI18n();
   const { setNodeRef, isOver } = useDroppable({ id: `${ITEMS}${groupId}` });
@@ -193,7 +216,11 @@ function EditList({
       <SortableContext items={keys} strategy={verticalListSortingStrategy}>
         {keys.map(key => {
           const row = rows.get(bookmarkOf(key));
-          return row && <EditItem key={key} id={key} row={row} onRemove={() => onRemove(key)} />;
+          return (
+            row && (
+              <EditItem key={key} id={key} row={row} onRemove={event => onRemove(key, event)} />
+            )
+          );
         })}
       </SortableContext>
       {!keys.length && <p className="board-group-empty">{t('boardListEmpty')}</p>}
@@ -221,7 +248,7 @@ function EditGroup({
   children: ReactNode;
   onTarget: () => void;
   onRename: (title: string) => void;
-  onRemove: () => void;
+  onRemove: (event: MouseEvent) => void;
 }) {
   const { t } = useI18n();
   const {
@@ -285,6 +312,8 @@ function EditGroup({
           onChange={event => setTyped(event.target.value)}
           onBlur={finish}
           onKeyDown={event => {
+            // While an input method is composing, both keys belong to its candidate list.
+            if (event.nativeEvent.isComposing) return;
             if (event.key !== 'Enter' && event.key !== 'Escape') return;
             reverted.current = event.key === 'Escape';
             event.currentTarget.blur();
@@ -355,6 +384,44 @@ interface PanelProps {
   onAddLink: (bookmarkId: string) => void;
 }
 
+/**
+ * Starts a drag from a panel row by pointer only. The row holds buttons, and
+ * dnd-kit would take the Enter that presses them for the start of a drag; the
+ * add buttons are the keyboard's way onto the board.
+ */
+const pointerOnly = (listeners: ReturnType<typeof useDraggable>['listeners']) => ({
+  onPointerDown: listeners?.onPointerDown as PointerEventHandler | undefined,
+});
+
+/** Stays focusable once its row is added, so the keyboard keeps its place in the panel. */
+function AddButton({
+  title,
+  added,
+  full,
+  onAdd,
+}: {
+  title: string;
+  added: boolean;
+  full: boolean;
+  onAdd: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <button
+      className="picker-add"
+      aria-label={t(added ? 'addedLabel' : 'addLabel', { title })}
+      aria-disabled={added || full || undefined}
+      // The row drags; a press on the button is only a click.
+      onPointerDown={event => event.stopPropagation()}
+      onClick={() => {
+        if (!added && !full) onAdd();
+      }}
+    >
+      <HugeiconsIcon aria-hidden="true" icon={added ? Tick02Icon : Add01Icon} size={14} />
+    </button>
+  );
+}
+
 function SourceFolder({
   entry,
   level,
@@ -365,26 +432,24 @@ function SourceFolder({
   level: number;
   searching: boolean;
 }) {
-  const { t } = useI18n();
-  const [expanded, setExpanded] = useState(level === 0);
-  const open = searching || expanded;
-  const added = props.onBoard.has(entry.id);
+  // Every search starts the panel over (its branches are keyed by it), with what it found open.
+  const [open, setOpen] = useState(searching || level === 0);
   // A folder that is a group already still drags: into a group, it is one of its rows.
   const { listeners, setNodeRef, isDragging } = useDraggable({ id: `${SOURCE}folder|${entry.id}` });
   return (
     <li>
-      <details
-        open={open}
-        onToggle={event => {
-          if (!searching) setExpanded(event.currentTarget.open);
-        }}
+      {/* Two buttons side by side, as a button cannot hold another; the row they share drags. */}
+      <div
+        ref={setNodeRef}
+        {...pointerOnly(listeners)}
+        className="picker-folder board-source-row"
+        data-dragging={isDragging || undefined}
       >
-        <summary
-          ref={setNodeRef}
-          {...listeners}
-          className="picker-folder board-source-row"
-          data-dragging={isDragging || undefined}
+        <button
+          className="picker-toggle"
+          aria-expanded={open}
           style={{ paddingLeft: Math.min(level, 5) * 12 + 6 }}
+          onClick={() => setOpen(!open)}
         >
           <HugeiconsIcon
             aria-hidden="true"
@@ -395,29 +460,17 @@ function SourceFolder({
           <FolderMark />
           <span className="truncate">{entry.title}</span>
           <small>{entry.count}</small>
-          <button
-            className="picker-add"
-            aria-label={t(added ? 'addedLabel' : 'addLabel', { title: entry.title })}
-            disabled={added || props.noGroups}
-            onPointerDown={event => event.stopPropagation()}
-            onClick={event => {
-              // The button sits in the summary; its click is not a toggle.
-              event.preventDefault();
-              props.onAddFolder(entry.id);
-            }}
-          >
-            <HugeiconsIcon aria-hidden="true" icon={added ? Tick02Icon : Add01Icon} size={14} />
-          </button>
-        </summary>
-        {open && (
-          <SourceBranch
-            {...props}
-            entries={entry.children}
-            level={level + 1}
-            searching={searching}
-          />
-        )}
-      </details>
+        </button>
+        <AddButton
+          title={entry.title}
+          added={props.onBoard.has(entry.id)}
+          full={props.noGroups}
+          onAdd={() => props.onAddFolder(entry.id)}
+        />
+      </div>
+      {open && (
+        <SourceBranch {...props} entries={entry.children} level={level + 1} searching={searching} />
+      )}
     </li>
   );
 }
@@ -429,30 +482,25 @@ function SourceLink({
   noItems,
   onAddLink,
 }: Pick<PanelProps, 'held' | 'noItems' | 'onAddLink'> & { bookmark: Bookmark; level: number }) {
-  const { t } = useI18n();
-  const added = held.has(bookmark.id);
   const { listeners, setNodeRef, isDragging } = useDraggable({
     id: `${SOURCE}link|${bookmark.id}`,
   });
   return (
     <li
       ref={setNodeRef}
-      {...listeners}
+      {...pointerOnly(listeners)}
       className="picker-bookmark board-source-row"
       data-dragging={isDragging || undefined}
       style={{ paddingLeft: Math.min(level, 5) * 12 + 22 }}
     >
       <SiteMark bookmark={bookmark} size="menu" />
       <span className="truncate">{bookmark.title}</span>
-      <button
-        className="picker-add"
-        aria-label={t(added ? 'addedLabel' : 'addLabel', { title: bookmark.title })}
-        disabled={added || noItems}
-        onPointerDown={event => event.stopPropagation()}
-        onClick={() => onAddLink(bookmark.id)}
-      >
-        <HugeiconsIcon aria-hidden="true" icon={added ? Tick02Icon : Add01Icon} size={14} />
-      </button>
+      <AddButton
+        title={bookmark.title}
+        added={held.has(bookmark.id)}
+        full={noItems}
+        onAdd={() => onAddLink(bookmark.id)}
+      />
     </li>
   );
 }
@@ -484,7 +532,14 @@ function SourceBranch({
         )}
       {entries.length > limit && (
         <li>
-          <button className="text-button" onClick={() => setLimit(limit + BRANCH_ROWS)}>
+          <button
+            className="text-button"
+            onClick={event =>
+              revealFrom(event.currentTarget.closest('ul'), limit, () =>
+                setLimit(limit + BRANCH_ROWS),
+              )
+            }
+          >
             {t('showMore', { count: entries.length - limit })}
           </button>
         </li>
@@ -564,10 +619,6 @@ interface EditorProps {
   onChange: (action: BoardAction, undo?: UndoNote) => void;
 }
 
-interface Layout {
-  columns: string[][];
-  lists: Lists;
-}
 interface Drag extends Layout {
   id: string;
 }
@@ -654,17 +705,45 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const titleOf = (id: unknown) => {
-    const source = sourceOf(id);
-    if (source?.kind === 'folder') return standIn?.title ?? '';
-    if (source || isItem(id)) return rows.get(bookmarkOf(String(id)))?.title ?? '';
+    if (sourceOf(id) || isItem(id)) return rows.get(bookmarkOf(String(id)))?.title ?? '';
     return groups.get(String(id))?.title || t('boardUntitledGroup');
   };
-  const placeOf = (id: unknown) => {
-    const text = String(id);
-    const around =
-      (isItem(id) ? Object.values(shown.lists) : shown.columns).find(ids => ids.includes(text)) ??
-      [];
-    return { position: around.indexOf(text) + 1, count: around.length };
+  /** What stands on the board for the dragged id: itself, or the stand-in of a row from the panel. */
+  const standsAs = (id: string) => {
+    const source = sourceOf(id);
+    if (!source) return id;
+    const key = sourceKey(source.id);
+    if (shown.lists[NEW_GROUP]?.includes(key)) return NEW_GROUP;
+    if (listOf(shown.lists, key) !== undefined) return key;
+    // A folder that has its group already makes no other: it stands nowhere.
+    const groupId = folderGroupId(source.id);
+    return groups.has(groupId) ? id : groupId;
+  };
+
+  /**
+   * What had focus went away, removed or, after a keyboard drag, under another
+   * id: its place, by group and row, for what stands there now to get focus.
+   */
+  const vacated = useRef<{ group: number; row?: number }>(undefined);
+  useEffect(() => {
+    const left = vacated.current;
+    if (!left) return;
+    vacated.current = undefined;
+    const sections = [...host.querySelectorAll('.board-group-edit')];
+    const group = sections[left.group] ?? sections.at(-1);
+    const items = [...(group?.querySelectorAll<HTMLElement>('.board-item') ?? [])];
+    const next = left.row === undefined ? undefined : (items[left.row] ?? items.at(-1));
+    (
+      next ??
+      group?.querySelector<HTMLElement>('.drag-handle') ??
+      host.querySelector<HTMLElement>('.board-slot')
+    )?.focus();
+    // `columns` is not read: its change is when the removal shows.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+  }, [columns, host]);
+  /** Remembers the place of what a key press is removing; a pointer needs no focus moved for it. */
+  const vacate = (event: MouseEvent, groupId: string, row?: number) => {
+    if (event.detail === 0) vacated.current = { group: shown.columns.flat().indexOf(groupId), row };
   };
 
   /**
@@ -798,47 +877,20 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
       return;
     }
     const overId = String(over.id);
-    const translated = active.rect.current.translated;
-    const below = translated ? translated.top > over.rect.top + over.rect.height / 2 : false;
+    const below = isBelow(active, over);
     if (source) {
       const placed = place(source, overId, below);
       if (placed) setDrag({ id, ...placed });
       return;
     }
-    const carry = (into: string[]) => {
-      const overIndex = into.indexOf(overId);
-      const at = overIndex < 0 ? into.length : overIndex + (below ? 1 : 0);
-      return [...into.slice(0, at), id, ...into.slice(at)];
-    };
     setDrag(current => {
       if (!current) return current;
-      if (isItem(id)) {
-        const from = listOf(current.lists, id);
-        const to = listOf(current.lists, overId);
-        const into = to === undefined ? undefined : current.lists[to];
-        if (from === undefined || to === undefined || !into || from === to) return current;
-        // A group holds a bookmark once, and only so many.
-        if (into.length >= MAX_GROUP_ITEMS) return current;
-        if (into.some(key => bookmarkOf(key) === bookmarkOf(id))) return current;
-        return {
-          ...current,
-          lists: {
-            ...current.lists,
-            [from]: current.lists[from]!.filter(key => key !== id),
-            [to]: carry(into),
-          },
-        };
-      }
-      const from = columnOf(current.columns, id);
-      const to = columnOf(current.columns, overId);
-      if (from < 0 || !current.columns[to] || from === to) return current;
-      const next = current.columns.map(column => column.filter(other => other !== id));
-      next[to] = carry(next[to]!);
-      return { ...current, columns: next };
+      const next = carried(current, id, overId, below);
+      return next === current ? current : { ...next, id };
     });
   }
 
-  function dragEnd({ active, over }: DragEndEvent) {
+  function dragEnd({ active, activatorEvent, over }: DragEndEvent) {
     setDrag(undefined);
     if (!drag || !over) return;
     const id = String(active.id);
@@ -847,7 +899,7 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
     const row = source && listOf(drag.lists, sourceKey(source.id));
     if (source?.kind === 'folder' && row === undefined) {
       const groupId = folderGroupId(source.id);
-      if (!drag.columns.some(ids => ids.includes(groupId))) return;
+      if (groups.has(groupId) || !drag.columns.some(ids => ids.includes(groupId))) return;
       onChange({
         type: 'arrange',
         columns: drag.columns.filter(ids => ids.length),
@@ -876,22 +928,21 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
       setFresh(listId);
       return;
     }
-    const settle = (ids: string[]) => {
-      const from = ids.indexOf(id);
-      const to = ids.indexOf(overId);
-      return from >= 0 && to >= 0 && from !== to ? arrayMove(ids, from, to) : ids;
-    };
     if (isItem(id)) {
       const changed: Lists = {};
       for (const [groupId, keys] of Object.entries(drag.lists)) {
-        const settled = settle(keys);
-        if (settled.join() !== resting.lists[groupId]?.join())
-          changed[groupId] = settled.map(bookmarkOf);
+        const next = settled(keys, id, overId);
+        if (next.join() !== resting.lists[groupId]?.join()) changed[groupId] = next.map(bookmarkOf);
+      }
+      if (activatorEvent instanceof KeyboardEvent && Object.keys(changed).length) {
+        const groupId = listOf(drag.lists, id)!;
+        const group = drag.columns.flat().indexOf(groupId);
+        vacated.current = { group, row: settled(drag.lists[groupId]!, id, overId).indexOf(id) };
       }
       hold(changed);
       return;
     }
-    const arranged = drag.columns.map(settle).filter(ids => ids.length);
+    const arranged = drag.columns.map(ids => settled(ids, id, overId)).filter(ids => ids.length);
     if (JSON.stringify(arranged) !== JSON.stringify(resting.columns.filter(ids => ids.length)))
       onChange({ type: 'arrange', columns: arranged });
   }
@@ -913,12 +964,23 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
         screenReaderInstructions: { draggable: t('dragInstructions') },
         announcements: {
           onDragStart: ({ active }) => t('dragStarted', { title: titleOf(active.id) }),
-          onDragOver: () => undefined,
-          onDragEnd: ({ active, over }) =>
-            t(over ? 'dragEnded' : 'dragCancelled', {
-              title: titleOf(active.id),
-              ...placeOf(active.id),
-            }),
+          onDragOver: ({ active, over }) => {
+            const id = String(active.id);
+            // A row from the panel moves by pointer only, and lands as it is let go.
+            if (!over || sourceOf(id)) return undefined;
+            const overId = String(over.id);
+            const next = carried(shown, id, overId, isBelow(active, over));
+            // Carried into another list, it stands where it was put; within one, it takes the other's place.
+            const spot = landing(next, id, next === shown ? overId : id);
+            return spot && t('dragOver', { title: titleOf(id), ...spot });
+          },
+          onDragEnd: ({ active, over }) => {
+            const id = String(active.id);
+            const at = standsAs(id);
+            // What comes from the panel is let go where its stand-in stands.
+            const spot = over ? landing(shown, at, at === id ? String(over.id) : at) : undefined;
+            return t(spot ? 'dragEnded' : 'dragCancelled', { title: titleOf(id), ...spot });
+          },
           onDragCancel: ({ active }) => t('dragCancelled', { title: titleOf(active.id) }),
         },
       }}
@@ -947,15 +1009,19 @@ export function BoardEditor({ columns, stored, tree, spare, host, onChange }: Ed
                 fresh={id === fresh}
                 onTarget={() => setPicked(id)}
                 onRename={title => onChange({ type: 'renameGroup', id, title })}
-                onRemove={() => onChange({ type: 'removeGroup', id }, 'removed')}
+                onRemove={event => {
+                  vacate(event, id);
+                  onChange({ type: 'removeGroup', id }, 'removed');
+                }}
               >
                 <EditList
                   groupId={id}
                   keys={keys}
                   rows={rows}
-                  onRemove={key =>
-                    hold({ [id]: keys.filter(other => other !== key).map(bookmarkOf) })
-                  }
+                  onRemove={(key, event) => {
+                    vacate(event, id, keys.indexOf(key));
+                    hold({ [id]: keys.filter(other => other !== key).map(bookmarkOf) });
+                  }}
                 />
               </EditGroup>
             );

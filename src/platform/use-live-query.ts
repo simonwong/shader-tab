@@ -1,4 +1,4 @@
-import { asError } from '../i18n/core';
+import { asError, type MessageError } from '../i18n/core';
 import { useCallback, useEffect, useState } from 'react';
 import type { Listener, Unsubscribe } from './types';
 import { watchLiveResource } from './live-resource';
@@ -7,7 +7,7 @@ export function useLiveQuery<T>(
   subscribe: (listener: Listener) => Unsubscribe,
 ) {
   const [data, setData] = useState<T>();
-  const [error, setError] = useState<Error>();
+  const [error, setError] = useState<MessageError>();
   const [revision, setRevision] = useState(0);
   const retry = useCallback(() => setRevision(value => value + 1), []);
   useEffect(

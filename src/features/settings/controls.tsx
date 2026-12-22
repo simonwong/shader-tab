@@ -6,17 +6,20 @@ export function Row({
   label,
   hint,
   htmlFor,
+  off,
   children,
 }: {
   label: string;
   hint?: ReactNode;
   /** The control's id, when the control is a form field the label should focus. */
   htmlFor?: string;
+  /** Another setting makes this one moot; its control should be disabled too. */
+  off?: boolean;
   children: ReactNode;
 }) {
   const Label = htmlFor ? 'label' : 'span';
   return (
-    <div className="setting-row">
+    <div className="setting-row" data-off={off || undefined}>
       <Label className="setting-label" htmlFor={htmlFor}>
         <span>{label}</span>
         {hint && <small>{hint}</small>}

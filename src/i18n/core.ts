@@ -75,9 +75,9 @@ export class MessageError extends Error {
     this.name = 'MessageError';
   }
 }
-export function errorMessage(error: Error, t: Translator): string {
-  return error instanceof MessageError ? t(error.key) : error.message;
-}
-export function asError(error: unknown, fallback: MessageKey): Error {
-  return error instanceof Error ? error : new MessageError(fallback);
+/** An error the user can read: Chrome's own, in English and about its internals, go to the console instead. */
+export function asError(error: unknown, fallback: MessageKey): MessageError {
+  if (error instanceof MessageError) return error;
+  console.warn(error);
+  return new MessageError(fallback);
 }

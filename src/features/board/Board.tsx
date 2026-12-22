@@ -102,12 +102,16 @@ export function Board({
   const board = edited?.from === saved ? edited.board : saved;
   // The board before the last change that can be undone, and why it can.
   const [undo, setUndo] = useState<{ note: UndoNote; board: BoardData }>();
+  const latestChange = useRef(0);
   const change = useCallback(
     (action: BoardAction, note?: UndoNote) => {
-      setUndo(note && { note, board });
+      const turn = ++latestChange.current;
+      setUndo(undefined);
       setEdited({ from: saved, board: changeBoard(board, action, tree) });
       void onChange(action).then(done => {
         if (!done) setEdited(undefined);
+        // Said once it is saved, and only of the last change: undoing an earlier one would take back both.
+        else if (note && turn === latestChange.current) setUndo({ note, board });
       });
     },
     [saved, board, tree, onChange],

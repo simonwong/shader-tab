@@ -157,8 +157,20 @@ small {
   position: relative;
   isolation: isolate;
   color: var(--fg);
-  background: var(--glass);
-  border: 1px solid var(--line);
+  /*
+   * The gloss is part of the background, not a pseudo-element, so in a glass
+   * that scrolls (the bookmark menus) it stays with the pane. Surfaces set
+   * background-color and keep it.
+   */
+  background-color: var(--glass);
+  background-image: linear-gradient(
+    135deg,
+    var(--gloss) 0%,
+    transparent 35%,
+    transparent 70%,
+    var(--gloss-end) 100%
+  );
+  border: 1px solid var(--rim);
   box-shadow: var(--shadow);
   -webkit-backdrop-filter: blur(28px) saturate(1.5);
   backdrop-filter: blur(28px) saturate(1.5);
@@ -169,7 +181,8 @@ small {
     color var(--duration-theme) ease;
 }
 
-.glass::before,
+.dock.glass::before,
+.source-glass::before,
 .glass::after {
   content: '';
   position: absolute;
@@ -177,16 +190,6 @@ small {
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-}
-
-.glass::before {
-  background: linear-gradient(
-    135deg,
-    var(--gloss) 0%,
-    transparent 40%,
-    transparent 65%,
-    var(--gloss-end) 100%
-  );
 }
 
 .glass::after {
@@ -654,21 +657,11 @@ small {
   max-width: calc(100vw - 2 * var(--space-4));
   padding: 2px;
   border-radius: 22px;
-  background: var(--panel);
+  background-color: var(--panel);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
   backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
   transform-origin: bottom center;
   animation: surface-in var(--duration-spring) var(--ease-spring);
-}
-
-.favorites-tray::before {
-  background: linear-gradient(
-    135deg,
-    var(--gloss),
-    transparent 35%,
-    transparent 70%,
-    var(--gloss-end)
-  );
 }
 
 .favorite-items {
@@ -966,13 +959,16 @@ small {
   border-radius: var(--radius-lg);
   font-size: var(--text-sm);
   line-height: 1.5;
-  background: var(--panel);
+  background-color: var(--panel);
 }
 
+/* At the top, clear of the dock, the settings button, the first-run card and the undo offer. */
 .error-notice {
   z-index: 12;
-  left: var(--space-6);
-  bottom: var(--space-6);
+  left: 50%;
+  top: var(--space-6);
+  translate: -50% 0;
+  width: max-content;
 }
 
 .onboarding {
@@ -987,7 +983,7 @@ small {
   width: min(400px, calc(100vw - 2 * var(--space-4)));
   padding: var(--space-4);
   border-radius: 22px;
-  background: var(--panel);
+  background-color: var(--panel);
   font-size: var(--text-sm);
   line-height: 1.5;
   transform-origin: bottom center;
@@ -1040,10 +1036,9 @@ small {
   top: 0;
   left: 0;
   border-radius: var(--radius-md);
-  background: var(--lens-fill);
+  background: var(--plate);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--fg) 12%, transparent),
-    var(--lens-rim),
+    var(--plate-shadow),
     0 8px 20px -10px rgb(0 0 0 / 28%);
   pointer-events: none;
   transition:
@@ -1213,7 +1208,7 @@ small {
   height: min(640px, calc(100dvh - 48px));
   overflow: hidden;
   border-radius: 26px;
-  background: var(--fill-surface);
+  background-color: var(--fill-surface);
   -webkit-backdrop-filter: blur(36px) saturate(1.5);
   backdrop-filter: blur(36px) saturate(1.5);
   outline: none;
@@ -1234,16 +1229,6 @@ small {
 .settings-dialog[data-ending-style] {
   transition-duration: var(--duration-fast);
   transition-timing-function: ease, var(--ease-out);
-}
-
-.settings-dialog::before {
-  background: linear-gradient(
-    135deg,
-    var(--gloss),
-    transparent 30%,
-    transparent 75%,
-    var(--gloss-end)
-  );
 }
 
 /* Sections down the left, one section's settings on the right. */
@@ -1290,7 +1275,8 @@ small {
   height: var(--active-tab-height);
   translate: var(--active-tab-left) var(--active-tab-top);
   border-radius: 10px;
-  background: var(--on);
+  background: var(--plate);
+  box-shadow: var(--plate-shadow);
   transition:
     translate var(--duration-spring) var(--ease-spring),
     width var(--duration-spring) var(--ease-spring),
@@ -1316,7 +1302,7 @@ small {
 }
 
 .settings-tab:hover:not([data-active]) {
-  background: var(--on);
+  background: var(--field);
 }
 
 .settings-tab[data-active] {
@@ -1339,6 +1325,50 @@ small {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--on) transparent;
+}
+
+/* Rows fade out at an edge that has more behind it, instead of being cut there. */
+@property --fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes edge-fade {
+  0% {
+    --fade-top: 0px;
+    --fade-bottom: 28px;
+  }
+  10%,
+  90% {
+    --fade-top: 28px;
+    --fade-bottom: 28px;
+  }
+  100% {
+    --fade-top: 28px;
+    --fade-bottom: 0px;
+  }
+}
+
+/* Chrome 115; before that, and in a section that does not scroll, there is no fade. */
+@supports (animation-timeline: scroll(self)) {
+  .settings-content {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--fade-top),
+      #000 calc(100% - var(--fade-bottom)),
+      transparent
+    );
+    animation: edge-fade linear both;
+    animation-timeline: scroll(self);
+  }
 }
 
 /* One column of rows, narrow enough that a label and its control stay within a glance. */
@@ -1473,16 +1503,13 @@ small {
 }
 
 .page-style-mark {
-  --plate: rgb(255 255 255 / 72%);
   position: absolute;
   top: 0;
   left: 0;
   border-radius: 16px;
   background: var(--plate);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--fg) 12%, transparent),
-    var(--lens-rim),
-    0 2px 6px rgb(0 0 0 / 6%),
+    var(--plate-shadow),
     0 12px 26px -12px rgb(0 0 0 / 30%);
   pointer-events: none;
   transition:
@@ -1491,11 +1518,6 @@ small {
     height var(--duration-spring) var(--ease-spring),
     scale var(--duration-spring) var(--ease-spring),
     background-color var(--duration-theme) ease;
-}
-
-/* The dock lens's 7% white is too faint to mark a choice on the dark dialog. */
-:root[data-theme='night'] .page-style-mark {
-  --plate: rgb(255 255 255 / 13%);
 }
 
 /* The plate gives with the chosen card under a press. */
@@ -1535,7 +1557,9 @@ small {
 /* Forced colours drop fills and shadows; the system's outline stands in for the plate. */
 @media (forced-colors: active) {
   .page-style-mark,
-  .layout-option-mark {
+  .layout-option-mark,
+  .segmented-mark,
+  .settings-tab-indicator {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
@@ -1651,6 +1675,15 @@ small {
   font-size: var(--text-md);
 }
 
+/* Another setting makes this one moot: it stays in place, stepped back. */
+.setting-label {
+  transition: opacity 200ms ease;
+}
+
+.setting-row[data-off] .setting-label {
+  opacity: 0.45;
+}
+
 .setting-label > span,
 .setting-label small {
   display: block;
@@ -1728,8 +1761,9 @@ small {
     color 200ms ease;
 }
 
+.segmented button:hover:not(:disabled, [aria-pressed='true']),
 .segmented button[aria-pressed='true'] {
-  color: var(--bg);
+  color: var(--fg);
 }
 
 .segmented-mark {
@@ -1737,7 +1771,8 @@ small {
   top: 0;
   left: 0;
   border-radius: var(--radius-full);
-  background: var(--fg);
+  background: var(--plate);
+  box-shadow: var(--plate-shadow);
   transition:
     translate var(--duration-spring) var(--ease-spring),
     width var(--duration-spring) var(--ease-spring),
@@ -1812,7 +1847,7 @@ small {
   gap: 1px;
   padding: var(--space-5) 10px 7px;
   color: #fff;
-  background: linear-gradient(to top, rgb(0 0 0 / 58%), rgb(0 0 0 / 24%) 60%, transparent);
+  background: linear-gradient(to top, rgb(0 0 0 / 66%), rgb(0 0 0 / 34%) 55%, transparent);
 }
 
 .effect-name {
@@ -1844,22 +1879,17 @@ small {
     border-color 200ms ease;
 }
 
-/* Shuffle mode selects several: square checkboxes. Fixed mode selects one: round radios. */
+/* Shuffle mode selects several: square checkboxes. Fixed mode selects one: a round mark on it. */
 .effect-grid[data-mode='multiple'] .effect-check {
   border-radius: 6px;
 }
 
+/* The same in both themes: it lies on the thumbnail's dark half. */
 .effect-card[aria-checked='true'] .effect-check {
   border-color: transparent;
-  color: var(--bg);
-  background: var(--fg);
-}
-
-.effect-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
+  color: #1f1e1b;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
 }
 
 /* Favorites list and picker */
@@ -1899,8 +1929,10 @@ small {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 16px;
+  width: 24px;
   height: 32px;
+  /* Wide enough to hit; it takes no more room in the row than its icon. */
+  margin: 0 -4px;
   color: var(--fg-muted);
   touch-action: none;
   cursor: grab;
@@ -1954,13 +1986,10 @@ small {
   color: var(--fg-muted);
 }
 
+/* As tall as its open folders: the section scrolls, not a box inside it. */
 .bookmark-picker {
   min-height: 100px;
-  max-height: 260px;
-  padding: var(--space-1);
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--on) transparent;
+  padding: var(--space-1) 0;
 }
 
 .picker-branch {
@@ -1984,7 +2013,7 @@ small {
   display: none;
 }
 
-.picker-folder > .truncate {
+.picker-folder .truncate {
   flex: 1;
 }
 
@@ -2003,7 +2032,8 @@ small {
   transition: transform 300ms var(--ease-out);
 }
 
-details[open] > .picker-folder .folder-chevron {
+details[open] > .picker-folder .folder-chevron,
+[aria-expanded='true'] > .folder-chevron {
   transform: rotate(90deg);
 }
 
@@ -2039,7 +2069,7 @@ details[open] > .picker-folder .folder-chevron {
   border-radius: 50%;
 }
 
-.picker-add:hover:not(:disabled) {
+.picker-add:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--on);
 }
 
@@ -2071,15 +2101,20 @@ details[open] > .picker-folder .folder-chevron {
 
 /* ---------- Fallbacks and preferences ---------- */
 
+/* The resting source pill has no glass to make solid, so it is left out of both and keeps its own rule. */
 @supports not (backdrop-filter: blur(1px)) {
-  .glass {
-    background: var(--bg);
+  .glass:not(.source-glass) {
+    background: var(--bg) !important;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass,
-  .dock.glass,
+  .glass:not(.source-glass) {
+    background: var(--bg) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
   .source-glass {
     background: var(--bg);
     -webkit-backdrop-filter: none;
@@ -2466,7 +2501,7 @@ details[open] > .picker-folder .folder-chevron {
 /* Solid enough to read as a work surface; columns run its full height, so a group can be dropped below a short one. */
 .board[data-editing] {
   align-items: stretch;
-  background: var(--fill-surface);
+  background-color: var(--fill-surface);
 }
 
 .board[data-editing] > .board-tools {
@@ -2627,6 +2662,14 @@ details[open] > .picker-folder .folder-chevron {
   opacity: 1;
 }
 
+/* No hover to bring them out: what edits the board and its rows shows all the time. */
+@media (hover: none) {
+  .board-tools,
+  .board-item .icon-button {
+    opacity: 1;
+  }
+}
+
 /* What the pointer carries: opaque, so it reads over anything. */
 .board-item-lifted {
   height: 32px;
@@ -2650,7 +2693,7 @@ details[open] > .picker-folder .folder-chevron {
   width: 280px;
   padding: var(--space-4) var(--space-3) var(--space-3);
   border-radius: var(--radius-xl);
-  background: var(--fill-surface);
+  background-color: var(--fill-surface);
   pointer-events: auto;
   animation: source-enter var(--duration-enter) var(--ease-out);
 }
@@ -2703,6 +2746,23 @@ details[open] > .picker-folder .folder-chevron {
   flex: 1;
 }
 
+/* A folder's row: the part that opens it fills the row, beside its add button. */
+.picker-folder.board-source-row {
+  padding: 0 var(--space-1) 0 0;
+}
+
+.picker-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 34px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  cursor: inherit;
+}
+
 .picker-bookmark.board-source-row {
   min-height: 34px;
   font-size: var(--text-sm);
@@ -2721,7 +2781,7 @@ details[open] > .picker-folder .folder-chevron {
   max-width: calc(100vw - 32px);
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
   border-radius: var(--radius-full);
-  background: var(--fill-surface);
+  background-color: var(--fill-surface);
   font-size: var(--text-sm);
   pointer-events: auto;
   animation: board-enter var(--duration-enter) var(--ease-out);

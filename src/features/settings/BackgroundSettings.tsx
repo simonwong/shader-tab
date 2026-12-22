@@ -62,9 +62,16 @@ function EffectGrid({ preferences, disabled, onChange }: Props) {
   const { t } = useI18n();
   const shuffle = preferences.shuffle;
   const select = (id: EffectId) =>
-    onChange(
-      shuffle ? current => ({ effects: toggleEffect(current.effects, id) }) : { activeEffect: id },
-    );
+    onChange(current => {
+      // Another tab has just changed what a card does: this click meant something else.
+      if (current.shuffle !== shuffle) return {};
+      if (shuffle) return { effects: toggleEffect(current.effects, id) };
+      // A pin would keep another background on screen, and the choice would seem to do nothing.
+      const pinned = parseVariantKey(current.pinnedVariant);
+      return pinned && pinned.effect !== id
+        ? { activeEffect: id, pinnedVariant: null }
+        : { activeEffect: id };
+    });
   return (
     <div
       className="effect-grid"
@@ -102,14 +109,12 @@ function EffectGrid({ preferences, disabled, onChange }: Props) {
               <span className="effect-name">{effect.name}</span>
               <span className="effect-count">{variants}</span>
             </span>
-            <span className="effect-check" aria-hidden="true">
-              {selected &&
-                (shuffle ? (
-                  <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} />
-                ) : (
-                  <span className="effect-dot" />
-                ))}
-            </span>
+            {/* Choosing several, every card shows its box; choosing one, only the chosen card is marked. */}
+            {(shuffle || selected) && (
+              <span className="effect-check" aria-hidden="true">
+                {selected && <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} />}
+              </span>
+            )}
           </button>
         );
       })}
@@ -165,17 +170,6 @@ export function BackgroundSettings(props: Props) {
           />
         </Row>
         <EffectGrid {...props} />
-        {preferences.hiddenVariants.length > 0 && (
-          <Row label={t('hiddenVariants', { count: preferences.hiddenVariants.length })}>
-            <button
-              className="small-button"
-              disabled={disabled}
-              onClick={() => onChange({ hiddenVariants: [] })}
-            >
-              {t('restoreHidden')}
-            </button>
-          </Row>
-        )}
       </section>
       <section className="settings-group">
         <Row label={t('motion')} hint={t('motionHint')}>
@@ -198,6 +192,20 @@ export function BackgroundSettings(props: Props) {
           </p>
         )}
       </section>
+      {/* Last, so that nothing moves up under the pointer when it goes. */}
+      {preferences.hiddenVariants.length > 0 && (
+        <section className="settings-group">
+          <Row label={t('hiddenVariants', { count: preferences.hiddenVariants.length })}>
+            <button
+              className="small-button"
+              disabled={disabled}
+              onClick={() => onChange({ hiddenVariants: [] })}
+            >
+              {t('restoreHidden')}
+            </button>
+          </Row>
+        </section>
+      )}
     </>
   );
 }

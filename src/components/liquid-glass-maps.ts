@@ -5,7 +5,8 @@
  * top left: brightest where the rim faces the light and, a little less, where
  * it faces away (light passing through the glass), dimmest on the diagonal
  * between them, where a soft shade darkens it. The reference lights only the
- * top and bottom and shades the sides.
+ * top and bottom and shades the sides. Inside the stroke, light gathers along
+ * the far rim and leaves the near one in faint shade, which the reference has not.
  */
 
 export interface LiquidShape {
@@ -24,9 +25,9 @@ export interface LiquidMaps {
   height: number;
   /** R and G hold the inward shift for feDisplacementMap, 128 is neutral. */
   displacement: Uint8ClampedArray<ArrayBuffer>;
-  /** White specular stroke and diffuse rim light. */
+  /** White specular stroke, diffuse rim light and the glow inside the far rim. */
   light: Uint8ClampedArray<ArrayBuffer>;
-  /** Black shade on the rim's diagonal away from the light. */
+  /** Black shade on the rim's diagonal away from the light and inside the near rim. */
   shade: Uint8ClampedArray<ArrayBuffer>;
 }
 
@@ -71,10 +72,23 @@ const LIGHT_X = -Math.cos((65 * Math.PI) / 180),
 const LIGHT_THROUGH = 0.75;
 /** The rim's light where it faces neither way, as a share of its brightest. */
 const RIM_FLOOR = 0.5;
+/** Light gathered on the far side of the glass, and the shade it leaves on the near side: strength at the rim. */
+const CAUSTIC = 0.34;
+const NEAR_SHADE = 0.09;
 const SPECULAR_SPREAD = Math.cos(1.35);
 const DIM_SPREAD = 0.6;
 const SHADE_OPACITY = 0.3;
 const lobe = (cosine: number, spread: number) => sat((cosine - spread) / (1 - spread));
+
+/**
+ * A lens lit from one side throws its light to the other: the inside of the rim
+ * glows where it faces away from the light (positive, to 1) and lies in soft
+ * shade where it faces the light (negative, to -1). This is what gives the
+ * glass its thickness where the backdrop is too even to show refraction.
+ */
+function lightThrough(nx: number, ny: number) {
+  return -(nx * LIGHT_X + ny * LIGHT_Y);
+}
 
 /** How squarely a rim with outward normal (nx, ny) faces the light, 0 to 1. */
 export function rimFacing(nx: number, ny: number) {
@@ -116,8 +130,12 @@ export function createLiquidMaps(input: LiquidShape): LiquidMaps {
       let specular = reach * stroke;
       specular /= 1 + 0.5 * (1 - specular);
       const diffuse = reach * 0.18 * Math.pow(1 - sat(-d / 4.5), 2) * coverage;
+      // Starts inside the stroke, so the rim facing the light stays the brightest, and fades with depth.
+      const inner = Math.pow(1 - sat(-d / bevel), 2) * coverage * (1 - stroke);
+      const through = lightThrough(nx, ny);
+      const caustic = CAUSTIC * sat(through) * inner;
       light[offset] = light[offset + 1] = light[offset + 2] = 255;
-      light[offset + 3] = sat(specular + diffuse) * 255;
+      light[offset + 3] = sat(specular + diffuse + caustic) * 255;
 
       // The reference draws this stroke just outside the outline; this map stops at the border box.
       const rim = d + 0.5;
@@ -125,7 +143,8 @@ export function createLiquidMaps(input: LiquidShape): LiquidMaps {
       const ramp = 0.25 * (falloff > 0 ? 1 : 0) + 0.75 * falloff;
       const outline = ramp * sat((rim + 0.5) / aa + 0.5) * sat(-rim / aa + 0.5);
       const dim = lobe(1 - facing, DIM_SPREAD) * outline;
-      shade[offset + 3] = (dim / (1 + 0.4 * (1 - dim))) * SHADE_OPACITY * 255;
+      const near = NEAR_SHADE * sat(-through) * inner;
+      shade[offset + 3] = sat((dim / (1 + 0.4 * (1 - dim))) * SHADE_OPACITY + near) * 255;
     }
   }
   return { width: mapWidth, height: mapHeight, displacement, light, shade };

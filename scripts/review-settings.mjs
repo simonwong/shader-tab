@@ -125,7 +125,48 @@ try {
     evaluate('document.querySelector(".ambient-background canvas")===window.__backgroundBefore'),
     true,
   );
+  // A control that goes away with what it acted on hands the keyboard to its neighbour.
+  const focusOn = name =>
+    wait(
+      `(document.activeElement.ariaLabel ?? document.activeElement.textContent) === ${JSON.stringify(name)}`,
+    );
+  const pressOn = (selector, key = 'Enter') => {
+    evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+    run('press', key);
+  };
+  preference({ hiddenVariants: ['pixel-blast/circle'], pinnedVariant: 'dithering/swirl:8x8' });
+  wait('document.querySelector(".settings-banner") !== null');
+  // Choosing another background takes a pin away, or the choice would show nothing.
+  run('press', 'Shift+Tab');
+  pressOn('.effect-card[aria-label^="Pixel Field,"]');
+  wait('document.querySelector(".settings-banner") === null');
+  assert.equal(stored('pinnedVariant'), null);
+  wait('document.querySelector("main").dataset.effect === "pixel-blast"');
+  preference({ pinnedVariant: 'dithering/swirl:8x8' });
+  wait('document.querySelector(".settings-banner") !== null');
+  pressOn('.settings-banner button');
+  wait('document.querySelector(".settings-banner") === null');
+  focusOn('每次打开换背景');
+  pressOn('.settings-group:last-child .small-button');
+  wait('!document.querySelector(".settings-panel").textContent.includes("全部恢复")');
+  focusOn('活泼');
   section('bookmarks');
+  const favorites = () =>
+    evaluate('[...document.querySelectorAll(".pinned-row .remove-button")].map(b=>b.ariaLabel)');
+  const [removed, following] = favorites();
+  pressOn('.pinned-row .remove-button');
+  wait(`document.querySelector('.pinned-row .remove-button').ariaLabel === '${following}'`);
+  focusOn(following);
+  const last = favorites();
+  evaluate('document.querySelector(".pinned-row:last-child .remove-button").focus()');
+  run('press', 'Enter');
+  wait(`document.querySelectorAll('.pinned-row').length === ${last.length - 1}`);
+  focusOn(last.at(-2));
+  evaluate(`localStorage.removeItem('glass-tab-preview:favorites:v2')`);
+  run('reload');
+  wait('document.querySelector("button[aria-label=\\"设置\\"]") !== null');
+  settings('bookmarks');
+  wait(`document.querySelector('.pinned-row .remove-button')?.ariaLabel === '${removed}'`);
   assert.ok(evaluate('document.querySelectorAll(".picker-folder").length') >= 5);
   assert.equal(evaluate('document.querySelectorAll(".candidate-list").length'), 0);
   assert.equal(
@@ -140,9 +181,9 @@ try {
   wait('document.querySelectorAll(".pinned-row").length===7');
   assert.equal(
     evaluate(
-      'document.querySelector("button[aria-label=\\"已添加 GitHub · Pull requests\\"]").disabled',
+      'document.querySelector("button[aria-label=\\"已添加 GitHub · Pull requests\\"]").ariaDisabled',
     ),
-    true,
+    'true',
   );
   run('find', 'role', 'searchbox', 'fill', '--name', '搜索 Chrome 书签', 'Confluence');
   wait('document.querySelector("button[aria-label=\\"添加 Confluence\\"]") !== null');
@@ -155,7 +196,15 @@ try {
   run('find', 'role', 'searchbox', 'fill', '--name', '搜索 Chrome 书签', '');
   run('screenshot', resolve(output, 'settings-tree-day.png'));
   section('page');
+  // The layout choice stays where it is, disabled, so nothing moves under the pointer.
+  const allBookmarksTop = () =>
+    evaluate(
+      'document.querySelector("[role=switch][aria-label=\\"全部书签\\"]").getBoundingClientRect().top',
+    );
+  const rowTop = allBookmarksTop();
   click('switch', '常用书签');
+  wait('document.querySelector("[aria-label=\\"常用书签位置\\"] button").disabled');
+  assert.equal(allBookmarksTop(), rowTop);
   close();
   assert.equal(
     evaluate('document.querySelectorAll("button[aria-label=\\"常用书签\\"]").length'),
@@ -248,6 +297,8 @@ try {
         noHoverPreview: true,
         visibilityPersisted: true,
         favoritesPreserved: true,
+        focusKept: true,
+        choiceUnpins: true,
         reducedMotion: true,
         errors,
       },

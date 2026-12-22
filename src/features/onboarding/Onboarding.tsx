@@ -66,7 +66,6 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
   const [step, setStep] = useState<'layout' | 'import'>('layout');
   const [layout, setLayout] = useState<FavoritesLayout>('dock');
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
   const picks = useMemo(() => bookmarkBarPicks(tree), [tree]);
   const primary = useRef<HTMLButtonElement>(null);
   // The layout is saved with the end of onboarding: on a fresh install any saved
@@ -81,11 +80,10 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
 
   const importPicks = async () => {
     setSaving(true);
-    setFailed(false);
     const saved = await onFavoriteChange({ type: 'import', ids: picks.map(pick => pick.id) });
     setSaving(false);
+    // The page says so when a save fails; the card stays for another try.
     if (saved) finish({ favoritesLayout: layout });
-    else setFailed(true);
   };
 
   if (step === 'layout')
@@ -154,11 +152,6 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
         </ul>
       ) : (
         <p className="onboarding-note">{t('barEmpty')}</p>
-      )}
-      {failed && (
-        <p className="onboarding-note" role="alert">
-          {t('saveFailed')}
-        </p>
       )}
       <div className="onboarding-actions">
         {picks.length ? (

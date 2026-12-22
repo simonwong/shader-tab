@@ -124,10 +124,18 @@
   --fg-muted: rgb(31 30 27 / 64%);
   --glass: rgb(255 255 255 / 42%);
   --panel: rgb(250 250 252 / 78%);
-  --line: rgb(255 255 255 / 52%);
+  /* Dividers and the outlines of controls. */
+  --line: rgb(0 0 0 / 9%);
+  /*
+   * The edge of a frosted surface: an even rim, then the light that liquid
+   * glass draws in its maps, here as inset shadows: strong along the top and
+   * left, weaker where it leaves at the bottom and right. The last hairline
+   * outside holds the edge on pale backgrounds.
+   */
+  --rim: rgb(255 255 255 / 44%);
   --shadow:
-    inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 -1px 0 rgb(0 0 0 / 6%),
-    0 20px 60px rgb(0 0 0 / 14%);
+    inset 0.5px 1px 0.5px rgb(255 255 255 / 92%), inset -0.5px -1px 0.5px rgb(255 255 255 / 48%),
+    0 0 0 0.5px rgb(0 0 0 / 9%), 0 2px 10px rgb(0 0 0 / 5%), 0 20px 60px rgb(0 0 0 / 14%);
   --on: rgb(0 0 0 / 8%);
   --field: rgb(0 0 0 / 5%);
   --gloss: rgb(255 255 255 / 30%);
@@ -142,7 +150,8 @@
     inset 0 1px 0 rgb(255 255 255 / 62%), inset 0 -1px 0 rgb(0 0 0 / 7%), 0 2px 8px rgb(0 0 0 / 8%),
     0 10px 28px rgb(0 0 0 / 10%);
   /* Liquid glass draws its own rim light, so only the drop shadows remain. */
-  --liquid-shadow: 0 2px 8px rgb(0 0 0 / 8%), 0 10px 28px rgb(0 0 0 / 10%);
+  --liquid-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 9%), 0 2px 8px rgb(0 0 0 / 8%), 0 10px 28px rgb(0 0 0 / 10%);
   --liquid-light-opacity: 1;
   /* The light of a press on liquid glass: stronger over a light backdrop, as Glass HQ's (30% / 16%), a little brighter. */
   --press-light: rgb(255 255 255 / 40%);
@@ -151,6 +160,9 @@
   --lens-rim:
     inset 0 0 0 0.5px rgb(255 255 255 / 70%), inset 0 1px 0 rgb(255 255 255 / 90%),
     0 1px 4px rgb(0 0 0 / 8%);
+  /* The plate under a chosen option (page style, tab, segment), lit like the lens. */
+  --plate: rgb(255 255 255 / 72%);
+  --plate-shadow: 0 0 0 0.5px rgb(0 0 0 / 14%), var(--lens-rim), 0 2px 6px rgb(0 0 0 / 6%);
   --rim-hover: rgb(255 255 255 / 55%);
   /* Halo behind icons and text on controls, for busy backgrounds. */
   --ink-halo: rgb(255 255 255 / 55%);
@@ -167,10 +179,11 @@
   --fg-muted: rgb(244 242 236 / 66%);
   --glass: rgb(18 19 26 / 50%);
   --panel: rgb(25 26 32 / 82%);
-  --line: rgb(255 255 255 / 16%);
+  --line: rgb(255 255 255 / 12%);
+  --rim: rgb(255 255 255 / 9%);
   --shadow:
-    inset 0 1px 0 rgb(255 255 255 / 16%), inset 0 -1px 0 rgb(0 0 0 / 35%),
-    0 20px 60px rgb(0 0 0 / 50%);
+    inset 0.5px 1px 0.5px rgb(255 255 255 / 30%), inset -0.5px -1px 0.5px rgb(255 255 255 / 13%),
+    0 0 0 0.5px rgb(0 0 0 / 35%), 0 2px 10px rgb(0 0 0 / 18%), 0 20px 60px rgb(0 0 0 / 50%);
   --on: rgb(255 255 255 / 14%);
   --field: rgb(255 255 255 / 7%);
   --gloss: rgb(255 255 255 / 12%);
@@ -191,6 +204,9 @@
   --lens-rim:
     inset 0 0 0 0.5px rgb(255 255 255 / 16%), inset 0 1px 0 rgb(255 255 255 / 22%),
     0 1px 4px rgb(0 0 0 / 18%);
+  /* The lens's 7% white is too faint to mark a choice on the dark dialog. */
+  --plate: rgb(255 255 255 / 14%);
+  --plate-shadow: 0 0 0 0.5px rgb(0 0 0 / 30%), var(--lens-rim), 0 2px 6px rgb(0 0 0 / 14%);
   --rim-hover: rgb(255 255 255 / 12%);
   --ink-halo: rgb(0 0 0 / 45%);
   --favicon-plate: rgb(255 255 255 / 78%);

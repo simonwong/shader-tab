@@ -50,10 +50,10 @@ describe('liquid glass maps', () => {
     const light = (x: number, y: number) => pixel(maps, 'light')(x, y)[3]!,
       shade = (x: number, y: number) => pixel(maps, 'shade')(x, y)[3]!;
     // The brightest pixel on the ray from (cx, cy) outward at `degrees` (0° is right, 90° down), in CSS px.
-    const rim = (cx: number, cy: number, degrees: number, at = light) => {
+    const rim = (cx: number, cy: number, degrees: number, at = light, from = 15) => {
       const [dx, dy] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
       let most = 0;
-      for (let r = 15; r < 23; r += 0.1) {
+      for (let r = from; r < 23; r += 0.1) {
         const [x, y] = [Math.floor((cx + dx * r) * 2), Math.floor((cy + dy * r) * 2)];
         if (x >= 0 && x < maps.width && y >= 0 && y < maps.height) most = Math.max(most, at(x, y));
       }
@@ -75,10 +75,26 @@ describe('liquid glass maps', () => {
     expect(bottomRight).toBeGreaterThan(bottomLeft + 40);
     expect(top).toBeGreaterThan(bottom);
     expect(light(120, 44)).toBe(0);
-    // The shade sits on the diagonal the light misses.
-    expect(rim(98, 22, -45, shade)).toBeGreaterThan(rim(22, 22, -135, shade));
+    // On the outline itself, the shade sits on the diagonal the light misses.
+    const outline = (cx: number, degrees: number) => rim(cx, 22, degrees, shade, 21.3);
+    expect(outline(98, -45)).toBeGreaterThan(outline(22, -135) + 10);
     expect(shade(120, 0)).toBe(0);
     expect(shade(120, 44)).toBe(0);
+  });
+
+  it('gathers light inside the far rim, shades the near one and leaves the middle clear', () => {
+    const maps = createLiquidMaps({ ...capsule, density: 2 });
+    const light = (x: number, y: number) => pixel(maps, 'light')(x * 2, y * 2)[3]!,
+      shade = (x: number, y: number) => pixel(maps, 'shade')(x * 2, y * 2)[3]!;
+    // 6 px in, past the stroke and the diffuse light.
+    expect(light(60, 38)).toBeGreaterThan(20);
+    expect(light(60, 6)).toBe(0);
+    expect(shade(60, 6)).toBeGreaterThan(4);
+    expect(shade(60, 38)).toBe(0);
+    // Falls off with depth, to nothing at the bevel.
+    expect(light(60, 41)).toBeGreaterThan(light(60, 38));
+    expect(light(60, 38)).toBeGreaterThan(light(60, 33));
+    expect([light(60, 22), shade(60, 22)]).toEqual([0, 0]);
   });
 
   it('scales with density, bounds allocation and handles invalid geometry', () => {
