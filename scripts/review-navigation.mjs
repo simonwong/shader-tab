@@ -107,7 +107,10 @@ try {
     wait(`document.querySelector('main').dataset.effect==='${id}'`);
     assert.ok(evaluate('document.querySelector(".effect-source").href').startsWith(url));
   }
-  assert.match(evaluate('document.querySelector(".effect-source").textContent'), /^ThreeUI · /);
+  assert.match(
+    evaluate('document.querySelector(".effect-source").textContent'),
+    /^Paper Shaders · /,
+  );
   run('mouse', 'move', '120', '400');
   const sourceLayout = evaluate(
     `(()=>{const a=document.querySelector('.effect-source'),r=a.getBoundingClientRect(),d=document.querySelector('.dock-zone:not(.settings-zone)').getBoundingClientRect();return {right:innerWidth-r.right,bottom:innerHeight-r.bottom,separate:r.left>=d.right||r.top>=d.bottom,target:a.target,rel:a.rel};})()`,

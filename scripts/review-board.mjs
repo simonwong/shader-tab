@@ -154,16 +154,21 @@ try {
   );
 
   // The panel marks the folders that are groups already.
-  assert.equal(count('.board-source .picker-folder .picker-add:disabled'), 5);
+  assert.equal(count('.board-source .picker-folder .picker-add[aria-disabled]'), 5);
 
   // A folder dragged onto the rows of the group that follows it changes nothing.
   const own = evaluate(
-    `(()=>{const row=[...document.querySelectorAll('.board-source .picker-folder:has(.picker-add:disabled) .truncate')].at(-1);const group=[...document.querySelectorAll('.board-group-edit')].find(item=>{const input=item.querySelector('.board-title-input');return (input.value||input.placeholder)===row.textContent;});const at=element=>{const r=element.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};};return {from:at(row),to:at(group.querySelector('.board-item'))};})()`,
+    `(()=>{const row=[...document.querySelectorAll('.board-source .picker-folder:has(.picker-add[aria-disabled]) .truncate')].at(-1);const group=[...document.querySelectorAll('.board-group-edit')].find(item=>{const input=item.querySelector('.board-title-input');return (input.value||input.placeholder)===row.textContent;});const at=element=>{const r=element.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};};return {from:at(row),to:at(group.querySelector('.board-item'))};})()`,
   );
   const untouched = JSON.stringify(stored());
   drag(own.from, own.to);
   sleep(300);
   assert.equal(JSON.stringify(stored()), untouched, 'a folder became a row of its own group');
+  assert.match(
+    evaluate('document.querySelector("[id^=DndLiveRegion]").textContent'),
+    /^已取消排序/,
+    'a drop that changed nothing was announced as one that did',
+  );
 
   // A bookmark dragged from the panel into a group that follows a folder: the group keeps it
   // and becomes a list of its own, which Undo takes back.
@@ -184,7 +189,7 @@ try {
   click('.board-group-edit .remove-button');
   wait(`${board}.flat().length === 4`);
   drag(
-    center('.board-source .picker-folder:has(.picker-add:not(:disabled)) .truncate'),
+    center('.board-source .picker-folder:has(.picker-add:not([aria-disabled])) .truncate'),
     center('.board-slot'),
   );
   wait(`${board}.flat().length === 5`);
@@ -198,7 +203,7 @@ try {
 
   // A folder dragged onto a group's rows becomes one of them, even one that is a group already.
   drag(
-    center('.board-source .picker-folder:has(.picker-add:disabled) .truncate'),
+    center('.board-source .picker-folder:has(.picker-add[aria-disabled]) .truncate'),
     center('.board-item'),
   );
   wait(`${board}.flat().some(group=>group.items?.some(item=>item.folder))`);
@@ -235,6 +240,143 @@ try {
   sleep(400);
   assert.equal(overflows(), false);
   shot('board-night');
+
+  // From here on: the keyboard, input methods and saves that fail, on a board of known content.
+  const items =
+    'github gmail youtube zhihu bilibili notion figma claude pr linear notion-work calendar figma-team vercel slack grafana aws cloudflare confluence jira'
+      .split(' ')
+      .map(id => ({ id }));
+  evaluate(
+    `localStorage.setItem('glass-tab-preview:board:v1', JSON.stringify({columns:[[{id:'list:long',kind:'list',title:'Long',items:${JSON.stringify(items)}}],[{id:'list:short',kind:'list',title:'Short',items:${JSON.stringify(items.slice(0, 5))}},{id:'list:last',kind:'list',title:'Last',items:[]}],[{id:'folder:reading',kind:'folder',folderId:'reading'}]]}))`,
+  );
+  run('reload');
+  wait('document.querySelectorAll(".board-group").length === 4');
+
+  // "Show more" goes away once pressed; focus moves on to the first row it showed.
+  run('focus', '.board-more');
+  run('press', 'Enter');
+  wait('document.querySelector(".board-more") === null');
+  assert.equal(
+    evaluate('[...document.querySelectorAll(".board-row")].indexOf(document.activeElement)'),
+    12,
+  );
+
+  // Enter and Escape that belong to an input method's candidate list leave the title being typed.
+  const edit = () => {
+    click('.board-tools button');
+    wait('document.querySelector(".board-source") !== null');
+  };
+  edit();
+  run('focus', '.board-title-input');
+  // Sent as events: a real Enter that blurs the title sets headless Chrome repeating a key without end.
+  const key = (name, isComposing) =>
+    evaluate(
+      `document.activeElement.dispatchEvent(new KeyboardEvent('keydown',${JSON.stringify({ key: name, isComposing, bubbles: true, cancelable: true })}))`,
+    );
+  key('Enter', true);
+  key('Escape', true);
+  assert.ok(evaluate('document.activeElement.classList.contains("board-title-input")'));
+  key('Enter', false);
+  assert.ok(!evaluate('document.activeElement.classList.contains("board-title-input")'));
+
+  // A row moved by keyboard is announced where it goes and where it lands.
+  const spoken = () => evaluate('document.querySelector("[id^=DndLiveRegion]").textContent');
+  const shorts = '.board-column:nth-child(3) .board-group-edit:first-child .board-item';
+  assert.equal(count(shorts), 5);
+  run('focus', shorts);
+  run('press', 'Space');
+  sleep(300);
+  run('press', 'ArrowDown');
+  sleep(300);
+  assert.match(spoken(), /，第 2 项，共 5 项。$/);
+  run('press', 'ArrowDown');
+  sleep(300);
+  assert.match(spoken(), /，第 3 项，共 5 项。$/);
+  run('press', 'Space');
+  wait(`${board}[1][0].items[2].id === ${JSON.stringify(items[0].id)}`);
+  assert.match(spoken(), /^已将 .+ 放到第 3 项，共 5 项。$/);
+  sleep(200);
+
+  // A followed folder becomes a list when its rows move, so its rows get new ids; focus stays on the one moved.
+  const followed = '.board-column:nth-child(4) .board-item';
+  const label = selector => evaluate(`document.querySelector('${selector}').textContent`);
+  const movedRow = label(followed);
+  run('focus', followed);
+  run('press', 'Space');
+  sleep(300);
+  run('press', 'ArrowDown');
+  sleep(300);
+  run('press', 'Space');
+  wait(`${board}[2][0].kind === 'list'`);
+  sleep(300);
+  assert.equal(label(`${followed}:nth-child(2)`), movedRow);
+  assert.ok(
+    evaluate(`document.activeElement === document.querySelector('${followed}:nth-child(2)')`),
+    'focus left the row moved by keyboard',
+  );
+  click('.board-toast button');
+  wait(`${board}[2][0].kind === 'folder'`);
+
+  // The panel by keyboard: Enter opens a folder and adds a bookmark, and focus stays on the button.
+  run('focus', '.picker-toggle[aria-expanded=false]');
+  run('press', 'Enter');
+  wait('document.activeElement.ariaExpanded === "true"');
+  assert.equal(count('.board-item-lifted'), 0, 'Enter in the panel started a drag');
+  run('focus', '.board-column:nth-child(3) .board-group-edit:nth-child(2) .board-title-input');
+  run('focus', '.board-source .picker-bookmark .picker-add');
+  run('press', 'Enter');
+  wait(`${board}[1][1].items.length === 1`);
+  assert.equal(evaluate('document.activeElement.ariaDisabled'), 'true');
+
+  // Removing by keyboard moves focus to what takes the place of the row or group.
+  run('focus', `${shorts} .remove-button`);
+  run('press', 'Enter');
+  wait(`${board}[1][0].items.length === 4`);
+  assert.ok(evaluate(`document.activeElement === document.querySelector('${shorts}')`));
+  run('focus', '.board-column:nth-child(3) .board-group-bar .remove-button');
+  run('press', 'Enter');
+  wait(`${board}[1].length === 1`);
+  assert.ok(evaluate('document.activeElement.classList.contains("drag-handle")'));
+
+  // Undo is offered once the change is saved, not while it waits.
+  evaluate(
+    `void navigator.locks.request('glass-tab:preview-board', () => new Promise(done => { window.__release = done; }))`,
+  );
+  sleep(100);
+  click('.board-column:nth-child(4) .board-group-bar .remove-button');
+  sleep(200);
+  assert.equal(count('.board-toast'), 0, 'Undo was offered before the save');
+  evaluate('window.__release()');
+  wait('document.querySelector(".board-toast") !== null');
+  assert.equal(evaluate(`${board}.length`), 2);
+
+  // A save that fails puts the group back, says so, and offers nothing to undo.
+  evaluate(
+    `(()=>{window.__set=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key.endsWith('board:v1'))throw new Error('QUOTA_BYTES quota exceeded');return window.__set.call(this,key,value);};})()`,
+  );
+  click('.board-group-bar .remove-button');
+  wait('document.querySelector(".error-notice[role=alert]") !== null');
+  assert.equal(count('.board-group-edit'), 2);
+  assert.equal(count('.board-toast'), 0, 'a failed removal still offers Undo');
+  assert.match(evaluate('document.querySelector(".error-notice").textContent'), /保存/);
+  shot('save-failed');
+  click('.error-notice button');
+  wait('document.querySelector(".error-notice") === null');
+  evaluate('void(Storage.prototype.setItem=window.__set)');
+
+  // Leaving the page while editing ends the editing.
+  const layout = name => {
+    if (!count('.settings-dialog')) click('.settings-zone button');
+    wait('document.querySelector(".settings-dialog") !== null');
+    click('[data-section=page]');
+    run('find', 'text', name, 'click', '--exact');
+  };
+  layout('简洁');
+  wait('document.querySelector(".board-zone") === null');
+  layout('导航页');
+  wait('document.querySelector(".board-zone") !== null');
+  sleep(300);
+  assert.equal(count('.board-source'), 0, 'the page came back in edit mode');
 
   assert.deepEqual(errors(), []);
   console.log(

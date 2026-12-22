@@ -102,17 +102,16 @@ export function PageSettings({ preferences, disabled, onChange, onEditBoard }: P
               onChange={() => onChange(current => ({ showFavorites: !current.showFavorites }))}
             />
           </Row>
-          {preferences.showFavorites && (
-            <Row label={t('favoritesLayout')}>
-              <Segmented
-                label={t('favoritesLayout')}
-                value={preferences.favoritesLayout}
-                options={FAVORITE_LAYOUTS.map(([value, label]) => [value, t(label)] as const)}
-                disabled={disabled}
-                onChange={favoritesLayout => onChange({ favoritesLayout })}
-              />
-            </Row>
-          )}
+          {/* Off, not gone, without favorites: the switch must not move the rows under the pointer. */}
+          <Row label={t('favoritesLayout')} off={!preferences.showFavorites}>
+            <Segmented
+              label={t('favoritesLayout')}
+              value={preferences.favoritesLayout}
+              options={FAVORITE_LAYOUTS.map(([value, label]) => [value, t(label)] as const)}
+              disabled={disabled || !preferences.showFavorites}
+              onChange={favoritesLayout => onChange({ favoritesLayout })}
+            />
+          </Row>
           <Row label={t('allBookmarks')}>
             <Switch
               label={t('allBookmarks')}

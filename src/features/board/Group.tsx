@@ -3,6 +3,7 @@ import { Menu } from '@base-ui/react/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Folder01Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { revealFrom } from '../../components/reveal';
 import { SiteMark } from '../../components/SiteMark';
 import type { MenuEntry } from '../bookmarks/model';
 import { BookmarkMenuItems } from '../navigation/BookmarkMenu';
@@ -90,7 +91,13 @@ export function Group({ group, onOpenUrl }: { group: BoardGroupView; onOpenUrl: 
         ) : null,
       )}
       {folded && (
-        <button className="board-row board-more" onClick={() => setExpanded(true)}>
+        <button
+          className="board-row board-more"
+          // The heading is the section's first child, so its rows count from 1.
+          onClick={event =>
+            revealFrom(event.currentTarget.parentElement, GROUP_ROWS + 1, () => setExpanded(true))
+          }
+        >
           {t('showMore', { count: entries.length - GROUP_ROWS })}
         </button>
       )}

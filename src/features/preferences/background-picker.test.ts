@@ -117,6 +117,18 @@ it('pins the variant on screen, and keeps it on this page when unpinned', async 
   expect(draw).toHaveBeenCalledTimes(1);
 });
 
+it('moves to the chosen effect when the choice takes the pin away', async () => {
+  const fixed = { shuffle: false, activeEffect: 'fluted-glass' } as const;
+  const { picker } = setup(prefs(fixed));
+  picker.update(prefs({ ...fixed, pinnedVariant: 'dithering/swirl:8x8' }), true);
+  await flush();
+  expect(picker.view().effect).toBe('dithering');
+  picker.update(prefs({ shuffle: false, activeEffect: 'mesh-gradient' }), true);
+  await flush();
+  expect(picker.view().effect).toBe('mesh-gradient');
+  expect(picker.view().selection?.effect).toBe('mesh-gradient');
+});
+
 it('shows a local pick when a draw fails, reports both kinds of failure, and draws again', async () => {
   let calls = 0;
   const { picker, onError } = setup(prefs({ shuffle: false, activeEffect: 'fluted-glass' }), {

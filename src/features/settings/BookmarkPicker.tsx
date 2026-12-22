@@ -8,6 +8,7 @@ import {
   Add01Icon,
 } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { revealFrom } from '../../components/reveal';
 import { SiteMark } from '../../components/SiteMark';
 import { bookmarkHost } from '../bookmarks/model';
 import type { PickerEntry } from './bookmark-tree';
@@ -16,7 +17,7 @@ interface Props {
   entries: PickerEntry[];
   selected: Set<string>;
   disabled: boolean;
-  /** The favorites limit is reached; add buttons stay focusable but do nothing. */
+  /** The favorites limit is reached; add buttons, like those of favorites, stay focusable but do nothing. */
   full: boolean;
   searching: boolean;
   onAdd: (id: string) => void;
@@ -80,10 +81,10 @@ export function BookmarkPicker({ entries, depth = 0, ...props }: Props) {
             <button
               className="picker-add"
               aria-label={t(selected ? 'addedLabel' : 'addLabel', { title: bookmark.title })}
-              aria-disabled={props.full && !selected ? true : undefined}
-              disabled={selected || props.disabled}
+              aria-disabled={props.full || selected || undefined}
+              disabled={props.disabled}
               onClick={() => {
-                if (!props.full) props.onAdd(entry.id);
+                if (!props.full && !selected) props.onAdd(entry.id);
               }}
             >
               <HugeiconsIcon
@@ -97,7 +98,12 @@ export function BookmarkPicker({ entries, depth = 0, ...props }: Props) {
       })}
       {entries.length > limit && (
         <li>
-          <button className="text-button" onClick={() => setLimit(limit + 40)}>
+          <button
+            className="text-button"
+            onClick={event =>
+              revealFrom(event.currentTarget.closest('ul'), limit, () => setLimit(limit + 40))
+            }
+          >
             {t('showMore', { count: entries.length - limit })}
           </button>
         </li>

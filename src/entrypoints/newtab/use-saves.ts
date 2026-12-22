@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { asError } from '../../i18n/core';
+import { asError, type MessageError } from '../../i18n/core';
 
 interface Edit<T> {
   id: number;
@@ -52,7 +52,7 @@ export function useOptimistic<T>(saved: unknown) {
  */
 export function useSaveQueue() {
   const [busy, setBusy] = useState(0);
-  const [error, setError] = useState<Error>();
+  const [error, setError] = useState<MessageError>();
   const run = useCallback(async (task: () => Promise<void>) => {
     setBusy(count => count + 1);
     setError(undefined);

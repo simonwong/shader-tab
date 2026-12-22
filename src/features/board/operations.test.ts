@@ -73,6 +73,29 @@ describe('showing the board', () => {
     expect(shown[0]![0]!.entries.map(entry => entry.id)).toEqual(['d', 'a']);
   });
 
+  it('keeps a bookmark in its own place when a deleted one before it had the same URL', () => {
+    const shown = resolveBoard(
+      {
+        columns: [
+          [
+            {
+              id: 'mine',
+              kind: 'list',
+              items: [
+                { id: 'old', url: 'https://a.example/' },
+                { id: 'docs', folder: true },
+                { id: 'a', url: 'https://a.example/' },
+              ],
+            },
+          ],
+        ],
+      },
+      tree,
+      'Untitled',
+    );
+    expect(shown[0]![0]!.entries.map(entry => entry.id)).toEqual(['docs', 'a']);
+  });
+
   it('shows a folder a list group holds as one row, where the list has it', () => {
     const shown = resolveBoard(
       {

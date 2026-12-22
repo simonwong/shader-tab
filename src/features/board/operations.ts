@@ -109,6 +109,7 @@ export function resolveBoard(
           bookmarks,
           MAX_GROUP_ITEMS,
         );
+        const held = new Set(group.items.map(item => item.id));
         const entries = group.items.flatMap((item): MenuEntry[] => {
           if (isFolder(item)) {
             const folder = folders.get(item.id);
@@ -117,8 +118,9 @@ export function resolveBoard(
             return menuEntries([folder.node], untitledFolder, above);
           }
           const next = found[0];
-          if (!next || (next.id !== item.id && next.url !== (item as { url?: string }).url))
-            return [];
+          // By URL it stands in for a bookmark that is gone, unless it has a place of its own further on.
+          if (!next) return [];
+          if (next.id !== item.id && (held.has(next.id) || next.url !== item.url)) return [];
           found.shift();
           return [{ type: 'link', id: next.id, bookmark: next }];
         });

@@ -9,6 +9,7 @@ import {
   Image01Icon,
   Settings02Icon,
 } from '@hugeicons/core-free-icons';
+import { keepFocus } from '../../components/keep-focus';
 import { useI18n } from '../../i18n/react';
 import type { Bookmark, BookmarkNode } from '../bookmarks/model';
 import type { FavoriteAction } from '../favorites/model';
@@ -35,7 +36,7 @@ interface Props {
   onPreferenceChange: (update: PreferenceUpdate) => void;
   /** Closes settings and opens the navigation page's editor. */
   onEditBoard: () => void;
-  /** Element to focus once the dialog closes (the control that opened it). */
+  /** Element to focus once the dialog closes (the control that opened it). Keep one identity: a new function sets the dialog up again. */
   returnFocus: () => HTMLElement | null;
 }
 
@@ -82,7 +83,9 @@ export function SettingsDialog(props: Props) {
   // The popup mounts with each opening, a commit after `open`: aim it as it attaches, before its first frame.
   const popup = useCallback(
     (element: HTMLDivElement | null) => {
-      if (element) growFrom(element, returnFocus());
+      if (!element) return;
+      growFrom(element, returnFocus());
+      return keepFocus(element);
     },
     [returnFocus],
   );

@@ -1,8 +1,7 @@
-import { beforeAll, expect, it } from 'vitest';
+import { beforeAll, expect, it, vi } from 'vitest';
 import {
   asError,
   createTranslator,
-  errorMessage,
   isLanguage,
   legalPath,
   loadLocale,
@@ -66,13 +65,20 @@ it('inserts user titles literally and translates stable error codes after a lang
     'Remove {count} 中文',
   );
   const error = new MessageError('bookmarkDeleted');
-  expect(errorMessage(error, createTranslator('zh-CN'))).toBe('这条书签已被删除，请选择其他书签。');
-  expect(errorMessage(error, createTranslator('en'))).toBe(
+  expect(createTranslator('zh-CN')(error.key)).toBe('这条书签已被删除，请选择其他书签。');
+  expect(createTranslator('en')(error.key)).toBe(
     'This bookmark was deleted. Choose another bookmark.',
   );
-  const original = new Error('Chrome error');
-  expect(asError(original, 'saveFailed')).toBe(original);
-  expect(asError(null, 'saveFailed')).toBeInstanceOf(MessageError);
+});
+it('shows a translated message for errors Chrome words itself, and logs the original', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const known = new MessageError('favoritesLimit');
+  expect(asError(known, 'saveFailed')).toBe(known);
+  expect(warn).not.toHaveBeenCalled();
+  const original = new Error('QUOTA_BYTES quota exceeded');
+  expect(asError(original, 'saveFailed').key).toBe('saveFailed');
+  expect(warn).toHaveBeenCalledWith(original);
+  warn.mockRestore();
 });
 it('opens legal pages in the chosen language while preserving existing Chinese URLs', () => {
   expect(legalPath('privacy', 'zh-CN')).toBe('/privacy.html');
