@@ -1,7 +1,7 @@
 Shader Tab ersetzt die Neuer-Tab-Seite von Chrome durch einen animierten Hintergrund und schnellen Zugriff auf Ihre Lesezeichen. Die Bedienelemente erscheinen, wenn Sie den Mauszeiger nahe an den unteren Seitenrand bewegen, und werden wieder ausgeblendet, sobald er stillsteht.
 
 Hintergründe
-• 15 Hintergrundfamilien mit 42 Varianten, darunter Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp und Water.
+• 16 Hintergrundfamilien mit 46 Varianten, darunter Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp und Water.
 • Bei einer Familie bleiben und in jedem neuen Tab eine andere Variante erhalten oder zufällig zwischen den Familien wechseln.
 • Einen Hintergrund anheften, der Ihnen gefällt, unerwünschte Varianten ausblenden oder in der Ecke der Seite zum nächsten wechseln. Ausgeblendete Varianten lassen sich in den Einstellungen wiederherstellen.
 • Helles, dunkles oder Systemdesign. Die Bewegung lässt sich auf Statisch, Sanft oder Lebhaft einstellen; außer bei Statisch folgen die Hintergründe dem Mauszeiger.

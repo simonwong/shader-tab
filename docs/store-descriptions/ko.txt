@@ -1,7 +1,7 @@
 Shader Tab은 Chrome의 새 탭 페이지를 움직이는 배경과 함께 북마크에 빠르게 접근할 수 있는 화면으로 바꿉니다. 포인터를 페이지 하단 가까이 움직이면 컨트롤이 나타나고, 멈추면 서서히 사라집니다.
 
 배경
-• Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp, Water를 포함한 15개 배경 계열과 42가지 변형을 제공합니다.
+• Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp, Water를 포함한 16개 배경 계열과 46가지 변형을 제공합니다.
 • 한 계열을 유지하며 새 탭을 열 때마다 다른 변형이 나오게 하거나, 여러 계열에서 무작위로 배경을 바꿀 수 있습니다.
 • 마음에 드는 배경을 고정하거나 원하지 않는 변형을 숨기고, 페이지 모서리에서 다음 배경으로 전환할 수 있습니다. 숨긴 변형은 설정에서 복원할 수 있습니다.
 • 라이트, 다크, 시스템 테마를 지원합니다. 움직임은 정지, 부드럽게, 활발로 설정할 수 있으며, 정지 외에는 배경이 포인터를 따라 움직입니다.

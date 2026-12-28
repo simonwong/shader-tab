@@ -1,7 +1,7 @@
 Shader Tab は、Chrome の新しいタブページを、アニメーション背景とブックマークへのすばやいアクセスを備えた画面に置き換えます。ページの下部付近にポインターを動かすとコントロールが表示され、止めるとフェードアウトします。
 
 背景
-• Grain Gradient、Shader Gradient、Dithering、Fluted Glass、Pixel Field、Predictive Arc、Mesh Gradient、Warp、Water を含む、15種類の背景ファミリーと42のバリエーションを用意しています。
+• Grain Gradient、Shader Gradient、Dithering、Fluted Glass、Pixel Field、Predictive Arc、Mesh Gradient、Warp、Water を含む、16種類の背景ファミリーと46のバリエーションを用意しています。
 • ひとつのファミリーに固定して新しいタブを開くたびに別のバリエーションに変えることも、ファミリーをまたいでシャッフルすることもできます。
 • 気に入った背景を固定したり、不要なバリエーションを非表示にしたり、ページの隅から次の背景へ切り替えたりできます。非表示にしたバリエーションは「設定」から復元できます。
 • ライト、ダーク、システムのテーマに対応しています。動きは「静止」「やわらか」「活発」に設定でき、「静止」以外では背景がポインターに追従します。

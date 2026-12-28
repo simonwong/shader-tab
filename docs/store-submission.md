@@ -1,6 +1,6 @@
 # Shader Tab 商店提交资料
 
-版本：0.9.1。支持邮箱：support@moonunder.app。
+版本：0.9.2。支持邮箱：support@moonunder.app。
 
 ## 单一用途
 
@@ -12,7 +12,7 @@
 
 ## 功能说明
 
-15 类本地渲染背景共 42 种变体，支持日夜主题、指针交互、静 / 柔 / 活三档动效与新标签页随机变体；可在页面角落固定、隐藏或切换背景。查看 Chrome 书签文件夹、搜索并收藏常用书签、调整展示排序；常用书签可平铺在底栏或收在星标里，首次安装可从书签栏一键导入。页面样式可切换为导航页：书签按分组铺在页面上，分组可以跟随 Chrome 书签文件夹，也可以自己挑选条目，在页面上拖动编辑。系统开启减少动态效果或没有显卡加速时，背景停在一帧静止画面；页面隐藏时停止绘制。
+16 类本地渲染背景共 46 种变体，支持日夜主题、指针交互、静 / 柔 / 活三档动效与新标签页随机变体；可在页面角落固定、隐藏或切换背景。查看 Chrome 书签文件夹、搜索并收藏常用书签、调整展示排序；常用书签可平铺在底栏或收在星标里，首次安装可从书签栏一键导入。页面样式可切换为导航页：书签按分组铺在页面上，分组可以跟随 Chrome 书签文件夹，也可以自己挑选条目，在页面上拖动编辑。系统开启减少动态效果或没有显卡加速时，背景停在一帧静止画面；页面隐藏时停止绘制。
 
 ## 权限理由
 
@@ -37,7 +37,7 @@
 
 `public/privacy.html`、`public/legal.css`、`public/licenses.html` 及构建后的 `licenses/`、`icon/` 可作为静态网站托管。政策页面无需登录，不包含追踪脚本。商店字段填写托管后的完整 HTTPS 隐私政策 URL；`chrome-extension://` 地址不能作为公开网址。
 
-政策页面随官网托管在 https://shadertab.moonunder.app/ 。商店图标、截图和宣传文案需与 0.9.1 实际功能一致，不使用蓝屏或暗示其他品牌授权的素材。
+政策页面随官网托管在 https://shadertab.moonunder.app/ 。商店图标、截图和宣传文案需与 0.9.2 实际功能一致，不使用蓝屏或暗示其他品牌授权的素材。
 
 0.4.1 已在 Chrome 网上应用店发布；审核与发布状态以开发者后台为准。
 
@@ -51,7 +51,7 @@
 Shader Tab replaces Chrome's new tab page with an animated background and quick access to your bookmarks. The controls appear when you move the pointer near the bottom of the page and fade out when you stop.
 
 Backgrounds
-• 15 background families with 42 variants, including Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp and Water.
+• 16 background families with 46 variants, including Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp and Water.
 • Keep one family and get a different variant on each new tab, or shuffle across families.
 • Pin a background you like, hide variants you don't want, or switch to the next one from the corner of the page. Hidden variants can be restored in Settings.
 • Light, dark or system theme. Motion can be set to Still, Soft or Lively; backgrounds follow the pointer except in Still.
@@ -89,7 +89,7 @@ Support: support@moonunder.app
 Shader Tab 把 Chrome 的新标签页换成动态背景，并提供书签的快速入口。鼠标移到页面底部附近时按钮出现，停下后自动隐去。
 
 背景
-• 15 类背景共 42 种变体，包括 Grain Gradient、Shader Gradient、Dithering、Fluted Glass、Pixel Field、Predictive Arc、Mesh Gradient、Warp、Water 等。
+• 16 类背景共 46 种变体，包括 Grain Gradient、Shader Gradient、Dithering、Fluted Glass、Pixel Field、Predictive Arc、Mesh Gradient、Warp、Water 等。
 • 可以固定一类背景，每次打开新标签页换一种变体；也可以开启随机轮播，在各类之间轮换。
 • 在页面右下角可以固定喜欢的背景、不再显示某种变体，或换一个背景。隐藏的变体可在设置中全部恢复。
 • 外观支持白天、黑夜和跟随系统。动效分静止、轻柔、活泼三档；除“静止”外，背景会随鼠标变化。
@@ -123,7 +123,7 @@ Shader Tab 无需账号，没有广告、统计或跟踪，可离线使用。书
 
 ## 截图与宣传图
 
-0.9.0 的截图在 `artifacts/store-assets/0.9.0/screenshots/`，均为 1280×800 RGB PNG、无透明通道，界面为英文，各语言共用。宣传图沿用下面 0.6.0 的两张。
+前四张截图来自 0.9.0，在 `artifacts/store-assets/0.9.0/screenshots/`；第五张为 0.9.2 重拍，在 `artifacts/store-assets/0.9.2/screenshots/`。均为 1280×800 RGB PNG、无透明通道，界面为英文，各语言共用。宣传图沿用下面 0.6.0 的两张。
 
 | 文件                                          | 用途   | 内容                                         |
 | --------------------------------------------- | ------ | -------------------------------------------- |
@@ -131,9 +131,9 @@ Shader Tab 无需账号，没有广告、统计或跟踪，可离线使用。书
 | `shader-tab-0.9.0-02-board-edit-1280x800.png` | 截图 2 | Fluted Glass 日间，导航页编辑模式与书签面板  |
 | `shader-tab-0.9.0-03-favorites-1280x800.png`  | 截图 3 | Grain Gradient 日间，收藏栏展开              |
 | `shader-tab-0.9.0-04-bookmarks-1280x800.png`  | 截图 4 | Fluted Glass 日间，书签菜单展开              |
-| `shader-tab-0.9.0-05-settings-1280x800.png`   | 截图 5 | Grain Gradient 夜间，设置的背景一栏（15 类） |
+| `shader-tab-0.9.2-05-settings-1280x800.png`   | 截图 5 | Grain Gradient 夜间，设置的背景一栏（16 类） |
 
-截图来自 0.9.0 生产构建，场景与 0.8.0 相同，脚本是 `artifacts/store-assets/0.9.0/source/store-shots.mjs`。导航页用的是空白页建议的布局，未作调整。0.8.0 的截图和没选用的几张仍在 `artifacts/store-assets/0.8.0/`。
+截图来自对应版本的生产构建，场景与 0.8.0 相同，脚本是 `artifacts/store-assets/0.9.0/source/store-shots.mjs`。导航页用的是空白页建议的布局，未作调整。0.8.0 的截图和没选用的几张仍在 `artifacts/store-assets/0.8.0/`。
 
 0.6.0 素材在 `artifacts/store-assets/0.6.0/`，均为 RGB PNG、无透明通道，界面为英文，各语言共用：
 

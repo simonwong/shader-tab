@@ -1,7 +1,7 @@
 Shader Tab remplace la page Nouvel onglet de Chrome par un arrière-plan animé et un accès rapide à vos favoris. Les commandes apparaissent lorsque vous déplacez le pointeur près du bas de la page et s’estompent quand il s’immobilise.
 
 Arrière-plans
-• 15 familles d’arrière-plans déclinées en 42 variantes, dont Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp et Water.
+• 16 familles d’arrière-plans déclinées en 46 variantes, dont Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp et Water.
 • Gardez une même famille et obtenez une variante différente à chaque nouvel onglet, ou alternez aléatoirement entre les familles.
 • Épinglez un arrière-plan qui vous plaît, masquez les variantes dont vous ne voulez pas ou passez à l’arrière-plan suivant depuis le coin de la page. Les variantes masquées peuvent être restaurées dans les Paramètres.
 • Thème clair, sombre ou système. Mouvement réglable sur Fixe, Doux ou Vif ; les arrière-plans suivent le pointeur, sauf en mode Fixe.
