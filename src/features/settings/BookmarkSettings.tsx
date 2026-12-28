@@ -341,40 +341,40 @@ export function BookmarkSettings({
           </SortableContext>
         </DndContext>
         {!shown.length && <p className="quiet-state">{t('favoritesEmpty')}</p>}
-        <div className="add-bookmarks">
-          <p className="muted-label">{t('addFromChrome')}</p>
-          <label className="search-field">
-            <HugeiconsIcon aria-hidden="true" icon={Search01Icon} size={15} />
-            <span className="sr-only">{t('searchBookmarks')}</span>
-            <input
-              type="search"
-              placeholder={t('searchPlaceholder', { count: bookmarks.length })}
-              value={query}
-              onChange={event => setQuery(event.target.value)}
-            />
-          </label>
-          <div ref={picker} className="bookmark-picker" aria-label={t('bookmarkFolders')}>
-            <BookmarkPicker
-              key={deferredQuery}
-              entries={entries}
-              selected={selected}
-              searching={Boolean(deferredQuery.trim())}
-              disabled={disabled}
-              full={full}
-              onAdd={id => {
-                void change({ type: 'add', id });
-              }}
-            />
-          </div>
-          {!entries.length && (
-            <p className="quiet-state">{t(query ? 'noMatches' : 'addBookmarksHint')}</p>
-          )}
-          {full && (
-            <p className="muted-label" role="status">
-              {t('favoritesFull')}
-            </p>
-          )}
+      </section>
+      <section className="settings-group add-bookmarks" aria-labelledby="add-bookmarks-heading">
+        <h3 id="add-bookmarks-heading">{t('addFromChrome')}</h3>
+        <label className="search-field">
+          <HugeiconsIcon aria-hidden="true" icon={Search01Icon} size={15} />
+          <span className="sr-only">{t('searchBookmarks')}</span>
+          <input
+            type="search"
+            placeholder={t('searchPlaceholder', { count: bookmarks.length })}
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+          />
+        </label>
+        <div ref={picker} className="bookmark-picker" aria-label={t('bookmarkFolders')}>
+          <BookmarkPicker
+            key={deferredQuery}
+            entries={entries}
+            selected={selected}
+            searching={Boolean(deferredQuery.trim())}
+            disabled={disabled}
+            full={full}
+            onAdd={id => {
+              void change({ type: 'add', id });
+            }}
+          />
         </div>
+        {!entries.length && (
+          <p className="quiet-state">{t(query ? 'noMatches' : 'addBookmarksHint')}</p>
+        )}
+        {full && (
+          <p className="muted-label" role="status">
+            {t('favoritesFull')}
+          </p>
+        )}
       </section>
       {overlay &&
         createPortal(
