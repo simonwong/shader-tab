@@ -1,0 +1,33 @@
+Shader Tab zastępuje stronę nowej karty w Chrome animowanym tłem i szybkim dostępem do zakładek. Elementy sterujące pojawiają się, gdy przesuniesz kursor blisko dolnej krawędzi strony, i zanikają, gdy go zatrzymasz.
+
+Tła
+• 15 rodzin teł obejmujących 42 warianty, w tym Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp i Water.
+• Zostań przy jednej rodzinie, aby na każdej nowej karcie wyświetlał się inny wariant, albo losuj między rodzinami.
+• Przypnij tło, które lubisz, ukryj niechciane warianty lub przełącz na kolejne tło w rogu strony. Ukryte warianty można przywrócić w Ustawieniach.
+• Motyw jasny, ciemny lub systemowy. Ruch można ustawić na Brak, Łagodny lub Żywy; tła podążają za kursorem z wyjątkiem ustawienia Brak.
+
+Zakładki
+• Przeglądaj i przeszukuj swoje foldery zakładek w Chrome.
+• Sortuj według kolejności z Chrome, nazwy, daty dodania lub ostatniego otwarcia.
+• Trzymaj do 10 ulubionych w zasięgu jednego kliknięcia i zmieniaj ich kolejność przeciąganiem.
+• Wyświetlaj ulubione jako ikony bezpośrednio w Docku albo zostaw je pod gwiazdką. Przy pierwszym uruchomieniu możesz zacząć od linków z paska zakładek.
+• Ikony stron pochodzą z własnej pamięci podręcznej favicon w Chrome. Rozszerzenie nie korzysta z żadnych zewnętrznych serwisów z ikonami.
+• Pokazuj lub ukrywaj przyciski Ulubione i Wszystkie zakładki oraz wybierz, jak długo elementy sterujące pozostają widoczne.
+
+Tablica zakładek
+• Opcjonalny styl strony, który rozmieszcza zakładki na nowej karcie w grupach, w maksymalnie czterech kolumnach.
+• Grupa może śledzić folder zakładek w Chrome i aktualizować się wraz z nim albo zawierać samodzielnie wybraną listę. Podfoldery otwierają się jako menu.
+• Za pierwszym razem Shader Tab proponuje tablicę utworzoną z zakładek. Odznacz grupy, których nie chcesz, i dodaj pozostałe.
+• Edytuj bezpośrednio na stronie: przeciągaj grupy i zakładki, aby zmienić ich układ, przeciągaj zakładki i foldery z listy Wszystkie zakładki, zmieniaj nazwy grup i korzystaj z opcji Cofnij.
+
+Wydajność
+• Renderowanie zatrzymuje się, gdy karta jest ukryta. Liczba klatek na sekundę spada podczas pracy na baterii lub gdy okno nie jest aktywne.
+• Jeśli w systemie włączono ograniczanie ruchu lub Chrome działa bez akceleracji graficznej, tło wyświetla nieruchomą klatkę.
+
+Języki: angielski, chiński uproszczony, chiński tradycyjny, japoński, koreański, francuski, niemiecki, hiszpański, portugalski brazylijski, rosyjski, polski i turecki.
+
+Prywatność
+Shader Tab nie wymaga konta i nie wyświetla reklam. Nie zawiera analityki ani śledzenia i działa offline. Zakładki są odczytywane lokalnie i nigdy nie są modyfikowane ani przesyłane na zewnątrz. Ulubione, tablica zakładek i preferencje są przechowywane wyłącznie w bieżącym profilu Chrome i nie są synchronizowane. Odinstalowanie rozszerzenia usuwa te ustawienia; zakładki w Chrome pozostają nienaruszone.
+
+Strona internetowa: https://shadertab.moonunder.app/
+Wsparcie: support@moonunder.app

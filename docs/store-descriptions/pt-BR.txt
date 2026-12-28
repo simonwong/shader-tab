@@ -1,0 +1,33 @@
+O Shader Tab substitui a página de nova guia do Chrome por um fundo animado e acesso rápido aos seus favoritos. Os controles aparecem quando você move o cursor perto da parte inferior da página e desaparecem gradualmente quando você para.
+
+Fundos
+• 15 famílias de fundos com 42 variantes, incluindo Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp e Water.
+• Mantenha uma família e tenha uma variante diferente a cada nova guia, ou alterne aleatoriamente entre as famílias.
+• Fixe um fundo de que você goste, oculte variantes que não quiser ou mude para o próximo pelo canto da página. As variantes ocultas podem ser restauradas em Configurações.
+• Tema claro, escuro ou do sistema. O Movimento pode ser definido como Estático, Suave ou Vivo; os fundos acompanham o cursor, exceto em Estático.
+
+Favoritos
+• Navegue e pesquise nas suas pastas de favoritos do Chrome.
+• Classifique pela ordem do Chrome, por nome, data de adição ou abertos recentemente.
+• Mantenha até 10 destaques a um clique de distância e arraste para reordená-los.
+• Mostre os destaques como ícones direto no Dock ou deixe-os atrás da estrela. No primeiro uso, você pode começar com os links da sua barra de favoritos.
+• Os ícones dos sites vêm do próprio cache de favicons do Chrome. Nenhum serviço de ícones de terceiros é usado.
+• Mostre ou oculte os botões Destaques e Todos os favoritos e escolha por quanto tempo os controles permanecem visíveis.
+
+Painel de favoritos
+• Um estilo de página opcional que organiza seus favoritos em grupos na nova guia, em até quatro colunas.
+• Um grupo pode acompanhar uma pasta de favoritos do Chrome e se manter atualizado com ela, ou guardar uma lista escolhida por você. As subpastas abrem como menus.
+• Na primeira vez, o Shader Tab sugere um painel montado a partir dos seus favoritos. Desmarque os grupos que você não quiser e adicione o restante.
+• Edite direto na página: arraste grupos e favoritos para reorganizá-los, arraste favoritos e pastas a partir da lista Todos os favoritos, renomeie grupos e use Desfazer.
+
+Desempenho
+• A renderização é interrompida quando a guia está oculta. A taxa de quadros diminui ao usar a bateria ou quando a janela não está em foco.
+• Se o seu sistema estiver configurado para reduzir o movimento, ou se o Chrome não tiver aceleração gráfica, o fundo mantém um quadro estático.
+
+Idiomas: inglês, chinês simplificado, chinês tradicional, japonês, coreano, francês, alemão, espanhol, português brasileiro, russo, polonês e turco.
+
+Privacidade
+O Shader Tab não exige conta nem exibe anúncios. Não tem análise de uso nem rastreamento e funciona offline. Os favoritos são lidos localmente e nunca são modificados nem enviados. Destaques, seu painel de favoritos e suas preferências ficam armazenados apenas no perfil atual do Chrome e não são sincronizados. Desinstalar a extensão remove essas configurações; seus favoritos do Chrome não são afetados.
+
+Site: https://shadertab.moonunder.app/
+Suporte: support@moonunder.app

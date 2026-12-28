@@ -1,0 +1,33 @@
+Shader Tab, Chrome'un yeni sekme sayfasını hareketli bir arka planla değiştirir ve yer işaretlerinize hızlı erişim sağlar. İmleci sayfanın alt kısmına yaklaştırdığınızda kontroller görünür, durduğunuzda yavaşça kaybolur.
+
+Arka planlar
+• Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp ve Water dahil 15 arka plan ailesinde 42 varyant.
+• Tek bir ailede kalarak her yeni sekmede farklı bir varyant görebilir veya aileler arasında karışık gösterim kullanabilirsiniz.
+• Beğendiğiniz bir arka planı sabitleyin, istemediğiniz varyantları gizleyin veya sayfanın köşesinden bir sonrakine geçin. Gizlenen varyantlar Ayarlar'dan geri yüklenebilir.
+• Açık, koyu veya sistem teması. Hareket; Hareketsiz, Yumuşak veya Canlı olarak ayarlanabilir. Arka planlar, Hareketsiz seçeneği dışında imleci takip eder.
+
+Yer işaretleri
+• Chrome yer işareti klasörlerinizde gezinin ve arama yapın.
+• Chrome'un sırasına, ada, eklenme tarihine veya son açılanlara göre sıralayın.
+• En fazla 10 favoriyi tek tık uzağınızda tutun ve sürükleyerek yeniden sıralayın.
+• Favorileri doğrudan Dock'ta simge olarak gösterin veya yıldızın arkasında tutun. İlk kullanımda yer işaretleri çubuğunuzdaki bağlantılarla başlayabilirsiniz.
+• Site simgeleri Chrome'un kendi favicon önbelleğinden alınır. Üçüncü taraf bir simge hizmeti kullanılmaz.
+• Favoriler ve Tüm yer işaretleri düğmelerini gösterin veya gizleyin; kontrollerin ne kadar süre görünür kalacağını seçin.
+
+Yer işareti panosu
+• Yer işaretlerinizi yeni sekmede gruplar halinde, en fazla dört sütuna yerleştiren isteğe bağlı bir sayfa stili.
+• Bir grup, bir Chrome yer işareti klasörünü takip edip onunla birlikte güncel kalabilir veya kendi seçtiğiniz bir listeyi tutabilir. Alt klasörler menü olarak açılır.
+• İlk seferde Shader Tab, yer işaretlerinizden oluşturulmuş bir pano önerir. İstemediğiniz grupların işaretini kaldırın ve kalanları ekleyin.
+• Doğrudan sayfa üzerinde düzenleyin: Grupları ve yer işaretlerini sürükleyerek yerlerini değiştirin, Tüm yer işaretleri listesinden yer işaretlerini ve klasörleri içeri sürükleyin, grupları yeniden adlandırın ve işlemleri geri alın.
+
+Performans
+• Sekme gizliyken görüntü oluşturma durur. Pille çalışırken veya pencere odakta değilken kare hızı düşer.
+• Sisteminiz hareketi azaltacak şekilde ayarlanmışsa veya Chrome'da grafik hızlandırma yoksa arka plan sabit bir karede kalır.
+
+Diller: İngilizce, Basitleştirilmiş Çince, Geleneksel Çince, Japonca, Korece, Fransızca, Almanca, İspanyolca, Brezilya Portekizcesi, Rusça, Lehçe ve Türkçe.
+
+Gizlilik
+Shader Tab hesap gerektirmez ve reklam göstermez. Analitik veya izleme içermez ve çevrimdışı çalışır. Yer işaretleri yerel olarak okunur; hiçbir zaman değiştirilmez veya karşıya yüklenmez. Favoriler, yer işareti panonuz ve tercihleriniz yalnızca geçerli Chrome profilinde saklanır ve senkronize edilmez. Uzantıyı kaldırmak bu ayarları siler; Chrome yer işaretleriniz etkilenmez.
+
+Web sitesi: https://shadertab.moonunder.app/
+Destek: support@moonunder.app

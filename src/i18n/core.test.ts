@@ -30,7 +30,12 @@ it.each([
   ['zh-TW', 'zh-TW'],
   ['zh-Hans-HK', 'zh-CN'],
   ['zh-Hant-CN', 'zh-TW'],
-  ['pt-BR', undefined],
+  ['pt-BR', 'pt-BR'],
+  ['pt-PT', 'pt-BR'],
+  ['ru-RU', 'ru'],
+  ['pl', 'pl'],
+  ['tr-TR', 'tr'],
+  ['it', undefined],
   ['constructor', undefined],
   ['', undefined],
 ])('matches browser tag %s to %s', (tag, locale) => {
@@ -38,8 +43,8 @@ it.each([
 });
 it('honors a manual language and browser preference order, with English fallback', () => {
   expect(resolveLocale('de', ['zh-CN', 'en'])).toBe('de');
-  expect(resolveLocale('auto', ['pt-BR', 'fr-CA', 'de'])).toBe('fr');
-  expect(resolveLocale('auto', ['ru'])).toBe('en');
+  expect(resolveLocale('auto', ['it', 'fr-CA', 'de'])).toBe('fr');
+  expect(resolveLocale('auto', ['it'])).toBe('en');
   expect(resolveLocale('auto', [])).toBe('en');
   for (const value of [null, 1, 'constructor', 'zh-HK', 'EN'])
     expect(isLanguage(value)).toBe(false);

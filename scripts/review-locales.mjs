@@ -14,6 +14,10 @@ const labels = {
   fr: 'Paramètres',
   de: 'Einstellungen',
   es: 'Ajustes',
+  'pt-BR': 'Configurações',
+  ru: 'Настройки',
+  pl: 'Ustawienia',
+  tr: 'Ayarlar',
 };
 try {
   await mkdir(output, { recursive: true });
@@ -139,7 +143,10 @@ try {
         "Promise.all([...document.querySelectorAll('a,link')].filter(a=>a.href.startsWith(location.origin+'/')).map(async a=>({url:a.href,status:(await fetch(a.href)).status})))",
       );
       assert.ok(statuses.every(item => item.status === 200));
-      assert.equal(evaluate("document.querySelectorAll('nav a').length"), 8);
+      assert.equal(
+        evaluate("document.querySelectorAll('nav a').length"),
+        Object.keys(labels).length,
+      );
       legal.push({ locale, page, links: statuses.length });
     }
   const errors = run('errors').errors;
@@ -165,7 +172,7 @@ try {
     ),
   );
   console.log(
-    '8 locales, 24 settings layouts, 16 legal pages, offline loading, persistence and unchanged favorite/background passed.',
+    `${Object.keys(labels).length} locales, ${layouts.length} settings layouts, ${legal.length} legal pages, offline loading, persistence and unchanged favorite/background passed.`,
   );
 } catch (error) {
   console.error(JSON.stringify(run('snapshot')));

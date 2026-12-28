@@ -1,5 +1,5 @@
 import type { Messages } from './en';
-export const es: Messages = {
+const messages: Messages = {
   newTab: 'Nueva pestaña',
   settings: 'Ajustes',
   closeSettings: 'Cerrar ajustes',
@@ -162,3 +162,4 @@ export const es: Messages = {
   'effect.god-rays': 'Luz suave que cae desde arriba en rayos lentos',
   'effect.water': 'Luz ondulante en el fondo de una piscina',
 };
+export default messages;

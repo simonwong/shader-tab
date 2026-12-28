@@ -12,7 +12,7 @@ assert.equal(manifest.manifest_version, 3);
 assert.equal(manifest.default_locale, 'en');
 assert.equal(manifest.name, '__MSG_extensionName__');
 assert.equal(manifest.description, '__MSG_extensionDescription__');
-const locales = ['en', 'zh-CN', 'zh-TW', 'ja', 'ko', 'fr', 'de', 'es'];
+const locales = ['en', 'zh-CN', 'zh-TW', 'ja', 'ko', 'fr', 'de', 'es', 'pt-BR', 'ru', 'pl', 'tr'];
 for (const locale of locales) {
   const catalog = JSON.parse(
     await readFile(new URL(`_locales/${locale.replace('-', '_')}/messages.json`, root), 'utf8'),
@@ -210,7 +210,7 @@ for (const page of locales.flatMap(locale =>
   for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
     if (!/^(https:|mailto:)/.test(href)) await access(new URL(href, new URL(page, root)));
   }
-  assert.equal((html.match(/hreflang=/g) ?? []).length, 8);
+  assert.equal((html.match(/hreflang=/g) ?? []).length, locales.length);
   assert.ok(!html.includes('<script'));
   if (page.endsWith('privacy.html')) assert.ok(html.includes('support@moonunder.app'));
 }

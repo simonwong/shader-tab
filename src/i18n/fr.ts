@@ -1,5 +1,5 @@
 import type { Messages } from './en';
-export const fr: Messages = {
+const messages: Messages = {
   newTab: 'Nouvel onglet',
   settings: 'Paramètres',
   closeSettings: 'Fermer les paramètres',
@@ -162,3 +162,4 @@ export const fr: Messages = {
   'effect.god-rays': 'Une lumière douce qui tombe d’en haut en rayons lents',
   'effect.water': 'La lumière qui ondule au fond d’une piscine',
 };
+export default messages;

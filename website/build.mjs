@@ -66,6 +66,22 @@ const websitePrivacy = {
     'Este sitio web',
     'Este sitio está alojado en Cloudflare. Para servir páginas y proteger el servicio, el proveedor procesa datos necesarios de las solicitudes, como direcciones IP, URL e información del navegador. El sitio no añade anuncios, analítica ni scripts de seguimiento y no puede leer tus marcadores de Chrome. Los datos locales de la extensión son distintos de los datos de acceso al sitio.',
   ],
+  'pt-BR': [
+    'Este site',
+    'Este site é hospedado pela Cloudflare. Para entregar as páginas e proteger o serviço, o provedor de hospedagem processa os dados necessários das solicitações, como endereços IP, URLs solicitados e informações do navegador. O site não adiciona publicidade, análise nem scripts de rastreamento e não pode ler seus favoritos do Chrome. Os dados locais da extensão descritos acima são separados dos dados de acesso ao site.',
+  ],
+  ru: [
+    'Этот сайт',
+    'Этот сайт размещён на Cloudflare. Чтобы показывать страницы и защищать сервис, хостинг-провайдер обрабатывает необходимые данные запросов: IP-адреса, запрошенные URL и сведения о браузере. Сайт не добавляет рекламу, аналитику или скрипты отслеживания и не может читать ваши закладки Chrome. Описанная выше локальная обработка данных расширением не связана с данными запросов к сайту.',
+  ],
+  pl: [
+    'Ta witryna',
+    'Ta witryna jest hostowana przez Cloudflare. Aby wyświetlać strony i chronić usługę, dostawca hostingu przetwarza niezbędne dane żądań, takie jak adresy IP, żądane adresy URL i informacje o przeglądarce. Witryna nie dodaje reklam, analityki ani skryptów śledzących i nie może odczytywać zakładek Chrome. Opisane wyżej lokalne dane rozszerzenia są niezależne od danych żądań do witryny.',
+  ],
+  tr: [
+    'Bu web sitesi',
+    'Bu web sitesi Cloudflare üzerinde barındırılır. Sayfaları sunmak ve hizmeti korumak için barındırma sağlayıcısı IP adresleri, istenen URL’ler ve tarayıcı bilgileri gibi gerekli istek verilerini işler. Bu site reklam, analiz veya izleme komut dosyası eklemez ve Chrome yer işaretlerinizi okuyamaz. Uzantının yukarıda açıklanan yerel veri işlemesi, web sitesi istek verilerinden ayrıdır.',
+  ],
 };
 const homeLabels = {
   'zh-CN': '返回首页',
@@ -76,6 +92,10 @@ const homeLabels = {
   fr: 'Accueil',
   de: 'Startseite',
   es: 'Inicio',
+  'pt-BR': 'Página inicial',
+  ru: 'Главная',
+  pl: 'Strona główna',
+  tr: 'Ana sayfa',
 };
 for (const [locale, [heading, text]] of Object.entries(websitePrivacy))
   for (const name of ['privacy', 'licenses']) {
@@ -140,4 +160,6 @@ if (
   files.some(path => path.endsWith('.zip') || path.includes('newtab') || path.includes('_locales'))
 )
   throw new Error('Website must not expose extension installation files.');
-console.log('Website ready: Chinese/English homepage, 16 legal pages, no ZIP downloads.');
+console.log(
+  `Website ready: Chinese/English homepage, ${2 * Object.keys(websitePrivacy).length} legal pages, no ZIP downloads.`,
+);

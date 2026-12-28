@@ -1,0 +1,33 @@
+Shader Tab reemplaza la página de nueva pestaña de Chrome por un fondo animado y acceso rápido a tus marcadores. Los controles aparecen cuando mueves el puntero cerca de la parte inferior de la página y se desvanecen al dejar de moverlo.
+
+Fondos
+• 15 familias de fondos con 42 variantes, entre ellas Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp y Water.
+• Mantén una familia para ver una variante distinta en cada nueva pestaña, o alterna al azar entre familias.
+• Fija un fondo que te guste, oculta las variantes que no quieras o cambia al siguiente desde la esquina de la página. Las variantes ocultas se pueden restaurar en Ajustes.
+• Tema claro, oscuro o del sistema. El movimiento se puede ajustar en Quieto, Suave o Vivo; los fondos siguen el puntero excepto en Quieto.
+
+Marcadores
+• Explora tus carpetas de marcadores de Chrome y busca en ellas.
+• Usa el orden de Chrome u ordena por nombre, fecha de adición o abiertos recientemente.
+• Ten hasta 10 favoritos a un clic y arrástralos para reordenarlos.
+• Muestra los favoritos como iconos directamente en el dock o mantenlos detrás de la estrella. En el primer uso, puedes empezar con los enlaces de tu barra de marcadores.
+• Los iconos de los sitios provienen de la propia caché de favicons de Chrome. No se usa ningún servicio de iconos de terceros.
+• Muestra u oculta los botones de favoritos y marcadores, y elige cuánto tiempo permanecen visibles los controles.
+
+Página de navegación
+• Un estilo de página opcional que organiza tus marcadores por grupos en la nueva pestaña, en hasta cuatro columnas.
+• Un grupo puede seguir una carpeta de marcadores de Chrome y mantenerse al día con ella, o contener una lista que tú elijas. Las subcarpetas se abren como menús.
+• La primera vez, Shader Tab te propone una página de navegación a partir de tus marcadores. Desmarca los grupos que no quieras y añade el resto.
+• Edita directamente en la página: puedes arrastrar grupos y marcadores para reorganizarlos, arrastrar marcadores y carpetas desde la lista de marcadores, cambiar el título de los grupos y deshacer.
+
+Rendimiento
+• El renderizado se detiene cuando la pestaña está oculta. La tasa de fotogramas se reduce al funcionar con batería o cuando la ventana no está activa.
+• Si tu sistema está configurado para reducir el movimiento o Chrome no tiene aceleración gráfica, el fondo mantiene un fotograma fijo.
+
+Idiomas: inglés, chino simplificado, chino tradicional, japonés, coreano, francés, alemán, español, portugués de Brasil, ruso, polaco y turco.
+
+Privacidad
+Shader Tab no requiere cuenta ni muestra anuncios. No incluye analíticas ni rastreo y funciona sin conexión. Los marcadores se leen de forma local y nunca se modifican ni se suben. Los favoritos, tu página de navegación y las preferencias se guardan únicamente en el perfil actual de Chrome y no se sincronizan. Al desinstalar la extensión se eliminan estos ajustes; tus marcadores de Chrome no se ven afectados.
+
+Sitio web: https://shadertab.moonunder.app/
+Soporte: support@moonunder.app

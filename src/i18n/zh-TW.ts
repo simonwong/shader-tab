@@ -1,5 +1,5 @@
 import type { Messages } from './en';
-export const zhTW: Messages = {
+const messages: Messages = {
   newTab: '新分頁',
   settings: '設定',
   closeSettings: '關閉設定',
@@ -155,3 +155,4 @@ export const zhTW: Messages = {
   'effect.god-rays': '從上方緩緩照下的柔和光束',
   'effect.water': '泳池底部晃動的水光',
 };
+export default messages;

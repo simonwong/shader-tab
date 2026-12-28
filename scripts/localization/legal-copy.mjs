@@ -436,4 +436,226 @@ export const legalCopy = {
     adaptations:
       'Las adaptaciones locales de ThreeUI abarcan el ciclo de renderizado, límites de fotogramas y resolución e interacción del puntero. Los shaders de plano de Shader Gradient se portaron a WebGL nativo, sin three.js.',
   },
+  'pt-BR': {
+    name: 'Português (Brasil)',
+    privacy: 'Política de privacidade',
+    licenses: 'Licenças de terceiros',
+    date: 'Vigente a partir de 21 de setembro de 2026',
+    description:
+      'Uma nova guia tranquila com seus favoritos, destaques pessoais e efeitos de vidro ambiente.',
+    intro:
+      'O Shader Tab exibe favoritos, destaques e fundos animados localmente no seu navegador. A extensão não envia favoritos, destaques nem registros de uso para o desenvolvedor ou para servidores de terceiros.',
+    dataHeading: 'Dados utilizados',
+    data: [
+      'Títulos, URLs, estrutura de pastas, datas de criação e datas de última abertura dos favoritos do Chrome, fornecidos pelo Chrome: para navegação, pesquisa e ordenação.',
+      'IDs dos favoritos escolhidos por você como destaques e a ordem deles: para exibir destaques.',
+      'Idioma, tema, categorias de fundos, filas de ordem aleatória, ordenação, visibilidade dos controles e atraso para ocultar: para salvar suas preferências.',
+      'Cache de favicons existente do Chrome: para exibir ícones dos favoritos mostrados no momento.',
+    ],
+    excluded:
+      'A extensão não lê conteúdo de páginas da web, senhas, cookies ou histórico completo de navegação, nem registra quais favoritos você abre. Ela não possui contas, anúncios, análises nem rastreadores.',
+    permissionsHeading: 'Permissões',
+    permissions: [
+      'Ler favoritos e detectar alterações. A extensão não cria, edita nem exclui favoritos do Chrome.',
+      'Salvar destaques e preferências no perfil atual do navegador.',
+      'Ler o cache local de favicons do Chrome. A extensão não faz rastreamento em massa de sites nem usa serviços de ícones de terceiros.',
+    ],
+    storageHeading: 'Armazenamento, compartilhamento e retenção',
+    storage: [
+      'Os destaques e as preferências permanecem no armazenamento local da extensão neste perfil do navegador. A extensão não os sincroniza entre dispositivos. O Chrome gerencia seus favoritos originais e seus próprios recursos de sincronização.',
+      'O desenvolvedor não recebe, vende, compartilha nem usa esses dados locais para publicidade. Eles permanecem até que você altere as configurações, remova destaques, limpe os dados da extensão ou desinstale a extensão. A desinstalação remove os dados da extensão, mas não exclui os favoritos do Chrome.',
+    ],
+    externalHeading: 'Sites e suporte',
+    external: [
+      'Clicar em um favorito ou no link de origem de um fundo abre o site que você escolheu. A própria política de privacidade desse site se aplica; o Shader Tab não anexa sua lista de destaques nem outros favoritos.',
+      'Se você enviar um e-mail para o suporte, recebemos o endereço de e-mail, a mensagem e os anexos fornecidos por você, apenas para atender à sua solicitação, não para publicidade. Não envie senhas nem outras informações sensíveis. Você pode nos pedir, no mesmo endereço, para excluir informações pessoais em mensagens de suporte, exceto quando a retenção for exigida por lei. O e-mail é processado por um provedor de serviços de e-mail.',
+    ],
+    choicesHeading: 'Suas escolhas',
+    choices:
+      'Você pode remover destaques, alterar preferências ou ocultar os controles de favoritos em Configurações, ou desativar ou desinstalar o Shader Tab no Chrome. Ocultar os controles altera apenas a visibilidade deles e não apaga destaques ou preferências salvos.',
+    updatesHeading: 'Atualizações da política',
+    updates:
+      'As atualizações alteram a data de vigência. Alterações significativas no tratamento de dados serão explicadas antes que o recurso correspondente seja ativado, com a obtenção de consentimento quando exigido.',
+    contactHeading: 'Contato',
+    contact: 'Desenvolvedor do Shader Tab:',
+    compliance:
+      'O uso e a transferência de informações recebidas das APIs do Google seguem a Política de Dados do Usuário da Chrome Web Store, incluindo seus requisitos de Uso Limitado.',
+    licenseIntro:
+      'Agradecimentos aos autores e colaboradores destes projetos. Suas licenças completas regem os direitos autorais e as condições de uso.',
+    dependencies: 'Dependências da aplicação',
+    notices: 'Avisos de direitos autorais e de licenças completas das dependências empacotadas',
+    versions: 'Inventário de versões',
+    inventory:
+      'O inventário é gerado a partir dos módulos incluídos na compilação, abrangendo dependências de tempo de execução como React, Base UI, dnd-kit e Hugeicons.',
+    backgrounds: 'Fundos e fontes',
+    adaptations:
+      'As adaptações locais do ThreeUI abrangem ciclo de vida de renderização, orçamentos de taxa de quadros e de resolução, e interações de ponteiro. Os shaders de plano do Shader Gradient foram portados para WebGL puro sem three.js.',
+  },
+  ru: {
+    name: 'Русский',
+    privacy: 'Политика конфиденциальности',
+    licenses: 'Сторонние лицензии',
+    date: 'Действует с 21 сентября 2026 года',
+    description:
+      'Спокойная новая вкладка с вашими закладками, личным избранным и атмосферными эффектами стекла.',
+    intro:
+      'Shader Tab отображает закладки, избранное и анимированные фоны локально в вашем браузере. Расширение не отправляет закладки, избранное или записи об использовании разработчику или на сторонние серверы.',
+    dataHeading: 'Используемые данные',
+    data: [
+      'Названия закладок Chrome, URL-адреса, структура папок, даты создания и даты последнего открытия, предоставляемые Chrome, — для просмотра, поиска и сортировки.',
+      'Идентификаторы выбранных вами избранных закладок и их порядок — для отображения избранного.',
+      'Язык, тема, категории фонов, очереди перемешивания, сортировка, видимость элементов управления и задержка скрытия — для сохранения ваших настроек.',
+      'Существующий кэш фавиконов Chrome — для отображения значков показываемых в данный момент закладок.',
+    ],
+    excluded:
+      'Расширение не читает содержимое веб-страниц, пароли, файлы cookie или полную историю просмотров, а также не записывает, какие закладки вы открываете. В нём нет учётных записей, рекламы, аналитики и трекеров.',
+    permissionsHeading: 'Разрешения',
+    permissions: [
+      'Чтение закладок и отслеживание изменений. Расширение не создаёт, не редактирует и не удаляет закладки Chrome.',
+      'Сохранение избранного и настроек в текущем профиле браузера.',
+      'Чтение локального кэша фавиконов Chrome. Расширение не сканирует веб-сайты массово и не использует сторонние сервисы значков.',
+    ],
+    storageHeading: 'Хранение, передача и сроки хранения',
+    storage: [
+      'Избранное и настройки остаются в локальном хранилище расширения в этом профиле браузера. Расширение не синхронизирует их между устройствами. Chrome управляет своими исходными закладками и собственными функциями синхронизации.',
+      'Разработчик не получает, не продаёт и не передаёт эти локальные данные, а также не использует их для рекламы. Они сохраняются до тех пор, пока вы не измените настройки, не уберёте закладки из избранного, не очистите данные расширения или не удалите расширение. Удаление расширения стирает данные расширения, но не удаляет закладки Chrome.',
+    ],
+    externalHeading: 'Веб-сайты и поддержка',
+    external: [
+      'Нажатие на закладку или ссылку на источник фона открывает выбранный вами веб-сайт. К нему применяется его собственная политика конфиденциальности; Shader Tab не прикрепляет ваш список избранного или другие закладки.',
+      'Если вы напишете в поддержку по электронной почте, мы получим предоставленные вами адрес электронной почты, сообщение и вложения только для обработки вашего запроса, а не для рекламы. Не отправляйте пароли или другую конфиденциальную информацию. По тому же адресу вы можете попросить нас удалить персональную информацию в сообщениях в поддержку, за исключением случаев, когда хранение требуется по закону. Электронные письма обрабатываются поставщиком услуг электронной почты.',
+    ],
+    choicesHeading: 'Ваш выбор',
+    choices:
+      'Вы можете убрать закладки из избранного, изменить параметры или скрыть элементы управления закладками в «Настройках», а также отключить или удалить Shader Tab в Chrome. Скрытие элементов управления меняет только их видимость и не стирает сохранённое избранное или настройки.',
+    updatesHeading: 'Обновления политики',
+    updates:
+      'Обновления изменяют дату вступления в силу. Существенные изменения в обработке данных будут разъяснены до включения соответствующей функции, а там, где это требуется, будет получено согласие.',
+    contactHeading: 'Контакты',
+    contact: 'Разработчик Shader Tab:',
+    compliance:
+      'Использование и передача информации, полученной из API Google, осуществляются в соответствии с Политикой в отношении пользовательских данных Интернет-магазина Chrome, включая её требования об ограниченном использовании.',
+    licenseIntro:
+      'Спасибо авторам и участникам этих проектов. Их полные лицензии регулируют авторские права и условия использования.',
+    dependencies: 'Зависимости приложения',
+    notices:
+      'Уведомления об авторских правах и полные тексты лицензий для зависимостей, включённых в пакет',
+    versions: 'Перечень версий',
+    inventory:
+      'Перечень формируется из модулей, включённых в сборку, и охватывает зависимости времени выполнения, такие как React, Base UI, dnd-kit и Hugeicons.',
+    backgrounds: 'Фоны и шрифты',
+    adaptations:
+      'Локальные адаптации ThreeUI охватывают жизненный цикл рендеринга, бюджеты частоты кадров и разрешения, а также взаимодействие с указателем. Шейдеры плоскости Shader Gradient портированы на чистый WebGL без three.js.',
+  },
+  pl: {
+    name: 'Polski',
+    privacy: 'Polityka prywatności',
+    licenses: 'Licencje stron trzecich',
+    date: 'Obowiązuje od 21 września 2026 r.',
+    description:
+      'Spokojna nowa karta z Twoimi zakładkami, osobistymi ulubionymi i nastrojowymi efektami szkła.',
+    intro:
+      'Shader Tab wyświetla zakładki, ulubione oraz animowane tła lokalnie w Twojej przeglądarce. Rozszerzenie nie przesyła zakładek, ulubionych ani rejestrów użytkowania do dewelopera ani na serwery podmiotów trzecich.',
+    dataHeading: 'Wykorzystywane dane',
+    data: [
+      'Tytuły zakładek Chrome, adresy URL, struktura folderów, daty utworzenia oraz daty ostatniego otwarcia udostępniane przez Chrome: do przeglądania, wyszukiwania i sortowania.',
+      'Identyfikatory wybranych przez Ciebie ulubionych zakładek oraz ich kolejność: do wyświetlania ulubionych.',
+      'Język, motyw, kategorie teł, kolejki losowania, sortowanie, widoczność elementów sterujących oraz opóźnienie ukrywania: do zapisywania Twoich preferencji.',
+      'Istniejąca pamięć podręczna ikon favicon w Chrome: do wyświetlania ikon obecnie pokazywanych zakładek.',
+    ],
+    excluded:
+      'Rozszerzenie nie odczytuje zawartości stron internetowych, haseł, plików cookie ani pełnej historii przeglądania, a także nie rejestruje, które zakładki otwierasz. Nie zawiera kont, reklam, analityki ani elementów śledzących.',
+    permissionsHeading: 'Uprawnienia',
+    permissions: [
+      'Odczytywanie zakładek i nasłuchiwanie zmian. Rozszerzenie nie tworzy, nie edytuje ani nie usuwa zakładek Chrome.',
+      'Zapisywanie ulubionych i preferencji w bieżącym profilu przeglądarki.',
+      'Odczytywanie lokalnej pamięci podręcznej ikon favicon w Chrome. Rozszerzenie nie przeszukuje masowo stron internetowych ani nie korzysta z usług podmiotów trzecich udostępniających ikony.',
+    ],
+    storageHeading: 'Przechowywanie, udostępnianie i retencja',
+    storage: [
+      'Ulubione i preferencje pozostają w lokalnej pamięci rozszerzenia w tym profilu przeglądarki. Rozszerzenie nie synchronizuje ich między urządzeniami. Chrome zarządza swoimi oryginalnymi zakładkami oraz własnymi funkcjami synchronizacji.',
+      'Deweloper nie otrzymuje, nie sprzedaje i nie udostępnia tych lokalnych danych ani nie wykorzystuje ich w celach reklamowych. Pozostają one zapisane do czasu, aż zmienisz ustawienia, usuniesz ulubione, wyczyścisz dane rozszerzenia lub odinstalujesz rozszerzenie. Odinstalowanie usuwa dane rozszerzenia, ale nie usuwa zakładek Chrome.',
+    ],
+    externalHeading: 'Strony internetowe i wsparcie',
+    external: [
+      'Kliknięcie zakładki lub linku do źródła tła otwiera wybraną przez Ciebie stronę internetową. Obowiązuje jej własna polityka prywatności; Shader Tab nie dołącza Twojej listy ulubionych ani innych zakładek.',
+      'Jeśli wyślesz wiadomość e-mail do wsparcia, otrzymamy adres e-mail, wiadomość i załączniki, które przekażesz, wyłącznie w celu obsługi Twojego zgłoszenia, a nie w celach reklamowych. Nie wysyłaj haseł ani innych wrażliwych informacji. Pod tym samym adresem możesz poprosić nas o usunięcie danych osobowych zawartych w wiadomościach do wsparcia, z wyjątkiem sytuacji, gdy ich przechowywanie jest wymagane przez prawo. Poczta e-mail jest obsługiwana przez dostawcę usług poczty elektronicznej.',
+    ],
+    choicesHeading: 'Twoje możliwości wyboru',
+    choices:
+      'Możesz usunąć ulubione, zmienić preferencje lub ukryć elementy sterujące zakładkami w Ustawieniach albo wyłączyć lub odinstalować Shader Tab w Chrome. Ukrycie elementów sterujących zmienia tylko ich widoczność i nie kasuje zapisanych ulubionych ani preferencji.',
+    updatesHeading: 'Aktualizacje polityki',
+    updates:
+      'Aktualizacje zmieniają datę wejścia w życie. Istotne zmiany w przetwarzaniu danych zostaną wyjaśnione przed włączeniem odpowiedniej funkcji, a tam, gdzie jest to wymagane, zostanie uzyskana zgoda.',
+    contactHeading: 'Kontakt',
+    contact: 'Deweloper Shader Tab:',
+    compliance:
+      'Wykorzystywanie i przekazywanie informacji otrzymanych z interfejsów API Google odbywa się zgodnie z Zasadami dotyczącymi danych użytkowników w Chrome Web Store, w tym z określonymi w nich wymogami dotyczącymi ograniczonego wykorzystania.',
+    licenseIntro:
+      'Podziękowania dla autorów i współtwórców tych projektów. Ich pełne licencje regulują prawa autorskie oraz warunki korzystania.',
+    dependencies: 'Zależności aplikacji',
+    notices:
+      'Informacje o prawach autorskich i pełne teksty licencji dla zależności zawartych w pakiecie',
+    versions: 'Wykaz wersji',
+    inventory:
+      'Wykaz jest generowany na podstawie modułów uwzględnionych w kompilacji i obejmuje zależności uruchomieniowe, takie jak React, Base UI, dnd-kit oraz Hugeicons.',
+    backgrounds: 'Tła i czcionki',
+    adaptations:
+      'Lokalne adaptacje ThreeUI obejmują cykl życia renderowania, budżety częstotliwości wyświetlania klatek i rozdzielczości oraz interakcje wskaźnika. Shadery płaszczyzn z Shader Gradient zostały przeniesione do czystego WebGL bez three.js.',
+  },
+  tr: {
+    name: 'Türkçe',
+    privacy: 'Gizlilik politikası',
+    licenses: 'Üçüncü taraf lisansları',
+    date: 'Yürürlük tarihi: 21 Eylül 2026',
+    description:
+      'Yer işaretleriniz, kişisel favorileriniz ve ambiyans cam efektleriyle sakin bir yeni sekme.',
+    intro:
+      'Shader Tab yer işaretlerini, favorileri ve animasyonlu arka planları tarayıcınızda yerel olarak görüntüler. Uzantı; yer işaretlerini, favorileri veya kullanım kayıtlarını geliştiriciye ya da üçüncü taraf sunucularına yüklemez.',
+    dataHeading: 'Kullanılan veriler',
+    data: [
+      "Chrome tarafından sağlanan Chrome yer işareti başlıkları, URL'leri, klasör yapısı, oluşturulma tarihleri ve son açılma tarihleri: göz atma, arama ve sıralama için.",
+      'Seçtiğiniz favori yer işaretlerinin kimlikleri ve sırası: favorileri görüntülemek için.',
+      'Dil, tema, arka plan kategorileri, karıştırma kuyrukları, sıralama, kontrol görünürlüğü ve gizleme gecikmesi: tercihlerinizi kaydetmek için.',
+      "Chrome'un mevcut favicon önbelleği: o anda gösterilen yer işaretlerinin simgelerini görüntülemek için.",
+    ],
+    excluded:
+      'Uzantı; web sayfası içeriklerini, şifreleri, çerezleri veya tam tarama geçmişini okumaz ve hangi yer işaretlerini açtığınızı kaydetmez. Hesap, reklam, analitik veya izleyici içermez.',
+    permissionsHeading: 'İzinler',
+    permissions: [
+      'Yer işaretlerini okumak ve değişiklikleri dinlemek. Uzantı, Chrome yer işaretlerini oluşturmaz, düzenlemez veya silmez.',
+      'Favorileri ve tercihleri mevcut tarayıcı profiline kaydetmek.',
+      "Chrome'un yerel favicon önbelleğini okumak. Uzantı, web sitelerini toplu olarak taramaz ve üçüncü taraf simge hizmetleri kullanmaz.",
+    ],
+    storageHeading: 'Depolama, paylaşım ve saklama',
+    storage: [
+      'Favoriler ve tercihler, bu tarayıcı profilindeki yerel uzantı depolama alanında kalır. Uzantı bunları cihazlar arasında senkronize etmez. Chrome, orijinal yer işaretlerini ve kendi senkronizasyon özelliklerini yönetir.',
+      'Geliştirici bu yerel verileri almaz, satmaz, paylaşmaz veya reklam amacıyla kullanmaz. Bu veriler; siz ayarları değiştirene, favorileri kaldırana, uzantı verilerini temizleyene veya uzantıyı kaldırana kadar kalır. Uzantıyı kaldırmak uzantı verilerini kaldırır ancak Chrome yer işaretlerini silmez.',
+    ],
+    externalHeading: 'Web siteleri ve destek',
+    external: [
+      'Bir yer işaretine veya arka plan kaynağı bağlantısına tıkladığınızda seçtiğiniz web sitesi açılır. İlgili sitenin kendi gizlilik politikası geçerlidir; Shader Tab, favoriler listenizi veya diğer yer işaretlerinizi iliştirmez.',
+      'Desteğe e-posta gönderirseniz sağladığınız e-posta adresini, mesajı ve ekleri reklam amacıyla değil, yalnızca talebinizi ele almak için alırız. Şifre veya başka hassas bilgiler göndermeyin. Saklamanın yasal olarak zorunlu olduğu durumlar dışında, aynı adresten bizden destek mesajlarındaki kişisel bilgileri silmemizi isteyebilirsiniz. E-postalar bir e-posta hizmet sağlayıcısı tarafından işlenir.',
+    ],
+    choicesHeading: 'Seçimleriniz',
+    choices:
+      "Ayarlar'da favorileri kaldırabilir, tercihleri değiştirebilir veya yer işareti kontrollerini gizleyebilir ya da Chrome'da Shader Tab'ı devre dışı bırakabilir veya kaldırabilirsiniz. Kontrolleri gizlemek yalnızca görünürlüklerini değiştirir ve kayıtlı favorileri veya tercihleri silmez.",
+    updatesHeading: 'Politika güncellemeleri',
+    updates:
+      'Güncellemeler yürürlük tarihini değiştirir. Veri işlemeye ilişkin önemli değişiklikler, ilgili özellik etkinleştirilmeden önce açıklanacak ve gerekli olduğu durumlarda onay alınacaktır.',
+    contactHeading: 'İletişim',
+    contact: 'Shader Tab geliştiricisi:',
+    compliance:
+      "Google API'lerinden alınan bilgilerin kullanımı ve aktarımı, Sınırlı Kullanım gereksinimleri dahil olmak üzere Chrome Web Mağazası Kullanıcı Verileri Politikası'na uyar.",
+    licenseIntro:
+      'Bu projelerin yazarlarına ve katkıda bulunanlara teşekkür ederiz. Tam lisansları, telif hakkı ve kullanım koşullarını düzenler.',
+    dependencies: 'Uygulama bağımlılıkları',
+    notices: 'Paketlenmiş bağımlılıklar için telif hakkı ve tam lisans bildirimleri',
+    versions: 'Sürüm envanteri',
+    inventory:
+      'Envanter, derlemeye dahil edilen modüllerden oluşturulur; React, Base UI, dnd-kit ve Hugeicons gibi çalışma zamanı bağımlılıklarını kapsar.',
+    backgrounds: 'Arka planlar ve yazı tipleri',
+    adaptations:
+      "ThreeUI'ın yerel uyarlamaları; işleme yaşam döngüsünü, kare hızı ile çözünürlük bütçelerini ve işaretçi etkileşimlerini kapsar. Shader Gradient'in düzlem gölgelendiricileri, three.js olmadan yalın WebGL'e taşınmıştır.",
+  },
 };

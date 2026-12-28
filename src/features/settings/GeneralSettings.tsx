@@ -1,7 +1,22 @@
 import { useI18n } from '../../i18n/react';
-import { isLanguage, LANGUAGE_NAMES, legalPath, LOCALES } from '../../i18n/core';
+import { isLanguage, legalPath, LOCALES, type Locale } from '../../i18n/core';
 import type { PreferenceUpdate, Preferences } from '../preferences/model';
 import { Row, Segmented } from './controls';
+
+const LANGUAGE_NAMES: Record<Locale, string> = {
+  en: 'English',
+  'zh-CN': '简体中文',
+  'zh-TW': '繁體中文',
+  ja: '日本語',
+  ko: '한국어',
+  fr: 'Français',
+  de: 'Deutsch',
+  es: 'Español',
+  'pt-BR': 'Português (Brasil)',
+  ru: 'Русский',
+  pl: 'Polski',
+  tr: 'Türkçe',
+};
 
 interface Props {
   preferences: Preferences;

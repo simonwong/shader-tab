@@ -9,7 +9,7 @@
     <a href="docs/development.md">Development</a> ·
     <a href="https://github.com/simonwong/shader-tab/issues">Feedback</a>
   </p>
-  <p><strong>15 background families · 42 variants · 8 languages</strong></p>
+  <p><strong>15 background families · 42 variants · 12 languages</strong></p>
 </div>
 
 ![Shader Tab showing a peach and lavender grain gradient with glass bookmark controls](docs/images/grain-gradient.png)
@@ -23,7 +23,7 @@ Shader Tab replaces Chrome’s new tab page with animated backgrounds and local 
 - **Your bookmarks, close by.** Browse and search Chrome’s bookmark folders, keep up to 10 favorites in the dock or behind the star, and drag to reorder them. Icons use Chrome’s existing favicon cache.
 - **Controls on your terms.** Show or hide favorites and bookmark navigation independently. Choose sorting and how quickly idle controls disappear.
 - **Considered rendering.** Drivers load on demand. Hidden tabs stop rendering and release their GPU context after 10 seconds. Reduced-motion settings use static backgrounds.
-- **Eight languages.** English, 简体中文, 繁體中文, 日本語, 한국어, Français, Deutsch, and Español. Follow your browser’s language or choose one in Settings.
+- **Twelve languages.** English, 简体中文, 繁體中文, 日本語, 한국어, Français, Deutsch, Español, Português (Brasil), Русский, Polski, and Türkçe. Follow your browser’s language or choose one in Settings.
 
 ## Pick a mood
 

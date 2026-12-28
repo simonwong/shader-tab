@@ -97,7 +97,8 @@
 /*
  * Han characters differ in shape between Chinese, Japanese and Korean, and the
  * first fallback that has a glyph wins, so each page language lists its own
- * system fonts first: macOS, then Windows.
+ * system fonts first: macOS, then Windows. Space Grotesk has no Cyrillic, so
+ * Russian takes the system font instead of a Chinese one.
  */
 :root:lang(zh-TW) {
   --font-ui:
@@ -113,6 +114,10 @@
 
 :root:lang(ko) {
   --font-ui: 'Space Grotesk Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+:root:lang(ru) {
+  --font-ui: 'Space Grotesk Variable', system-ui, 'Segoe UI', sans-serif;
 }
 
 :root,

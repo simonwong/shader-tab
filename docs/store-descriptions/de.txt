@@ -1,0 +1,33 @@
+Shader Tab ersetzt die Neuer-Tab-Seite von Chrome durch einen animierten Hintergrund und schnellen Zugriff auf Ihre Lesezeichen. Die Bedienelemente erscheinen, wenn Sie den Mauszeiger nahe an den unteren Seitenrand bewegen, und werden wieder ausgeblendet, sobald er stillsteht.
+
+Hintergründe
+• 15 Hintergrundfamilien mit 42 Varianten, darunter Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp und Water.
+• Bei einer Familie bleiben und in jedem neuen Tab eine andere Variante erhalten oder zufällig zwischen den Familien wechseln.
+• Einen Hintergrund anheften, der Ihnen gefällt, unerwünschte Varianten ausblenden oder in der Ecke der Seite zum nächsten wechseln. Ausgeblendete Varianten lassen sich in den Einstellungen wiederherstellen.
+• Helles, dunkles oder Systemdesign. Die Bewegung lässt sich auf Statisch, Sanft oder Lebhaft einstellen; außer bei Statisch folgen die Hintergründe dem Mauszeiger.
+
+Lesezeichen
+• Durch Ihre Chrome-Lesezeichenordner navigieren und sie durchsuchen.
+• Nach Chrome-Reihenfolge, Name, Hinzufügedatum oder letztem Öffnen sortieren.
+• Bis zu 10 Favoriten mit einem Klick griffbereit halten und durch Ziehen neu anordnen.
+• Favoriten als Symbole direkt im Dock anzeigen oder hinter dem Stern belassen. Beim ersten Start können Sie mit den Links aus Ihrer Lesezeichenleiste beginnen.
+• Website-Symbole stammen aus dem eigenen Favicon-Cache von Chrome. Es wird kein Drittanbieter-Dienst für Symbole verwendet.
+• Die Schaltflächen für Favoriten und Lesezeichen ein- oder ausblenden und festlegen, wie lange die Bedienelemente sichtbar bleiben.
+
+Navigationsseite
+• Ein optionaler Seitenstil, der Ihre Lesezeichen im neuen Tab als Gruppen in bis zu vier Spalten anordnet.
+• Eine Gruppe kann einem Chrome-Lesezeichenordner folgen und damit aktuell bleiben oder eine Liste enthalten, die Sie selbst zusammenstellen. Unterordner öffnen sich als Menüs.
+• Beim ersten Mal schlägt Shader Tab eine Navigationsseite aus Ihren Lesezeichen vor. Nicht gewünschte Gruppen einfach abwählen und den Rest hinzufügen.
+• Direkt auf der Seite bearbeiten: Gruppen und Lesezeichen durch Ziehen neu anordnen, Lesezeichen und Ordner aus der Lesezeichenliste hineinziehen, Gruppen umbenennen und Änderungen rückgängig machen.
+
+Leistung
+• Das Rendering stoppt, wenn der Tab nicht sichtbar ist. Die Bildrate sinkt im Akkubetrieb oder wenn das Fenster nicht im Fokus ist.
+• Wenn Ihr System auf reduzierte Bewegung eingestellt ist oder Chrome über keine Grafikbeschleunigung verfügt, zeigt der Hintergrund ein Standbild.
+
+Sprachen: Englisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Japanisch, Koreanisch, Französisch, Deutsch, Spanisch, brasilianisches Portugiesisch, Russisch, Polnisch und Türkisch.
+
+Datenschutz
+Shader Tab benötigt kein Konto und zeigt keine Werbung. Die Erweiterung enthält weder Analysefunktionen noch Tracking und funktioniert offline. Lesezeichen werden lokal gelesen und nie verändert oder hochgeladen. Favoriten, Ihre Navigationsseite und Einstellungen werden nur im aktuellen Chrome-Profil gespeichert und nicht synchronisiert. Beim Deinstallieren der Erweiterung werden diese Einstellungen entfernt; Ihre Chrome-Lesezeichen bleiben davon unberührt.
+
+Website: https://shadertab.moonunder.app/
+Support: support@moonunder.app

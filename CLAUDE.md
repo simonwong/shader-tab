@@ -19,7 +19,7 @@ A change is done when `pnpm check` passes. It is the CI gate: lint, format check
 Edit these; the rest derives from them.
 
 - `EFFECT_VARIANTS` in `src/effects/variants.ts`: every background variant. Shuffle storage, renderer dispatch, source badges, CSS fallbacks and the review scripts all read it.
-- `src/i18n/en.ts`: the `Messages` type the other seven locale files implement.
+- `src/i18n/en.ts`: the `Messages` type the other eleven locale files implement.
 - `scripts/localization/legal-copy.mjs`: `pnpm locales` generates `public/_locales/` and the legal HTML (`public/privacy.html`, `public/licenses.html`, `public/locales/**`) from it. `dev`, `build` and `zip` regenerate them on every run.
 - `src/effects/vendor/README.md`: the record of upstream renderer code and its local changes, covering `vendor/` and the ThreeUI ports in `drivers/arc-*.ts`. Those files keep their upstream copyright line and a "Modified by Shader Tab" note.
 

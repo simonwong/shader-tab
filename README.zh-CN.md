@@ -9,7 +9,7 @@
     <a href="docs/development.md">开发指南</a> ·
     <a href="https://github.com/simonwong/shader-tab/issues">问题反馈</a>
   </p>
-  <p><strong>15 类背景 · 42 种变体 · 8 种语言</strong></p>
+  <p><strong>15 类背景 · 42 种变体 · 12 种语言</strong></p>
 </div>
 
 ![Shader Tab：桃色与淡紫色颗粒渐变，底部显示玻璃书签控件](docs/images/grain-gradient.png)
@@ -23,7 +23,7 @@ Shader Tab 用动态背景和本地书签导航替换 Chrome 新标签页。移�
 - **书签就在手边。** 按 Chrome 文件夹浏览、搜索书签，最多 10 个常用书签可平铺在底栏或收在星标里，拖动调整顺序。图标读取 Chrome 已有缓存。
 - **自己决定显示什么。** 收藏和系统书签入口可独立隐藏，支持书签排序与控件隐藏延迟设置。
 - **按需使用资源。** 渲染器按需加载，标签页隐藏后停绘，10 秒后释放 GPU 上下文；系统减少动态效果时使用静态背景。
-- **八种界面语言。** 简体中文、繁體中文、English、日本語、한국어、Français、Deutsch、Español，支持跟随浏览器或手动选择。
+- **十二种界面语言。** 简体中文、繁體中文、English、日本語、한국어、Français、Deutsch、Español、Português (Brasil)、Русский、Polski、Türkçe，支持跟随浏览器或手动选择。
 
 ## 换一种心情
 

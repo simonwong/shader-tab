@@ -15,7 +15,7 @@ export const copy = {
     intro: '光慢慢流动，书签恰好在手边。<br>一个会呼吸的新标签页，让浏览从容一点。',
     primary: '在 Chrome 中安装',
     secondary: '探索背景',
-    version: 'Chrome 扩展 · 支持 8 种语言',
+    version: 'Chrome 扩展 · 支持 12 种语言',
     scene: '一点光，一点秩序。',
     live: '真实 shader 实时预览',
     try: '移动鼠标，轻轻拨动背景',
@@ -30,7 +30,7 @@ export const copy = {
     facts: [
       ['15', '种背景效果'],
       ['42', '种变体组合'],
-      ['08', '种界面语言'],
+      ['12', '种界面语言'],
     ],
     detailLabel: '少一点打扰',
     detailTitle: '只留下你需要的。',
@@ -81,7 +81,7 @@ export const copy = {
       ],
       [
         '可以调整语言和显示内容吗？',
-        '可以。在设置中切换简体中文、繁体中文、英文、日文、韩文、法文、德文或西班牙文，也可独立隐藏常用书签与系统书签入口。',
+        '可以。在设置中切换简体中文、繁体中文、英文、日文、韩文、法文、德文、西班牙文、巴西葡萄牙文、俄文、波兰文或土耳其文，也可独立隐藏常用书签与系统书签入口。',
       ],
       [
         '为什么更新后出现两个 Shader Tab？',
@@ -118,7 +118,7 @@ export const copy = {
       'Light in motion. Your favorite places within reach.<br>A calmer way to open your next tab.',
     primary: 'Add to Chrome',
     secondary: 'Explore backgrounds',
-    version: 'Chrome extension · 8 languages',
+    version: 'Chrome extension · 12 languages',
     scene: 'A little light. A little order.',
     live: 'Live shader preview',
     try: 'Move your pointer. Let the light follow.',
@@ -133,7 +133,7 @@ export const copy = {
     facts: [
       ['15', 'background effects'],
       ['42', 'variant combinations'],
-      ['08', 'interface languages'],
+      ['12', 'interface languages'],
     ],
     detailLabel: 'LESS IN THE WAY',
     detailTitle: 'Just what you came for.',
@@ -190,7 +190,7 @@ export const copy = {
       ],
       [
         'Can I change the language and controls?',
-        'Yes. Choose Simplified Chinese, Traditional Chinese, English, Japanese, Korean, French, German, or Spanish in Settings. Favorites and Chrome bookmark controls can each be hidden independently.',
+        'Yes. Choose Simplified Chinese, Traditional Chinese, English, Japanese, Korean, French, German, Spanish, Brazilian Portuguese, Russian, Polish, or Turkish in Settings. Favorites and Chrome bookmark controls can each be hidden independently.',
       ],
       [
         'Why do I see two copies after an update?',

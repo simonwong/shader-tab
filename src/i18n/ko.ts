@@ -1,5 +1,5 @@
 import type { Messages } from './en';
-export const ko: Messages = {
+const messages: Messages = {
   newTab: '새 탭',
   settings: '설정',
   closeSettings: '설정 닫기',
@@ -156,3 +156,4 @@ export const ko: Messages = {
   'effect.god-rays': '위에서 천천히 비치는 부드러운 빛줄기',
   'effect.water': '수영장 바닥에서 일렁이는 물빛',
 };
+export default messages;

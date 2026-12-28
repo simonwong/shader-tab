@@ -7,7 +7,7 @@ import { legalCopy } from './localization/legal-copy.mjs';
 
 const publicDir = new URL('../public/', import.meta.url);
 /** Language menu order; zh-CN lives at the extension root. */
-const locales = ['en', 'zh-CN', 'zh-TW', 'ja', 'ko', 'fr', 'de', 'es'];
+const locales = ['en', 'zh-CN', 'zh-TW', 'ja', 'ko', 'fr', 'de', 'es', 'pt-BR', 'ru', 'pl', 'tr'];
 const ROOT_LOCALE = 'zh-CN';
 const languageLabel = {
   en: 'Language',
@@ -18,6 +18,10 @@ const languageLabel = {
   fr: 'Langue',
   de: 'Sprache',
   es: 'Idioma',
+  'pt-BR': 'Idioma',
+  ru: 'Язык',
+  pl: 'Język',
+  tr: 'Dil',
 };
 const permissionNames = ['bookmarks', 'storage', 'favicon'];
 const licenseItems = [

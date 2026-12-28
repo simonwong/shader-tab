@@ -65,7 +65,7 @@ pnpm dev
 
 ## 官网
 
-官网包含中英文首页、15 类实时背景预览、常见问题，以及八种语言的隐私政策和第三方许可。公开页面不能读取 Chrome 书签。
+官网包含中英文首页、15 类实时背景预览、常见问题，以及十二种语言的隐私政策和第三方许可。公开页面不能读取 Chrome 书签。
 
 ```sh
 pnpm site:build
@@ -111,7 +111,7 @@ agent-browser install
 | `pnpm review:motion [id…]`                   | 开发服务 | 每个变体静止、指针、点击时一秒内的画面变化，超出动效上限时退出码为 1；`--theme night` 测夜间                                                                                         |
 | `pnpm review:board`                          | 开发服务 | 导航页：空白页的建议布局（取消勾选、添加、撤销）、列随窗口折叠、子文件夹菜单、编辑模式（书签面板、拖到新列、改名、从面板拖入书签和文件夹、撤销），以及输入法组字、焦点保持和拖放播报 |
 | `pnpm review:variants [id…]`                 | 自动构建 | 每个变体的日夜渲染、单类随机、窄屏设置                                                                                                                                               |
-| `pnpm review:locales`                        | 自动构建 | 八语切换、持久化、布局与离线政策页                                                                                                                                                   |
+| `pnpm review:locales`                        | 自动构建 | 全部语言切换、持久化、布局与离线政策页                                                                                                                                               |
 | `pnpm perf:measure [name]`                   | 自动构建 | 冷启动、各背景绘制次数、空闲帧率、后台 GPU 释放；结果写入 `artifacts/performance/<name>.json`                                                                                        |
 | `node scripts/measure-shaders.mjs`           | 开发服务 | 每个变体一帧的 GPU 时间，约一分钟；`--save <名称>` 保存，`--compare <名称>` 与之比较，`--theme night` 测夜间。需要真实 GPU，不要与其他任务同时运行                                   |
 | `node scripts/compare-shaders.mjs`           | 开发服务 | 用某个提交（`--against`，默认 HEAD）和当前源码各画一遍，逐像素比较；差别超过 `--allow` 时退出码为 1。`--theme` 选主题，`--scale` 选屏幕缩放                                          |

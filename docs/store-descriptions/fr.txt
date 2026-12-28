@@ -1,0 +1,33 @@
+Shader Tab remplace la page Nouvel onglet de Chrome par un arrière-plan animé et un accès rapide à vos favoris. Les commandes apparaissent lorsque vous déplacez le pointeur près du bas de la page et s’estompent quand il s’immobilise.
+
+Arrière-plans
+• 15 familles d’arrière-plans déclinées en 42 variantes, dont Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp et Water.
+• Gardez une même famille et obtenez une variante différente à chaque nouvel onglet, ou alternez aléatoirement entre les familles.
+• Épinglez un arrière-plan qui vous plaît, masquez les variantes dont vous ne voulez pas ou passez à l’arrière-plan suivant depuis le coin de la page. Les variantes masquées peuvent être restaurées dans les Paramètres.
+• Thème clair, sombre ou système. Mouvement réglable sur Fixe, Doux ou Vif ; les arrière-plans suivent le pointeur, sauf en mode Fixe.
+
+Favoris
+• Parcourez vos dossiers de favoris Chrome et recherchez à l’intérieur.
+• Triez selon l’ordre de Chrome, par nom, par date d’ajout ou par ouverture récente.
+• Gardez jusqu’à 10 Favoris à portée de clic et réorganisez-les par glisser-déposer.
+• Affichez vos Favoris sous forme d’icônes directement dans le Dock, ou gardez-les derrière l’étoile. Au premier lancement, vous pouvez commencer avec les liens de votre barre de favoris.
+• Les icônes des sites proviennent du cache de favicons propre à Chrome. Aucun service d’icônes tiers n’est utilisé.
+• Affichez ou masquez les boutons Favoris et Tous les favoris, et choisissez combien de temps les commandes restent visibles.
+
+Page de navigation
+• Un style de page optionnel qui dispose vos favoris par groupes sur le nouvel onglet, en quatre colonnes au maximum.
+• Un groupe peut suivre un dossier de favoris Chrome et rester à jour avec lui, ou contenir une liste que vous composez vous-même. Les sous-dossiers s’ouvrent sous forme de menus.
+• La première fois, Shader Tab propose une page de navigation à partir de vos favoris. Décochez les groupes dont vous ne voulez pas et ajoutez le reste.
+• Modifiez tout directement sur la page : faites glisser les groupes et les favoris pour les réorganiser, glissez-y des favoris et des dossiers depuis la liste Tous les favoris, renommez les groupes et annulez une action.
+
+Performances
+• Le rendu s’arrête quand l’onglet est masqué. La fréquence d’images diminue sur batterie ou lorsque la fenêtre n’est pas active.
+• Si votre système est configuré pour réduire les animations, ou si Chrome ne dispose pas d’accélération graphique, l’arrière-plan reste sur une image fixe.
+
+Langues : anglais, chinois simplifié, chinois traditionnel, japonais, coréen, français, allemand, espagnol, portugais du Brésil, russe, polonais et turc.
+
+Confidentialité
+Shader Tab ne nécessite aucun compte et n’affiche aucune publicité. L’extension n’intègre aucun outil d’analyse ni de suivi et fonctionne hors ligne. Les favoris sont lus localement et ne sont jamais modifiés ni téléversés. Vos Favoris, votre page de navigation et vos préférences sont enregistrés uniquement dans le profil Chrome actuel et ne sont pas synchronisés. La désinstallation de l’extension supprime ces paramètres ; vos favoris Chrome ne sont pas affectés.
+
+Site web : https://shadertab.moonunder.app/
+Assistance : support@moonunder.app

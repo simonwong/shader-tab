@@ -1,5 +1,5 @@
 import type { Messages } from './en';
-export const ja: Messages = {
+const messages: Messages = {
   newTab: '新しいタブ',
   settings: '設定',
   closeSettings: '設定を閉じる',
@@ -157,3 +157,4 @@ export const ja: Messages = {
   'effect.god-rays': '上から差し込むやわらかな光の筋',
   'effect.water': 'プールの底で揺れる水の光',
 };
+export default messages;
