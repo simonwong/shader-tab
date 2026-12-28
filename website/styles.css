@@ -71,6 +71,13 @@ h2,
 h3 {
   margin: 0;
 }
+/* No last line of one short word. */
+p {
+  text-wrap: pretty;
+}
+h2 {
+  text-wrap: balance;
+}
 img {
   display: block;
   max-width: 100%;
@@ -106,7 +113,7 @@ img {
   gap: 8px;
   font-size: 22px;
   font-weight: 600;
-  letter-spacing: -0.8px;
+  letter-spacing: -0.036em;
   white-space: nowrap;
 }
 .brand-dot {
@@ -134,6 +141,7 @@ img {
   border: 1px solid var(--line);
   padding: 4px 9px;
   border-radius: 5px;
+  white-space: nowrap;
 }
 .header-cta {
   display: flex;
@@ -155,9 +163,9 @@ img {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #746f66;
+  color: var(--muted);
   font-size: 11px;
-  letter-spacing: 1.8px;
+  letter-spacing: 0.16em;
   font-weight: 500;
 }
 .eyebrow > span {
@@ -169,7 +177,7 @@ img {
 h1 {
   font-size: clamp(54px, 6.1vw, 84px);
   font-weight: 500;
-  letter-spacing: -5px;
+  letter-spacing: -0.06em;
   line-height: 1.14;
   margin-top: 23px;
 }
@@ -177,7 +185,7 @@ h1 span {
   color: var(--orange);
 }
 html[lang='zh-CN'] h1 {
-  letter-spacing: -3px;
+  letter-spacing: -0.036em;
   font-weight: 550;
   line-height: 1.26;
 }
@@ -224,8 +232,8 @@ html[lang='zh-CN'] h1 {
   text-underline-offset: 5px;
 }
 .version {
-  color: #77746b;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 12px;
   margin-top: 15px;
 }
 .hero-aside {
@@ -236,9 +244,9 @@ html[lang='zh-CN'] h1 {
   align-self: center;
   margin-right: 5%;
   color: #a5a197;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
-  letter-spacing: 4px;
+  letter-spacing: 0.4em;
 }
 .pixel-mark {
   width: 132px;
@@ -282,14 +290,14 @@ html[lang='zh-CN'] h1 {
 .section-top h2 {
   font-size: 15px;
   font-weight: 500;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
 }
 .live-label {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
-  letter-spacing: 0.3px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
   color: var(--muted);
 }
 .live-label i {
@@ -338,14 +346,15 @@ html[lang='zh-CN'] h1 {
   align-items: center;
   justify-content: space-between;
   z-index: 2;
+  gap: 12px;
 }
 .preview-top {
   top: 23px;
 }
 .preview-caption {
-  font-size: 10px;
-  opacity: 0.7;
-  letter-spacing: 0.5px;
+  font-size: 11px;
+  opacity: 0.8;
+  letter-spacing: 0.05em;
 }
 .preview-options {
   display: flex;
@@ -370,7 +379,7 @@ html[lang='zh-CN'] h1 {
   height: 30px;
   padding: 0 10px;
   border-radius: 24px;
-  font-size: 10px;
+  font-size: 11px;
   color: inherit;
 }
 .preview-options svg {
@@ -427,7 +436,7 @@ html[lang='zh-CN'] h1 {
   background: rgb(255 255 255 / 40%);
 }
 .preview-source {
-  font-size: 9px;
+  font-size: 11px;
   padding: 5px 11px;
   border-radius: 30px;
 }
@@ -441,7 +450,7 @@ html[lang='zh-CN'] h1 {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 11px;
+  font-size: 12px;
   background: transparent;
   padding: 10px 13px;
   border: 1px solid transparent;
@@ -459,15 +468,16 @@ html[lang='zh-CN'] h1 {
   background: #f0ece4;
 }
 .effect-index {
-  font-size: 9px;
-  color: #8b867b;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .preview-hint {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #858076;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 12px;
   margin-top: 15px;
   padding-bottom: 24px;
   border-bottom: 1px solid var(--line);
@@ -489,7 +499,7 @@ html[lang='zh-CN'] h1 {
   color: #29251f;
   box-shadow: 0 10px 35px #16121f25;
   backdrop-filter: blur(16px);
-  font-size: 11px;
+  font-size: 12px;
 }
 .demo-popover[hidden] {
   display: none;
@@ -531,25 +541,25 @@ html[lang='zh-CN'] h1 {
 .facts strong {
   font-size: 38px;
   font-weight: 400;
-  letter-spacing: -2px;
+  letter-spacing: -0.05em;
 }
 .facts div span {
-  font-size: 11px;
+  font-size: 12px;
   color: #6e695f;
 }
 .facts-note {
   margin-left: auto;
-  color: #959085;
-  font-size: 9px;
+  color: var(--muted);
+  font-size: 11px;
   line-height: 1.8;
-  letter-spacing: 1px;
+  letter-spacing: 0.1em;
 }
 .details {
   padding-top: 16px;
 }
 .section-title {
   font-size: 38px;
-  letter-spacing: -1.5px;
+  letter-spacing: -0.04em;
   font-weight: 500;
   line-height: 1.35;
   margin-top: 17px;
@@ -687,22 +697,23 @@ html[lang='zh-CN'] h1 {
   top: 20px;
 }
 .privacy .feature-art small {
-  font-size: 8px;
-  letter-spacing: 1.8px;
-  color: #708370;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #566956;
 }
 .feature-copy {
   position: relative;
   padding-top: 23px;
 }
 .section-number {
-  font-size: 9px;
-  color: #90897c;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .feature h3 {
   font-size: 19px;
   font-weight: 500;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.03em;
   margin: 8px 0 12px;
 }
 .feature p {
@@ -730,8 +741,8 @@ html[lang='zh-CN'] h1 {
 }
 .install-intro > small {
   display: block;
-  color: #878070;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: 12px;
   margin-top: 12px;
 }
 .coming-soon {
@@ -751,8 +762,9 @@ html[lang='zh-CN'] h1 {
 }
 .steps article > span {
   font-size: 11px;
-  color: #958b7d;
+  color: var(--muted);
   margin-top: 4px;
+  font-variant-numeric: tabular-nums;
 }
 .steps h3 {
   font-size: 16px;
@@ -765,13 +777,13 @@ html[lang='zh-CN'] h1 {
   line-height: 1.85;
 }
 .steps code {
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .steps .update-note {
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 16px;
-  color: #938879;
+  color: var(--muted);
 }
 .faq {
   display: grid;
@@ -810,7 +822,7 @@ html[lang='zh-CN'] h1 {
 .faq details p {
   font-size: 12px;
   line-height: 1.9;
-  color: #7d7468;
+  color: var(--muted);
   margin-top: 15px;
   padding-right: 28px;
 }
@@ -824,7 +836,7 @@ html[lang='zh-CN'] h1 {
 .closing h2 {
   font-size: 30px;
   font-weight: 500;
-  letter-spacing: -1px;
+  letter-spacing: -0.035em;
   margin: 17px 0 19px;
 }
 .site-footer {
@@ -839,20 +851,20 @@ html[lang='zh-CN'] h1 {
   font-size: 19px;
 }
 .site-footer p {
-  font-size: 11px;
-  color: #8d8376;
+  font-size: 12px;
+  color: var(--muted);
   margin-top: 8px;
 }
 .site-footer small {
-  font-size: 10px;
-  color: #9c9285;
+  font-size: 11px;
+  color: var(--muted);
   display: block;
   margin-top: 19px;
 }
 .site-footer nav {
   display: flex;
   gap: 25px;
-  font-size: 11px;
+  font-size: 12px;
   color: #756b5e;
 }
 .site-footer nav a {
@@ -950,14 +962,13 @@ section[id] {
     display: none;
   }
   .header-cta {
-    font-size: 11px;
     gap: 7px;
   }
   .header-end {
     gap: 12px;
   }
   .language {
-    font-size: 10px;
+    font-size: 11px;
     padding: 3px 6px;
   }
   .hero {
@@ -969,16 +980,10 @@ section[id] {
   }
   h1 {
     font-size: 58px;
-    letter-spacing: -3.5px;
     line-height: 1.08;
   }
   html[lang='zh-CN'] h1 {
     font-size: 48px;
-    letter-spacing: -2px;
-  }
-  .eyebrow {
-    font-size: 10px;
-    letter-spacing: 1.5px;
   }
   .hero-copy {
     font-size: 13px;
@@ -998,9 +1003,8 @@ section[id] {
     font-size: 13px;
   }
   .live-label {
-    font-size: 8px;
     gap: 5px;
-    padding-top: 4px;
+    padding-top: 2px;
   }
   .preview-shell {
     padding: 5px;
@@ -1019,8 +1023,6 @@ section[id] {
     top: 15px;
   }
   .preview-caption {
-    font-size: 8px;
-    max-width: 100px;
     line-height: 1.5;
   }
   .preview-options {
@@ -1029,14 +1031,12 @@ section[id] {
   .preview-options button {
     height: 28px;
     padding: 0 7px;
-    font-size: 9px;
   }
   .preview-bottom {
     bottom: 18px;
   }
   .preview-source {
-    font-size: 7px;
-    max-width: 94px;
+    max-width: 110px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1052,15 +1052,10 @@ section[id] {
     margin-top: 15px;
   }
   .effect-picker button {
-    font-size: 10px;
     gap: 6px;
     padding: 8px 9px;
   }
-  .effect-index {
-    font-size: 8px;
-  }
   .preview-hint {
-    font-size: 10px;
     padding-bottom: 18px;
   }
   .facts {
@@ -1077,11 +1072,10 @@ section[id] {
     font-size: 33px;
   }
   .facts div span {
-    font-size: 9px;
+    font-size: 11px;
   }
   .section-title {
     font-size: 29px;
-    letter-spacing: -1px;
   }
   .features {
     grid-template-columns: 1fr;
@@ -1145,9 +1139,6 @@ section[id] {
   .site-footer nav {
     flex-wrap: wrap;
     gap: 22px;
-  }
-  .site-footer p {
-    font-size: 10px;
   }
   .site-footer small {
     margin-top: 12px;
