@@ -99,7 +99,7 @@ function SortableRow({
     return (
       <li className="pinned-leaving" aria-hidden="true">
         <span className="drag-handle">
-          <HugeiconsIcon icon={DragDropVerticalIcon} size={16} />
+          <HugeiconsIcon icon={DragDropVerticalIcon} size={16} strokeWidth={1.8} />
         </span>
         <SiteMark bookmark={bookmark} size="small" />
         <span className="truncate">{bookmark.title}</span>
@@ -120,7 +120,7 @@ function SortableRow({
         className="drag-handle"
         aria-label={t('dragLabel', { title: bookmark.title })}
       >
-        <HugeiconsIcon aria-hidden="true" icon={DragDropVerticalIcon} size={16} />
+        <HugeiconsIcon aria-hidden="true" icon={DragDropVerticalIcon} size={16} strokeWidth={1.8} />
       </button>
       <SiteMark bookmark={bookmark} size="small" />
       <span className="truncate">{bookmark.title}</span>

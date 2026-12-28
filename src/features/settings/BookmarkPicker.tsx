@@ -52,7 +52,13 @@ function FolderRow({ entry, depth, ...props }: FolderProps) {
             className="folder-chevron"
             size={12}
           />
-          <HugeiconsIcon aria-hidden="true" icon={open ? FolderOpenIcon : Folder01Icon} size={16} />
+          {/* At 16px the default stroke is exactly 1px wide, which Chrome draws with gaps at 1x. */}
+          <HugeiconsIcon
+            aria-hidden="true"
+            icon={open ? FolderOpenIcon : Folder01Icon}
+            size={16}
+            strokeWidth={1.8}
+          />
           <span className="truncate">{entry.title}</span>
           <small>{entry.count}</small>
         </summary>

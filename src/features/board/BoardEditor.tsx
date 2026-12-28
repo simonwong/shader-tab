@@ -291,7 +291,12 @@ function EditGroup({
           className="drag-handle"
           aria-label={t('dragLabel', { title: shownTitle })}
         >
-          <HugeiconsIcon aria-hidden="true" icon={DragDropVerticalIcon} size={16} />
+          <HugeiconsIcon
+            aria-hidden="true"
+            icon={DragDropVerticalIcon}
+            size={16}
+            strokeWidth={1.8}
+          />
         </button>
         {group.kind === 'folder' && (
           <span
