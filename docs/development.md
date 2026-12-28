@@ -43,7 +43,7 @@ pnpm dev
 
 生产目录为 `.output/chrome-mv3`，ZIP 为 `.output/shader-tab-<version>-chrome.zip`。开发截图、设计素材和官网不进入扩展包。
 
-构建校验检查 manifest、权限、生产环境隔离、首屏 JS 预算、动态加载的设置与渲染器、随包图片（每个背景类别日夜各一张设置缩略图，合计小于 100 KB，另加一张小于 80 KB 的 Fluted Glass 照片），以及实际打包依赖的许可声明；three.js 及 ShaderGradient 的 React 包不得出现在依赖清单中。测试范围和运行环境限制见[验证记录](verification.md)与[性能记录](performance.md)。
+构建校验检查 manifest、权限、生产环境隔离、首屏包含的依赖和源文件、动态加载的设置与渲染器、随包图片（每个背景类别日夜各一张设置缩略图，合计小于 100 KB，另加一张小于 80 KB 的 Fluted Glass 照片），以及实际打包依赖的许可声明；three.js 及 ShaderGradient 的 React 包不得出现在依赖清单中。测试范围和运行环境限制见[验证记录](verification.md)与[性能记录](performance.md)。
 
 ## 更新本地安装
 

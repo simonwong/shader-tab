@@ -4,9 +4,29 @@ import { createHash } from 'node:crypto';
 import { loadVariants } from './lib/variants.mjs';
 
 const root = new URL('../.output/chrome-mv3/', import.meta.url);
-// First-screen JS: the entry plus the chunks it imports statically, which newtab.html preloads.
-// The single 0.6.0 entry was 253 KB; the budget leaves about 5% headroom.
-const ENTRY_BUDGET = 265_000;
+/*
+ * First-screen JS is the entry plus the chunks it imports statically, which
+ * newtab.html preloads. What may be in it is a list, not a size: these packages
+ * and any source file outside the lazy ones. Adding to either list is a decision
+ * to make every new tab load more. The size only backs this up, for growth
+ * inside what is allowed; it was 265 KB when it was set.
+ */
+const FIRST_SCREEN_PACKAGES = [
+  '@hugeicons/core-free-icons',
+  '@hugeicons/react',
+  'react',
+  'react-dom',
+  'scheduler',
+];
+const LAZY_SOURCES = [
+  /^src\/features\/(settings|onboarding)\//,
+  /^src\/features\/board\/(?!model\.ts$)/,
+  /^src\/features\/navigation\/BookmarkMenu/,
+  /^src\/effects\/(drivers|vendor)\//,
+  /^src\/components\/glass-motion\.ts$/,
+  /^src\/i18n\/(?!(core|en)\.ts$|react\.tsx$)/,
+];
+const FIRST_SCREEN_LIMIT = 300_000;
 const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
 assert.equal(manifest.manifest_version, 3);
 assert.equal(manifest.default_locale, 'en');
@@ -73,9 +93,25 @@ assert.ok(firstScreen.includes(`chunks/${entry}`), 'newtab.html must load the en
 const firstScreenBytes = (
   await Promise.all(firstScreen.map(file => stat(new URL(file, root))))
 ).reduce((sum, file) => sum + file.size, 0);
+const contents = JSON.parse(await readFile(new URL('../first-screen.json', root), 'utf8'));
+assert.deepEqual(
+  contents.files.toSorted(),
+  firstScreen.toSorted(),
+  '.output/first-screen.json is from another build; run `pnpm build`',
+);
+assert.deepEqual(
+  contents.packages.filter(name => !FIRST_SCREEN_PACKAGES.includes(name)),
+  [],
+  'These packages must not load with the first screen; import what uses them dynamically',
+);
+assert.deepEqual(
+  contents.sources.filter(file => LAZY_SOURCES.some(lazy => lazy.test(file))),
+  [],
+  'These source files must load through dynamic import, not with the first screen',
+);
 assert.ok(
-  firstScreenBytes < ENTRY_BUDGET,
-  `First-screen JS (${firstScreen.length} files, ${firstScreenBytes} B) exceeds the ${ENTRY_BUDGET / 1000} KB raw budget`,
+  firstScreenBytes < FIRST_SCREEN_LIMIT,
+  `First-screen JS (${firstScreen.length} files, ${firstScreenBytes} B) exceeds ${FIRST_SCREEN_LIMIT / 1000} KB`,
 );
 const lazyImport = chunk =>
   ['"', "'", '`'].some(quote =>
@@ -86,8 +122,6 @@ assert.ok(lazyImport(bookmarkMenu), 'The bookmark menu must load through dynamic
 assert.ok(lazyImport(onboarding), 'Onboarding must load through dynamic import');
 assert.ok(lazyImport(board), 'The navigation page must load through dynamic import');
 assert.ok(lazyImport(glassMotion), 'The glass motion must load through dynamic import');
-for (const lazy of [settings, bookmarkMenu, onboarding, board, glassMotion])
-  assert.ok(!firstScreen.includes(`chunks/${lazy}`), `${lazy} must not load with the first screen`);
 console.log(
   `Manifest V3, permissions, ${firstScreenBytes} B of first-screen JS and production isolation verified.`,
 );

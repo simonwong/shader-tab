@@ -1,12 +1,13 @@
 import { defineConfig } from 'wxt';
 import { bundledLicenses } from './scripts/bundled-licenses';
+import { firstScreen } from './scripts/first-screen';
 
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
   imports: false,
   vite: () => ({
-    plugins: [bundledLicenses()],
+    plugins: [bundledLicenses(), firstScreen()],
     resolve: { dedupe: ['react', 'react-dom'] },
   }),
   manifestVersion: 3,

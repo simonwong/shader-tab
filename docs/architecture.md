@@ -129,7 +129,7 @@
 
 液态玻璃会回应指针（`glass-motion.ts`）：悬停时变大，按下时变得更大并从按压点亮起，按住拖动时跟手拉伸，松手后回弹。只改宿主元素内联的 `scale`、`translate` 和 `.glass-light` 层的不透明度，弹簧在动时才跑 rAF，静止后样式清空。这个模块不进首屏：`LiquidGlassPanel` 在指针或焦点第一次进入、或空闲时（最迟 4 秒）通过 `import('./glass-motion')` 加载。系统减少动态效果时只保留按压光。设置的选中块（分页、分段选择、页面风格、首次引导的布局选项）由 `SelectionMark` 或 Base UI 的 `Tabs.Indicator` 以 `--ease-spring` 滑动；书签菜单、收藏托盘和设置面板从打开它们的按钮长出来，设置面板的 `transform-origin` 在弹窗挂载时按打开它的控件计算。
 
-设置与 dnd-kit 独立为懒加载分块，首次打开才加载。设置分块在扩展包内，加载时不显示占位；分块不可用时可关闭提示或刷新恢复。书签菜单（含 Base UI Menu）也是独立分块：`Dock.tsx` 在空闲时（最迟 4 秒）通过 `import('./BookmarkMenu')` 预取，指针移入或聚焦底栏时立即加载。书签菜单每次显示 80 项，书签树每个展开分支每批显示 40 项，防止大量书签产生无界首屏 DOM。首次引导卡片（`src/features/onboarding/`）同样不进首屏：`App.tsx` 只在数据就绪且 `onboarding` 为 true 时通过 `import()` 加载，书签栏候选的计算也在该分块内。`check-build.mjs` 约束首屏 JS（入口及其静态导入的分块）小于 265 KB，并检查设置、书签菜单、首次引导、导航页和玻璃动效仍使用动态导入。
+设置与 dnd-kit 独立为懒加载分块，首次打开才加载。设置分块在扩展包内，加载时不显示占位；分块不可用时可关闭提示或刷新恢复。书签菜单（含 Base UI Menu）也是独立分块：`Dock.tsx` 在空闲时（最迟 4 秒）通过 `import('./BookmarkMenu')` 预取，指针移入或聚焦底栏时立即加载。书签菜单每次显示 80 项，书签树每个展开分支每批显示 40 项，防止大量书签产生无界首屏 DOM。首次引导卡片（`src/features/onboarding/`）同样不进首屏：`App.tsx` 只在数据就绪且 `onboarding` 为 true 时通过 `import()` 加载，书签栏候选的计算也在该分块内。首屏 JS 指入口及其静态导入的分块。构建时 `scripts/first-screen.ts` 把其中的依赖包和源文件记到 `.output/first-screen.json`（不进扩展包），`check-build.mjs` 据此检查内容：依赖包只能是 `FIRST_SCREEN_PACKAGES` 里的几个，源文件不能命中 `LAZY_SOURCES`（设置、首次引导、导航页、书签菜单、渲染器、玻璃动效、英文以外的语言包）。新增懒加载模块时在 `LAZY_SOURCES` 加一行。大小上限 300 KB 只作兜底，防止名单内的代码无限增长。
 
 ## 权限与生产包
 
