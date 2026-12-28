@@ -161,5 +161,7 @@ const messages: Messages = {
   'effect.smoke-ring': 'Un anneau de fumée encadre la page et laisse le centre libre',
   'effect.god-rays': 'Une lumière douce qui tombe d’en haut en rayons lents',
   'effect.water': 'La lumière qui ondule au fond d’une piscine',
+  'effect.gradient-ribbon':
+    'Un large ruban de couleur en grain, en fils, en fumée ou en métal liquide',
 };
 export default messages;

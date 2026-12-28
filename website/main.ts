@@ -40,6 +40,7 @@ const variants: Record<EffectId, string> = {
   'smoke-ring': 'halo',
   'god-rays': 'dawn',
   water: 'pool',
+  'gradient-ribbon': 'thread',
 };
 let effect: EffectId = 'grain-gradient',
   theme: Theme = 'day';

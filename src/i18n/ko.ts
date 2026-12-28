@@ -155,5 +155,6 @@ const messages: Messages = {
   'effect.smoke-ring': '가운데를 비워 두고 페이지를 감싸는 연기 고리',
   'effect.god-rays': '위에서 천천히 비치는 부드러운 빛줄기',
   'effect.water': '수영장 바닥에서 일렁이는 물빛',
+  'effect.gradient-ribbon': '입자, 실, 연기, 액체 금속 질감으로 흐르는 넓은 색 띠',
 };
 export default messages;

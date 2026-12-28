@@ -9,7 +9,7 @@
     <a href="docs/development.md">开发指南</a> ·
     <a href="https://github.com/simonwong/shader-tab/issues">问题反馈</a>
   </p>
-  <p><strong>15 类背景 · 42 种变体 · 12 种语言</strong></p>
+  <p><strong>16 类背景 · 46 种变体 · 12 种语言</strong></p>
 </div>
 
 ![Shader Tab：桃色与淡紫色颗粒渐变，底部显示玻璃书签控件](docs/images/grain-gradient.png)
@@ -36,23 +36,24 @@ Shader Tab 用动态背景和本地书签导航替换 Chrome 新标签页。移�
   </tr>
 </table>
 
-| 背景            | 画面特点                     | 使用框架          |
-| --------------- | ---------------------------- | ----------------- |
-| Grain Gradient  | 柔和色彩与细腻颗粒           | Paper Shaders     |
-| Shader Gradient | 缓慢起伏的低饱和色彩褶皱     | ShaderGradient    |
-| Dithering       | 网点渐变与复古纹理           | Paper Shaders     |
-| Fluted Glass    | 棱纹玻璃在花卉照片上缓慢滑动 | Paper Shaders     |
-| Pixel Field     | 缓慢胀缩的抖动像素网格       | 原创 WebGL shader |
-| Predictive Arc  | 弧线、粒子、丝带与场景变体   | ThreeUI           |
-| Mesh Gradient   | 色块缓慢漂移、彼此交融       | Paper Shaders     |
-| Warp            | 缓慢弯折的大理石、丝绸与格纹 | Paper Shaders     |
-| Simplex Noise   | 像等高线地图的分层色阶       | Paper Shaders     |
-| Perlin Noise    | 柔和的双色雾气缓缓飘过       | Paper Shaders     |
-| Neuro Noise     | 细细发光的丝网               | Paper Shaders     |
-| Dot Orbit       | 小圆点各自绕着原位转动       | Paper Shaders     |
-| Smoke Ring      | 一圈烟雾框住页面，中间留空   | Paper Shaders     |
-| God Rays        | 从上方缓缓照下的柔和光束     | Paper Shaders     |
-| Water           | 泳池底部晃动的水光           | Paper Shaders     |
+| 背景            | 画面特点                           | 使用框架          |
+| --------------- | ---------------------------------- | ----------------- |
+| Grain Gradient  | 柔和色彩与细腻颗粒                 | Paper Shaders     |
+| Shader Gradient | 缓慢起伏的低饱和色彩褶皱           | ShaderGradient    |
+| Dithering       | 网点渐变与复古纹理                 | Paper Shaders     |
+| Fluted Glass    | 棱纹玻璃在花卉照片上缓慢滑动       | Paper Shaders     |
+| Pixel Field     | 缓慢胀缩的抖动像素网格             | 原创 WebGL shader |
+| Predictive Arc  | 弧线、粒子、丝带与场景变体         | ThreeUI           |
+| Mesh Gradient   | 色块缓慢漂移、彼此交融             | Paper Shaders     |
+| Warp            | 缓慢弯折的大理石、丝绸与格纹       | Paper Shaders     |
+| Simplex Noise   | 像等高线地图的分层色阶             | Paper Shaders     |
+| Perlin Noise    | 柔和的双色雾气缓缓飘过             | Paper Shaders     |
+| Neuro Noise     | 细细发光的丝网                     | Paper Shaders     |
+| Dot Orbit       | 小圆点各自绕着原位转动             | Paper Shaders     |
+| Smoke Ring      | 一圈烟雾框住页面，中间留空         | Paper Shaders     |
+| God Rays        | 从上方缓缓照下的柔和光束           | Paper Shaders     |
+| Water           | 泳池底部晃动的水光                 | Paper Shaders     |
+| Gradient Ribbon | 颗粒、丝线、烟雾或金属质感的宽色带 | 原创 WebGL shader |
 
 以上为实际扩展截图。前往[官网体验动态背景](https://shadertab.moonunder.app/#effects)，或查看[完整变体清单](docs/effect-variants.md)。
 
@@ -113,7 +114,7 @@ pnpm zip
 | [开发指南](docs/development.md)     | 本地环境、构建产物、官网与验证 |
 | [架构](docs/architecture.md)        | 数据边界、存储与渲染生命周期   |
 | [背景实现](docs/shaders.md)         | Shader 接入与来源              |
-| [变体清单](docs/effect-variants.md) | 42 种变体与随机规则            |
+| [变体清单](docs/effect-variants.md) | 46 种变体与随机规则            |
 | [性能记录](docs/performance.md)     | 渲染预算与实测结果             |
 
 ## 致谢

@@ -102,7 +102,14 @@ for (const license of [
   'liquid-glass-ui.txt',
 ])
   await access(new URL(`licenses/${license}`, root));
-for (const renderer of ['paper-', 'shader-gradient-', 'fluted-glass-', 'pixel-blast-', 'arc-'])
+for (const renderer of [
+  'paper-',
+  'shader-gradient-',
+  'fluted-glass-',
+  'pixel-blast-',
+  'arc-',
+  'gradient-ribbon-',
+])
   assert.ok(
     chunks.some(file => file.startsWith(renderer)),
     `Missing lazy renderer: ${renderer}`,

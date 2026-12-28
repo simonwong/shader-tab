@@ -123,6 +123,7 @@ export interface ShaderCallbacks {
   frame: (seconds: number, pointer: Pointer, delta: number) => void;
   move?: (pointer: Pointer) => void;
   click?: (pointer: Pointer) => void;
+  setMotion?: EffectDriver['setMotion'];
   /** Issues the draw calls; defaults to the fullscreen triangle. */
   draw?: () => void;
 }
@@ -246,6 +247,7 @@ export function mountShader(host: HTMLElement, spec: ShaderSpec): EffectDriver {
       },
       move: callbacks.move,
       click: callbacks.click,
+      setMotion: callbacks.setMotion,
       dispose,
     };
   } catch (error) {

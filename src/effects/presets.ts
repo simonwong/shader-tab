@@ -15,6 +15,7 @@ export const EFFECT_IDS = [
   'smoke-ring',
   'god-rays',
   'water',
+  'gradient-ribbon',
 ] as const;
 /**
  * The families up to 0.6.0. Every version knows them, so a stored pool without
@@ -30,15 +31,16 @@ export const FIRST_EFFECT_IDS: readonly EffectId[] = [
   'data-pixel-arc',
 ];
 export type EffectId = (typeof EFFECT_IDS)[number];
-type Palette = readonly [string, string, string];
+/** A family's or variant's colours, most characteristic first. */
+type Colors = readonly [string, ...string[]];
 export interface EffectPreset {
   id: EffectId;
   name: string;
   source: string;
   sourceName: string;
   base: Record<Theme, string>;
-  day: Palette;
-  night: Palette;
+  day: Colors;
+  night: Colors;
 }
 /**
  * Colours of the Paper families that draw several shader colours over a ground,
@@ -47,12 +49,14 @@ export interface EffectPreset {
  */
 export interface VariantPalette {
   back: string;
-  colors: readonly string[];
+  colors: Colors;
 }
 type ThemedPalette = Record<Theme, VariantPalette>;
-const palette = (day: [string, ...string[]], night: [string, ...string[]]): ThemedPalette => ({
-  day: { back: day[0], colors: day.slice(1) },
-  night: { back: night[0], colors: night.slice(1) },
+type Listed = [back: string, ...colors: [string, ...string[]]];
+const listed = ([back, ...colors]: Listed): VariantPalette => ({ back, colors });
+const palette = (day: Listed, night: Listed): ThemedPalette => ({
+  day: listed(day),
+  night: listed(night),
 });
 export const PAPER_PALETTES: Partial<Record<EffectId, Record<string, ThemedPalette>>> = {
   // Mesh gradients have no ground: `back` only paints the static background.
@@ -119,29 +123,42 @@ export const PAPER_PALETTES: Partial<Record<EffectId, Record<string, ThemedPalet
   // Highlight colour of the caustics.
   water: { pool: palette(['#dce8e8', '#ffffff'], ['#0c1a22', '#5a8f9c']) },
 };
-/** A Paper family whose fallback colours come from its first variant's palette. */
-function paperFamily(id: EffectId, name: string): EffectPreset {
-  const first = Object.values(PAPER_PALETTES[id]!)[0]!;
-  const three = (theme: Theme) => {
-    const { back, colors } = first[theme];
-    return [colors[0] ?? back, colors[1] ?? colors[0] ?? back, colors[2] ?? back] as const;
-  };
-  return {
-    id,
-    sourceName: 'Paper Shaders',
-    source: `https://shaders.paper.design/${id}`,
-    name,
-    base: { day: first.day.back, night: first.night.back },
-    day: three('day'),
-    night: three('night'),
-  };
+/**
+ * Gradient Ribbon per variant: the ground and the colour that stands for the
+ * band in the static background. The band's own colours load with the driver.
+ */
+export const RIBBON_PALETTES: Record<string, ThemedPalette> = {
+  grain: palette(['#eff2ec', '#7fc4bd'], ['#03121a', '#0e86d4']),
+  thread: palette(['#f3eee6', '#c0709a'], ['#07080f', '#ff8f2b']),
+  smoke: palette(['#f4eee8', '#f0a58f'], ['#10070c', '#d8443c']),
+  metal: palette(['#edf0f5', '#8ea4d8'], ['#050817', '#1f4bff']),
+};
+/** The name an id spells: `mesh-gradient` is Mesh Gradient. */
+export function titleOf(id: string): string {
+  return id.replace(
+    /(^|[- ])([a-z])/g,
+    (_match, prefix: string, letter: string) =>
+      `${prefix === '-' ? ' ' : prefix}${letter.toUpperCase()}`,
+  );
 }
+const paper = (id: EffectId) => ({
+  id,
+  name: titleOf(id),
+  sourceName: 'Paper Shaders',
+  source: `https://shaders.paper.design/${id}`,
+});
+/** The colours of a family whose variants have their own: those of the first variant. */
+function firstPalette(palettes: Record<string, ThemedPalette>) {
+  const { day, night } = Object.values(palettes)[0]!;
+  return { base: { day: day.back, night: night.back }, day: day.colors, night: night.colors };
+}
+const paperFamily = (id: EffectId): EffectPreset => ({
+  ...paper(id),
+  ...firstPalette(PAPER_PALETTES[id]!),
+});
 export const EFFECTS: EffectPreset[] = [
   {
-    id: 'grain-gradient',
-    sourceName: 'Paper Shaders',
-    source: 'https://shaders.paper.design/grain-gradient',
-    name: 'Grain Gradient',
+    ...paper('grain-gradient'),
     base: { day: '#f5ded3', night: '#140c20' },
     day: ['#fc7252', '#a87fea', '#ffd17c'],
     night: ['#753fc0', '#ff6545', '#18172f'],
@@ -153,27 +170,21 @@ export const EFFECTS: EffectPreset[] = [
     name: 'Shader Gradient',
     // Dusk palette: lavender, peach, periwinkle by day; indigo at night.
     base: { day: '#d6ccd2', night: '#1d1b2c' },
-    day: ['#bcaad2', '#a9b5d2', '#e8ddd6'],
-    night: ['#4a3f66', '#5d4f78', '#2c2b45'],
+    day: ['#bcaad2', '#a9b5d2'],
+    night: ['#4a3f66', '#5d4f78'],
   },
   {
-    id: 'dithering',
-    sourceName: 'Paper Shaders',
-    source: 'https://shaders.paper.design/dithering',
-    name: 'Dithering',
+    ...paper('dithering'),
     base: { day: '#eee9df', night: '#121313' },
-    day: ['#423e3c', '#423e3c', '#eee9df'],
-    night: ['#cbcec2', '#cbcec2', '#121313'],
+    day: ['#423e3c'],
+    night: ['#cbcec2'],
   },
   {
-    id: 'fluted-glass',
-    sourceName: 'Paper Shaders',
-    source: 'https://shaders.paper.design/fluted-glass',
-    name: 'Fluted Glass',
+    ...paper('fluted-glass'),
     // Paper's sample photo: orange cosmos and green stems against a pale sky.
     base: { day: '#e4ecf2', night: '#2e3340' },
-    day: ['#f0a020', '#4f6a3a', '#f4f7fa'],
-    night: ['#6a4a1c', '#2c3a24', '#3a3f4e'],
+    day: ['#f0a020', '#4f6a3a'],
+    night: ['#6a4a1c', '#2c3a24'],
   },
   {
     id: 'pixel-blast',
@@ -181,8 +192,8 @@ export const EFFECTS: EffectPreset[] = [
     source: 'https://github.com/simonwong/shader-tab',
     name: 'Pixel Field',
     base: { day: '#efe9f6', night: '#100d18' },
-    day: ['#8b64b1', '#8b64b1', '#efe9f6'],
-    night: ['#b497cf', '#b497cf', '#100d18'],
+    day: ['#8b64b1'],
+    night: ['#b497cf'],
   },
   {
     id: 'data-pixel-arc',
@@ -190,18 +201,26 @@ export const EFFECTS: EffectPreset[] = [
     source: 'https://threeui.com/backgrounds/predictive-arc/data-pixel',
     name: 'Predictive Arc',
     base: { day: '#f3f6f1', night: '#030308' },
-    day: ['#25945b', '#25945b', '#f3f6f1'],
-    night: ['#51e77d', '#51e77d', '#030308'],
+    day: ['#25945b'],
+    night: ['#51e77d'],
   },
-  paperFamily('mesh-gradient', 'Mesh Gradient'),
-  paperFamily('warp', 'Warp'),
-  paperFamily('simplex-noise', 'Simplex Noise'),
-  paperFamily('perlin-noise', 'Perlin Noise'),
-  paperFamily('neuro-noise', 'Neuro Noise'),
-  paperFamily('dot-orbit', 'Dot Orbit'),
-  paperFamily('smoke-ring', 'Smoke Ring'),
-  paperFamily('god-rays', 'God Rays'),
-  paperFamily('water', 'Water'),
+  paperFamily('mesh-gradient'),
+  paperFamily('warp'),
+  paperFamily('simplex-noise'),
+  paperFamily('perlin-noise'),
+  paperFamily('neuro-noise'),
+  paperFamily('dot-orbit'),
+  paperFamily('smoke-ring'),
+  paperFamily('god-rays'),
+  paperFamily('water'),
+  {
+    id: 'gradient-ribbon',
+    // An original shader; the page whose recipe it follows.
+    sourceName: 'Sujin K',
+    source: 'https://www.sujin.tech/prompts/gradients',
+    name: 'Gradient Ribbon',
+    ...firstPalette(RIBBON_PALETTES),
+  },
 ];
 export function isEffect(value: unknown): value is EffectId {
   return typeof value === 'string' && EFFECT_IDS.includes(value as EffectId);
@@ -236,14 +255,13 @@ export function getEffect(id: EffectId): EffectPreset {
 }
 export function effectBackground(id: EffectId, theme: Theme): string {
   const preset = getEffect(id);
-  return glowBackground(preset[theme][0], preset[theme][1], preset.base[theme]);
+  return paletteBackground({ back: preset.base[theme], colors: preset[theme] });
 }
-/** The static background of a variant with its own palette: its first two colours glowing over the ground. */
+/** The static background of a family or variant: its first two colours glowing over the ground. */
 export function paletteBackground({ back, colors }: VariantPalette): string {
-  return glowBackground(colors[0] ?? back, colors[1] ?? colors[0] ?? back, back);
+  const [first, second = first] = colors;
+  return `radial-gradient(ellipse at 75% 30%, ${first}55, transparent 65%), radial-gradient(ellipse at 20% 80%, ${second}33, transparent 60%), ${back}`;
 }
-const glowBackground = (first: string, second: string, base: string) =>
-  `radial-gradient(ellipse at 75% 30%, ${first}55, transparent 65%), radial-gradient(ellipse at 20% 80%, ${second}33, transparent 60%), ${base}`;
 
 /**
  * Paper's Dithering "Default" preset (a 4x4 dithered sphere, blue on black),

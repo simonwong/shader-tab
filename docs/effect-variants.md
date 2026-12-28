@@ -19,16 +19,17 @@
 | Smoke Ring          | 单一 shader                                                                                                                               | 1 种：`halo`                                                  | 圆环居中，中间留空                                                                                            |
 | God Rays            | 单一 shader                                                                                                                               | 1 种：`dawn`                                                  | 光源在画面上方                                                                                                |
 | Water               | 官方叠加在图片上                                                                                                                          | 1 种：`pool`                                                  | 传入透明像素作底图，只保留水面光纹                                                                            |
+| Gradient Ribbon     | 本项目原创，按 [Gradient styles](https://www.sujin.tech/prompts/gradients) 的配方                                                         | 4 种：`grain`、`thread`、`smoke`、`metal`                     | 同一条色带换质感；棱纹玻璃、抖动、像素、半色调已有对应类别，不重复                                            |
 
-合计 42 种变体：Grain Gradient 4、Shader Gradient 3、Dithering 7、Fluted Glass 3、Pixel Field 4、Predictive Arc 7、Mesh Gradient 3、Warp 3、Simplex Noise 1、Perlin Noise 1、Neuro Noise 2、Dot Orbit 1、Smoke Ring 1、God Rays 1、Water 1。Dithering 的形状变体只用 8×8 Bayer 点阵：`random` 在画面漂移时闪烁，`2x2`、`4x4` 颗粒过粗。唯一例外是 `sphere:4x4`（Orb），对应 Paper Dithering 的 Default 预设：4×4 Bayer 点阵、缩放 0.42 的较小球体、像素尺寸 2。它是唯一使用自有配色的 Dithering 变体，夜间为黑底上的 `#00b2ff` 蓝色，日间为浅色 `#e4ebf0` 底上的 `#0a84c0`。Dithering 的 id 仍为 `形状:点阵` 格式（如 `swirl:8x8`），已保存的洗牌袋可继续使用。
+合计 46 种变体：Grain Gradient 4、Shader Gradient 3、Dithering 7、Fluted Glass 3、Pixel Field 4、Predictive Arc 7、Mesh Gradient 3、Warp 3、Simplex Noise 1、Perlin Noise 1、Neuro Noise 2、Dot Orbit 1、Smoke Ring 1、God Rays 1、Water 1、Gradient Ribbon 4。Dithering 的形状变体只用 8×8 Bayer 点阵：`random` 在画面漂移时闪烁，`2x2`、`4x4` 颗粒过粗。唯一例外是 `sphere:4x4`（Orb），对应 Paper Dithering 的 Default 预设：4×4 Bayer 点阵、缩放 0.42 的较小球体、像素尺寸 2。它是唯一使用自有配色的 Dithering 变体，夜间为黑底上的 `#00b2ff` 蓝色，日间为浅色 `#e4ebf0` 底上的 `#0a84c0`。Dithering 的 id 仍为 `形状:点阵` 格式（如 `swirl:8x8`），已保存的洗牌袋可继续使用。
 
 变体在当前页面内保持不变，切换主题、展开设置和后台恢复不重新抽取。跨标签页通过 Web Locks 串行取号；每个背景有独立存储，互不消耗轮次。旧队列中的已移除变体自动丢弃。CRT 已移除，已保存的 `crt-terminal` 类别偏好改为 Predictive Arc。Shader Gradient 换成原生 WebGL 实现后，旧的 `plane`、`sphere`、`waterPlane` 形态从洗牌袋丢弃，类别偏好保留。
 
-0.6.0 之后新增 9 个 Paper 类别（Mesh Gradient 到 Water）。每次保存随机池时同时写入 `preference:v1:removedEffects`，记下池里没有的类别。读取时，最早的 6 个类别不在池里就视为用户移出；新类别既不在池里也不在移出清单里时补进随机池。所以 0.6.0 的旧随机池、改过随机池的用户、更新后仍开着的旧版本标签页写入的池都会拿到新类别，用户移出过的新类别不会被加回。
+0.6.0 之后新增 9 个 Paper 类别（Mesh Gradient 到 Water）和 Gradient Ribbon。每次保存随机池时同时写入 `preference:v1:removedEffects`，记下池里没有的类别。读取时，最早的 6 个类别不在池里就视为用户移出；新类别既不在池里也不在移出清单里时补进随机池。所以 0.6.0 的旧随机池、改过随机池的用户、更新后仍开着的旧版本标签页写入的池都会拿到新类别，用户移出过的新类别不会被加回。
 
 Predictive Arc 新增渲染器使用 ThreeUI 的官方 GLSL 与 Canvas 绘制核心，提取到本地模块，不加载原站 iframe、HTML 页面或 CDN 脚本。适配调度、分辨率、资源销毁及鼠标缓动；Amber 使用官方密度修正并覆盖宽屏。Ribbon Field 日间使用浅色底与青蓝色点带，夜间保留官方暗色；Void Field 保留官方暗色画面，其余支持日夜配色。全部通过统一呼吸时钟驱动，没有额外动画循环。
 
-设置显示 15 个背景类别，不新增高清备用图；首次加载和降级使用对应颜色的 HTML/CSS。右下角来源链接标明当前变体。
+设置显示 16 个背景类别，不新增高清备用图；首次加载和降级使用对应颜色的 HTML/CSS。右下角来源链接标明当前变体。
 
 官方来源：
 

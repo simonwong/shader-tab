@@ -156,5 +156,6 @@ const messages: Messages = {
   'effect.smoke-ring': 'ページを囲む煙の輪、中央は空けたまま',
   'effect.god-rays': '上から差し込むやわらかな光の筋',
   'effect.water': 'プールの底で揺れる水の光',
+  'effect.gradient-ribbon': '粒子、糸、煙、液体金属の質感をまとう幅広い色の帯',
 };
 export default messages;

@@ -1,3 +1,4 @@
+import type { Motion } from '../motion';
 import type { EffectId, Theme } from '../presets';
 
 export interface Pointer {
@@ -12,6 +13,8 @@ export interface EffectDriver {
   render: (seconds: number, delta: number, pointer: Pointer) => void;
   move?: (pointer: Pointer) => void;
   click?: (pointer: Pointer) => void;
+  /** The motion level, before the first frame and on every change. `seconds` already runs at its speed. */
+  setMotion?: (motion: Motion) => void;
   dispose: () => void;
 }
 

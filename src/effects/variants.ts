@@ -11,8 +11,11 @@ import {
   getEffect,
   PAPER_PALETTES,
   paletteBackground,
+  RIBBON_PALETTES,
+  titleOf,
   type EffectId,
   type Theme,
+  type VariantPalette,
 } from './presets';
 import type { DriverFactory } from './drivers/types';
 
@@ -41,16 +44,6 @@ type VariantSpec = Partial<Omit<VariantDef, 'effect' | 'id' | 'load'>> & Pick<Va
 const followsTheme = (theme: Theme): Tone => (theme === 'day' ? 'light' : 'dark');
 const alwaysDark = (): Tone => 'dark';
 
-export function variantLabel(id: string): string {
-  return id
-    .replace(':', ' · ')
-    .replace(
-      /(^|[- ])([a-z])/g,
-      (_match, prefix: string, letter: string) =>
-        `${prefix === '-' ? ' ' : prefix}${letter.toUpperCase()}`,
-    );
-}
-
 function define(
   effect: EffectId,
   ids: readonly string[],
@@ -62,7 +55,7 @@ function define(
     return {
       effect,
       id,
-      label: label ?? variantLabel(id),
+      label: label ?? titleOf(id),
       source: source ?? getEffect(effect).source,
       background: background ?? (theme => effectBackground(effect, theme)),
       tone: tone ?? followsTheme,
@@ -97,6 +90,18 @@ const SOFT_DENSITY = 1;
 const DITHERING_SHAPES = ['simplex', 'warp', 'wave', 'ripple', 'swirl', 'sphere'];
 const DITHERING_IDS = [...DITHERING_SHAPES.map(shape => `${shape}:8x8`), 'sphere:4x4'];
 
+/** One variant per palette, whose static background is drawn from that palette. */
+function withPalettes(
+  effect: EffectId,
+  palettes: Record<string, Record<Theme, VariantPalette>>,
+  spec: (id: string) => VariantSpec,
+): VariantDef[] {
+  return define(effect, Object.keys(palettes), id => ({
+    background: theme => paletteBackground(palettes[id]![theme]),
+    ...spec(id),
+  }));
+}
+
 /*
  * Paper families with their own palette per variant (`PAPER_PALETTES`): the
  * static background is drawn from that palette, so the first frame and a
@@ -105,12 +110,7 @@ const DITHERING_IDS = [...DITHERING_SHAPES.map(shape => `${shape}:8x8`), 'sphere
  * detail and keep the full density.
  */
 function paperPalette(effect: EffectId, density?: number): VariantDef[] {
-  const palettes = PAPER_PALETTES[effect]!;
-  return define(effect, Object.keys(palettes), id => ({
-    background: theme => paletteBackground(palettes[id]![theme]),
-    ...(density === undefined ? {} : { density }),
-    load: paper,
-  }));
+  return withPalettes(effect, PAPER_PALETTES[effect]!, () => ({ density, load: paper }));
 }
 
 const arcSource = (id: string) => `https://threeui.com/backgrounds/predictive-arc/${id}`;
@@ -162,7 +162,7 @@ export const EFFECT_VARIANTS: Record<EffectId, readonly VariantDef[]> = {
   }),
   // Ripple fills most of the frame with the front colour, so it reads dark in both themes.
   dithering: define('dithering', DITHERING_IDS, id => ({
-    label: id === 'sphere:4x4' ? 'Orb' : variantLabel(id.split(':')[0]!),
+    label: id === 'sphere:4x4' ? 'Orb' : titleOf(id.split(':')[0]!),
     load: paper,
     ...(id.startsWith('ripple:') ? { tone: alwaysDark } : {}),
     ...(id === 'sphere:4x4'
@@ -192,6 +192,11 @@ export const EFFECT_VARIANTS: Record<EffectId, readonly VariantDef[]> = {
   'smoke-ring': paperPalette('smoke-ring', SOFT_DENSITY),
   'god-rays': paperPalette('god-rays', SOFT_DENSITY),
   water: paperPalette('water', SOFT_DENSITY),
+  // Gradient Ribbon: an original shader; the variants are surfaces of one shape.
+  'gradient-ribbon': withPalettes('gradient-ribbon', RIBBON_PALETTES, id => ({
+    density: { grain: GRAIN_DENSITY, smoke: SOFT_DENSITY }[id],
+    load: () => import('./drivers/gradient-ribbon').then(module => module.createDriver),
+  })),
 };
 
 /** Variant ids of one effect, in registry order. */

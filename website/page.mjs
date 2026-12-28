@@ -45,6 +45,7 @@ export function page(c, lang) {
    ['smoke-ring', 'Smoke Ring'],
    ['god-rays', 'God Rays'],
    ['water', 'Water'],
+   ['gradient-ribbon', 'Gradient Ribbon'],
  ]
    .map(
      ([id, name], i) =>

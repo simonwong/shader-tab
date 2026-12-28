@@ -28,8 +28,8 @@ export const copy = {
     static: '静态预览',
     source: '背景来源',
     facts: [
-      ['15', '种背景效果'],
-      ['42', '种变体组合'],
+      ['16', '种背景效果'],
+      ['46', '种变体组合'],
       ['12', '种界面语言'],
     ],
     detailLabel: '少一点打扰',
@@ -44,7 +44,7 @@ export const copy = {
       [
         '02',
         '每次打开，都有新意。',
-        '从细腻颗粒到像素涟漪，十五类背景随机出现。动效缓慢起伏，鼠标移开后，控件也轻轻隐去。',
+        '从细腻颗粒到像素涟漪，十六类背景随机出现。动效缓慢起伏，鼠标移开后，控件也轻轻隐去。',
         'motion',
       ],
       [
@@ -131,8 +131,8 @@ export const copy = {
     static: 'Still preview',
     source: 'Background source',
     facts: [
-      ['15', 'background effects'],
-      ['42', 'variant combinations'],
+      ['16', 'background effects'],
+      ['46', 'variant combinations'],
       ['12', 'interface languages'],
     ],
     detailLabel: 'LESS IN THE WAY',
@@ -147,7 +147,7 @@ export const copy = {
       [
         '02',
         'A new view, every time.',
-        'From fine grain to pixel ripples, 15 background families bring a little variety. Motion stays slow. Controls gently disappear when you step away.',
+        'From fine grain to pixel ripples, 16 background families bring a little variety. Motion stays slow. Controls gently disappear when you step away.',
         'motion',
       ],
       [

@@ -211,6 +211,7 @@ export function mountAmbient(
         return;
       }
       driver = next;
+      driver.setMotion?.(motion);
       const renderer = rendererName(driver.canvas);
       if (renderer && isSoftwareRenderer(renderer)) {
         frozen = true;
@@ -265,6 +266,7 @@ export function mountAmbient(
     },
     setMotion(next) {
       motion = next;
+      driver?.setMotion?.(next);
       monitor.setMotion(next);
       if (next === 'still') resetPointer();
     },

@@ -8,7 +8,7 @@ output.mkdir(parents=True, exist_ok=True)
 ids = [
     'grain-gradient', 'shader-gradient', 'dithering', 'fluted-glass', 'pixel-blast', 'data-pixel-arc',
     'mesh-gradient', 'warp', 'simplex-noise', 'perlin-noise', 'neuro-noise', 'dot-orbit',
-    'smoke-ring', 'god-rays', 'water',
+    'smoke-ring', 'god-rays', 'water', 'gradient-ribbon',
 ]
 columns = 5
 rows = -(-len(ids) // columns)

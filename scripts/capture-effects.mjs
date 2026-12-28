@@ -19,6 +19,7 @@ const ids = [
   'smoke-ring',
   'god-rays',
   'water',
+  'gradient-ribbon',
 ];
 const names = [
   'Grain Gradient',
@@ -36,6 +37,7 @@ const names = [
   'Smoke Ring',
   'God Rays',
   'Water',
+  'Gradient Ribbon',
 ];
 /** Variant pinned for each capture, so screenshots and thumbnails stay comparable. */
 const pinned = {
@@ -54,6 +56,7 @@ const pinned = {
   'smoke-ring': 'halo',
   'god-rays': 'dawn',
   water: 'pool',
+  'gradient-ribbon': 'thread',
 };
 const requested = process.argv.slice(2);
 const captureIds = requested.length ? ids.filter(id => requested.includes(id)) : ids;

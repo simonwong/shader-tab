@@ -160,5 +160,6 @@ const messages: Messages = {
   'effect.smoke-ring': 'Um anel de fumaça emoldurando a página, com o centro livre',
   'effect.god-rays': 'Luz suave caindo de cima em raios lentos',
   'effect.water': 'Luz ondulante no fundo de uma piscina',
+  'effect.gradient-ribbon': 'Uma larga fita de cor em grão, fios, fumaça ou metal líquido',
 };
 export default messages;

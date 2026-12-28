@@ -161,5 +161,6 @@ const messages: Messages = {
   'effect.smoke-ring': 'Ortasını açık bırakarak sayfayı çevreleyen duman halkası',
   'effect.god-rays': 'Yukarıdan yavaş huzmeler halinde süzülen yumuşak ışık',
   'effect.water': 'Bir havuzun tabanında dalgalanan ışık',
+  'effect.gradient-ribbon': 'Gren, iplik, duman ya da sıvı metal dokulu geniş bir renk şeridi',
 };
 export default messages;

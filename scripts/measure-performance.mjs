@@ -166,6 +166,7 @@ try {
       'smoke-ring',
       'god-rays',
       'water',
+      'gradient-ribbon',
     ]) {
       evaluate(
         `chrome.storage.local.set({'preference:v1:appearance':${JSON.stringify(theme)},'preference:v1:activeEffect':${JSON.stringify(id)}})`,

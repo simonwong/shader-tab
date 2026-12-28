@@ -160,5 +160,6 @@ const messages: Messages = {
   'effect.smoke-ring': 'Кольцо дыма обрамляет страницу, оставляя центр чистым',
   'effect.god-rays': 'Мягкий свет, падающий сверху медленными лучами',
   'effect.water': 'Колышущиеся блики света на дне бассейна',
+  'effect.gradient-ribbon': 'Широкая цветная лента: зерно, нити, дым или жидкий металл',
 };
 export default messages;

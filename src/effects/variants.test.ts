@@ -45,10 +45,11 @@ it('keeps the live variant set', () => {
     'smoke-ring': ['halo'],
     'god-rays': ['dawn'],
     water: ['pool'],
+    'gradient-ribbon': ['grain', 'thread', 'smoke', 'metal'],
   });
 });
 
-/** Soft pictures render below the full budget; pixel, dot, line and dither patterns keep all of it. */
+/** By family, or by `family/variant` where the surfaces differ. Soft pictures render below the full budget; pixel, dot, line and dither patterns keep all of it. */
 const DENSITY: Partial<Record<string, number>> = {
   'grain-gradient': 1.25,
   'shader-gradient': 1,
@@ -58,6 +59,8 @@ const DENSITY: Partial<Record<string, number>> = {
   'smoke-ring': 1,
   'god-rays': 1,
   water: 1,
+  'gradient-ribbon/grain': 1.25,
+  'gradient-ribbon/smoke': 1,
 };
 
 it('describes every variant completely for both themes', () => {
@@ -66,7 +69,9 @@ it('describes every variant completely for both themes', () => {
       expect(variant.label).not.toBe('');
       expect(variant.source).toMatch(/^https:\/\//);
       expect(typeof variant.load).toBe('function');
-      expect(variant.density, `${effect}/${variant.id}`).toBe(DENSITY[effect]);
+      expect(variant.density, `${effect}/${variant.id}`).toBe(
+        DENSITY[`${effect}/${variant.id}`] ?? DENSITY[effect],
+      );
       for (const theme of ['day', 'night'] as const) {
         expect(variant.background(theme)).not.toBe('');
         expect(['light', 'dark']).toContain(variant.tone(theme));
@@ -112,4 +117,12 @@ it('paints each palette variant from its own colours, not the family colours', (
   );
   expect(resolveVariant('god-rays', 'dawn').source).toBe('https://shaders.paper.design/god-rays');
   expect(resolveVariant('warp', 'silk').label).toBe('Silk');
+});
+
+it('credits the page Gradient Ribbon follows and gives each surface its own ground', () => {
+  const grounds = EFFECT_VARIANTS['gradient-ribbon'].map(variant => variant.background('night'));
+  expect(new Set(grounds).size).toBe(4);
+  expect(resolveVariant('gradient-ribbon', 'smoke').source).toBe(
+    'https://www.sujin.tech/prompts/gradients',
+  );
 });

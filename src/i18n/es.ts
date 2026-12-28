@@ -161,5 +161,6 @@ const messages: Messages = {
   'effect.smoke-ring': 'Un anillo de humo enmarca la página y deja libre el centro',
   'effect.god-rays': 'Luz suave que cae desde arriba en rayos lentos',
   'effect.water': 'Luz ondulante en el fondo de una piscina',
+  'effect.gradient-ribbon': 'Una ancha cinta de color en grano, hilos, humo o metal líquido',
 };
 export default messages;

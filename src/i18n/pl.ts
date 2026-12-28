@@ -159,5 +159,6 @@ const messages: Messages = {
   'effect.smoke-ring': 'Pierścień dymu otaczający stronę, z wolnym środkiem',
   'effect.god-rays': 'Miękkie światło padające z góry powolnymi promieniami',
   'effect.water': 'Falujące światło na dnie basenu',
+  'effect.gradient-ribbon': 'Szeroka wstęga koloru: ziarno, nici, dym lub płynny metal',
 };
 export default messages;

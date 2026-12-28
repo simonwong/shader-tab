@@ -154,5 +154,6 @@ const messages: Messages = {
   'effect.smoke-ring': '一圈煙霧框住頁面，中間留空',
   'effect.god-rays': '從上方緩緩照下的柔和光束',
   'effect.water': '泳池底部晃動的水光',
+  'effect.gradient-ribbon': '一條寬色帶，有顆粒、絲線、煙霧與液態金屬幾種質感',
 };
 export default messages;
