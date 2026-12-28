@@ -754,6 +754,188 @@ check(
   },
 );
 
+// ── Under the pointer ────────────────────────────────────────────────────────────────────────
+const favorites = async page => (await stored(page, 'favorites:v2')).map(({ id }) => id);
+/** The label of the button at a point. */
+const under = (page, x, y) =>
+  page.evaluate(`document.elementFromPoint(${x},${y})?.closest('button')?.ariaLabel??null`);
+const press = async (page, x, y) => {
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.mouse(type, x, y);
+};
+for (const [place, scrollTop] of [
+  ['unscrolled', 0],
+  ['half way', 60],
+  ['at the end', 1e5],
+])
+  check(
+    `mouse: adding favorites keeps the bookmark under the pointer, ${place}`,
+    { data: { 'favorites:v2': [{ id: 'github' }] } },
+    async page => {
+      await openSettings(page, 'bookmarks');
+      await page.evaluate(
+        `document.querySelector('.bookmark-picker details details summary').click()`,
+      );
+      await page.sleep(100);
+      await page.evaluate(`document.querySelector('.settings-content').scrollTop=${scrollTop}`);
+      await page.sleep(100);
+      const [x, y] = await page.evaluate(
+        `(()=>{const box=document.querySelector('.settings-content').getBoundingClientRect();const b=[...document.querySelectorAll('.picker-add:not([aria-disabled])')].findLast(b=>b.getBoundingClientRect().bottom<box.bottom-90);const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`,
+      );
+      const added = (await under(page, x, y)).replace('Add ', '');
+      await press(page, x, y);
+      for (let look = 0; look < 6; look++) {
+        assert.equal(await under(page, x, y), `Added ${added}`);
+        await page.sleep(60);
+      }
+      assert.equal((await favorites(page)).length, 2);
+      // A save that fails takes the row out again, and moves nothing either.
+      await page.evaluate(`window.__fail='favorites'`);
+      const next = `document.querySelector('.picker-add:not([aria-disabled])')`;
+      await page.evaluate(`${next}.focus({preventScroll:true})`);
+      const at = await page.evaluate(`(window.probe=${next}).getBoundingClientRect().top`);
+      await page.evaluate(`probe.click()`);
+      await page.waitFor(`document.querySelector('.settings-dialog [role=alert]')`);
+      await page.sleep(200);
+      const moved = (await page.evaluate(`probe.getBoundingClientRect().top`)) - at;
+      assert.ok(Math.abs(moved) < 1, `the row moved ${moved}px`);
+    },
+  );
+check('mouse: a section too short to scroll makes the room to', {}, async page => {
+  await openSettings(page, 'bookmarks');
+  await page.evaluate(
+    `document.querySelectorAll('.bookmark-picker details details').forEach(e=>e.remove());document.querySelectorAll('.picker-bookmark').forEach((e,i)=>{if(i>5)e.style.display='none'})`,
+  );
+  const [x, y] = await page.center('.picker-add:not([aria-disabled])');
+  const label = await under(page, x, y);
+  await press(page, x, y);
+  await page.sleep(200);
+  assert.equal(await under(page, x, y), label.replace('Add ', 'Added '));
+});
+check('a removed favorite folds away, and Undo puts it back in its place', {}, async page => {
+  await openSettings(page, 'bookmarks');
+  const before = await favorites(page);
+  const heights = await page.evaluate(
+    `(async()=>{const list=document.querySelector('.pinned-list'),all=[list.offsetHeight];document.querySelectorAll('.pinned-row .remove-button')[1].click();for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,10));all.push(list.offsetHeight)}return all})()`,
+  );
+  const [full] = heights;
+  assert.equal(heights.at(-1), full - 40);
+  assert.ok(heights.filter(h => h < full && h > full - 40).length > 3, `jumped: ${heights}`);
+  assert.equal(await page.evaluate(`document.querySelector('.pinned-leaving')`), null);
+  await saved(page, 'favorites:v2', `refs=>refs.length===${before.length - 1}`);
+  await page.click('.settings-toast button');
+  await page.sleep(400);
+  assert.deepEqual(await favorites(page), before);
+  assert.equal(await focused(page), 'Reorder Gmail');
+  assert.equal(await page.evaluate(`document.querySelector('.settings-toast')`), null);
+  assert.equal(await page.evaluate(`document.querySelector('.pinned-list').offsetHeight`), full);
+});
+check('failed save: a removed favorite stays, with no Undo', {}, async page => {
+  await openSettings(page, 'bookmarks');
+  await page.evaluate(`window.__fail='favorites'`);
+  await page.click('.pinned-row .remove-button');
+  await page.waitFor(`document.querySelector('.settings-dialog [role=alert]')`);
+  await page.sleep(300);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.pinned-row').length`), 4);
+  assert.equal(
+    await page.evaluate(`document.querySelector('.settings-toast,.pinned-leaving')`),
+    null,
+  );
+});
+check('failed save: an Undo that fails is offered again', {}, async page => {
+  await openSettings(page, 'bookmarks');
+  await page.click('.pinned-row .remove-button');
+  await page.waitFor(`document.querySelector('.settings-toast')`);
+  await page.evaluate(`window.__fail='favorites'`);
+  await page.click('.settings-toast button');
+  await page.waitFor(`document.querySelector('.settings-dialog [role=alert]')`);
+  await page.waitFor(`document.querySelector('.settings-toast')`);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.pinned-row').length`), 3);
+});
+check(
+  'reduced motion: a removed favorite is gone at once',
+  { features: { 'prefers-reduced-motion': 'reduce' } },
+  async page => {
+    await openSettings(page, 'bookmarks');
+    const change = await page.evaluate(
+      `(()=>{const list=document.querySelector('.pinned-list'),before=list.offsetHeight;document.querySelector('.remove-button').click();return new Promise(r=>setTimeout(()=>r(list.offsetHeight-before),30))})()`,
+    );
+    assert.equal(change, -40);
+  },
+);
+check(
+  'mouse: along the dock only the first name waits',
+  { data: { 'preference:v1:favoritesLayout': 'dock' } },
+  async page => {
+    const icons = await page.evaluate(
+      `[...document.querySelectorAll('.dock-favorite')].map(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})`,
+    );
+    const names = () =>
+      page.evaluate(
+        `[...document.querySelectorAll('.dock-favorite')].map(e=>Math.round(getComputedStyle(e,'::after').opacity*100)/100)`,
+      );
+    await page.mouse('mouseMoved', ...icons[0]);
+    await page.sleep(120);
+    assert.deepEqual(await names(), [0, 0, 0, 0], 'a name flashes up under a pointer passing by');
+    await page.sleep(500);
+    assert.deepEqual(await names(), [1, 0, 0, 0]);
+    for (const [index, name] of [
+      [1, [0, 1, 0, 0]],
+      [2, [0, 0, 1, 0]],
+    ]) {
+      await page.mouse('mouseMoved', ...icons[index]);
+      assert.deepEqual(await names(), name);
+    }
+    await page.mouse('mouseMoved', 640, 300);
+    await page.sleep(700);
+    await page.mouse('mouseMoved', ...icons[3]);
+    await page.sleep(120);
+    assert.deepEqual(await names(), [0, 0, 0, 0], 'the wait does not come back');
+  },
+);
+check(
+  'a bookmark menu that is cut fades there, its glass does not',
+  { height: 500 },
+  async page => {
+    await page.waitFor(`document.querySelector('${ALL}')?.id`);
+    await page.click(ALL);
+    await page.waitFor(`document.querySelector('.menu-scroll')`);
+    const fades = () =>
+      page.evaluate(
+        `(()=>{const e=document.querySelector('.menu-scroll'),s=getComputedStyle(e);return [s.getPropertyValue('--fade-top'),s.getPropertyValue('--fade-bottom'),e.scrollHeight>e.clientHeight,getComputedStyle(e.parentElement).maskImage]})()`,
+      );
+    await page.sleep(500);
+    assert.deepEqual(await fades(), ['0px', '28px', true, 'none']);
+    await page.evaluate(`document.querySelector('.menu-scroll').scrollTop=1e5`);
+    await page.sleep(100);
+    assert.deepEqual(await fades(), ['28px', '0px', true, 'none']);
+    await page.evaluate(`document.querySelector('.menu-scroll').scrollTop=0`);
+    for (let step = 0; step < 8; step++) {
+      await page.press('ArrowDown');
+      await page.sleep(40);
+      const inside = await page.evaluate(
+        `(()=>{const row=document.activeElement.getBoundingClientRect(),e=document.querySelector('.menu-scroll'),box=e.getBoundingClientRect(),end=e.scrollTop+e.clientHeight>=e.scrollHeight-1;return row.top>=box.top&&row.bottom<=box.bottom-(end?0:27)})()`,
+      );
+      assert.ok(inside, `row ${step + 1} is under the fade`);
+    }
+  },
+);
+check('a name shows in full on hover only while it is cut', {}, async page => {
+  await openSettings(page, 'bookmarks');
+  const second = '.pinned-row:nth-child(2)';
+  const title = () => page.evaluate(`document.querySelector('${second}').getAttribute('title')`);
+  const away = () => page.mouse('mouseMoved', 2, 2);
+  await page.mouse('mouseMoved', ...(await page.center(second)));
+  assert.equal(await title(), null);
+  await away();
+  await page.evaluate(`document.querySelector('${second} .truncate').style.maxWidth='20px'`);
+  await page.mouse('mouseMoved', ...(await page.center(second)));
+  assert.equal(await title(), 'Gmail');
+  await away();
+  await page.evaluate(`document.querySelector('${second} .truncate').style.maxWidth=''`);
+  await page.mouse('mouseMoved', ...(await page.center(second)));
+  assert.equal(await title(), null);
+});
+
 const wanted = process.argv.slice(2);
 const chosen = checks.filter(
   ({ name }) => !wanted.length || wanted.some(part => name.includes(part)),
@@ -781,7 +963,7 @@ async function runCheck(browser, { name, options, run }) {
         const page = await context.tab(PAGE, {
           init: [init(data)],
           width: 1280,
-          height: 800,
+          height: options.height ?? 800,
           touch: options.touch,
           features: options.features,
         });

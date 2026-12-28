@@ -1,4 +1,13 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
 import {
   closestCenter,
   DndContext,
@@ -19,7 +28,9 @@ import { CSS } from '@dnd-kit/utilities';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { DragDropVerticalIcon, Search01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { titleWhenCut } from '../../components/cut-title';
 import { SiteMark } from '../../components/SiteMark';
+import { UndoToast } from '../../components/UndoToast';
 import type { MessageKey } from '../../i18n/en';
 import type { Bookmark, BookmarkNode } from '../bookmarks/model';
 import { BOOKMARK_SORTS, isBookmarkSort, type BookmarkSort } from '../bookmarks/sorting';
@@ -37,6 +48,8 @@ interface Props {
   /** The navigation page is showing, which has no place for favorites. */
   board: boolean;
   disabled: boolean;
+  /** Holds the section; what lies over it, wherever it is scrolled to, goes here. */
+  overlay: HTMLElement | null;
   /** Resolves false when the save failed and the edit was rolled back. */
   onChange: (action: FavoriteAction) => Promise<boolean>;
   onSortChange: (sort: BookmarkSort) => void;
@@ -51,13 +64,25 @@ const SORT_LABELS: Record<BookmarkSort, MessageKey> = {
   recent: 'sortRecent',
 };
 
+/** How long a removed row takes to fold away: `pinned-fold` in global.css. */
+const FOLD_MS = 220;
+
+/** A row that was removed, and its place among the others. */
+interface Removed {
+  bookmark: Bookmark;
+  index: number;
+}
+
 function SortableRow({
   bookmark,
   disabled,
+  state,
   onRemove,
 }: {
   bookmark: Bookmark;
   disabled: boolean;
+  /** Removed and folding away, with nothing left to press; or back after Undo, and unfolding. */
+  state?: 'leaving' | 'returning';
   onRemove: () => void;
 }) {
   const { t } = useI18n();
@@ -69,11 +94,23 @@ function SortableRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: bookmark.id, disabled });
+  } = useSortable({ id: bookmark.id, disabled: disabled || state === 'leaving' });
+  if (state === 'leaving')
+    return (
+      <li className="pinned-leaving" aria-hidden="true">
+        <span className="drag-handle">
+          <HugeiconsIcon icon={DragDropVerticalIcon} size={16} />
+        </span>
+        <SiteMark bookmark={bookmark} size="small" />
+        <span className="truncate">{bookmark.title}</span>
+      </li>
+    );
   return (
     <li
       ref={setNodeRef}
       className={`pinned-row ${isDragging ? 'is-dragging' : ''}`}
+      data-returning={state === 'returning' || undefined}
+      onPointerEnter={titleWhenCut}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <button
@@ -107,6 +144,7 @@ export function BookmarkSettings({
   sort,
   board,
   disabled,
+  overlay,
   onChange,
   onSortChange,
 }: Props) {
@@ -134,13 +172,93 @@ export function BookmarkSettings({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // Of the changes made here only the last can be undone.
+  const [undo, setUndo] = useState<Removed>();
+  const [leaving, setLeaving] = useState<Removed>();
+  const [returning, setReturning] = useState<string>();
+  const latestChange = useRef(0);
+  const endUndo = useCallback(() => setUndo(undefined), []);
+  const change = (action: FavoriteAction, onDone?: (saved: boolean) => void) => {
+    const turn = ++latestChange.current;
+    setUndo(undefined);
+    setReturning(undefined);
+    return onChange(action).then(saved => {
+      if (turn === latestChange.current) onDone?.(saved);
+      return saved;
+    });
+  };
+  const remove = (bookmark: Bookmark) => {
+    const removed = { bookmark, index: order.indexOf(bookmark.id) };
+    setLeaving(removed);
+    // Offered once it is saved.
+    void change({ type: 'remove', id: bookmark.id }, saved => saved && setUndo(removed));
+  };
+  const takeBack = (removed: Removed) => {
+    const { bookmark, index } = removed;
+    void change({ type: 'add', id: bookmark.id, toIndex: index }, saved => {
+      if (!saved) setUndo(removed);
+    });
+    setReturning(bookmark.id);
+  };
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => setLeaving(undefined), FOLD_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  // A removal that fails to save brings its row back before it has folded.
+  const folding = leaving && !byId.has(leaving.bookmark.id) ? leaving : undefined;
+  const shown = folding ? rows.toSpliced(folding.index, 0, folding.bookmark) : rows;
+
+  const list = useRef<HTMLUListElement>(null);
+  // Undo goes away as it is pressed; the row it brought back takes the focus.
+  useLayoutEffect(() => {
+    if (returning) list.current?.querySelector<HTMLElement>('[data-returning] button')?.focus();
+  }, [returning]);
+
+  // The list grows above the bookmarks to add. While the pointer or the focus is on those they stay
+  // where they are and the section scrolls, or the next press would land on another bookmark.
+  const picker = useRef<HTMLDivElement>(null);
+  const pickerAt = useRef<{ ids: string[]; top: number; scroll: number }>(undefined);
+  useEffect(() => {
+    const scroller = picker.current?.closest('.settings-content');
+    if (!scroller) return;
+    const scrolled = () => {
+      if (pickerAt.current) pickerAt.current.scroll = scroller.scrollTop;
+    };
+    scroller.addEventListener('scroll', scrolled, { passive: true });
+    return () => scroller.removeEventListener('scroll', scrolled);
+  }, []);
+  useLayoutEffect(() => {
+    const element = picker.current;
+    const scroller = element?.closest('.settings-content');
+    if (!element || !scroller) return;
+    const before = pickerAt.current;
+    const top = element.offsetTop;
+    if (
+      before &&
+      before.ids !== ids &&
+      (element.matches(':hover') || element.contains(document.activeElement))
+    ) {
+      // From where it was scrolled to before: by now Chrome may have moved it, by its own anchoring or as the list got shorter.
+      const target = before.scroll + top - before.top;
+      scroller.scrollTop = target;
+      const missing = target - scroller.scrollTop;
+      // A section with nothing to scroll yet gets the room to.
+      if (missing > 0) {
+        element.style.minHeight = `${element.offsetHeight + missing}px`;
+        scroller.scrollTop = target;
+      }
+    }
+    pickerAt.current = { ids, top, scroll: scroller.scrollTop };
+  });
+
   function dragEnd(event: DragEndEvent) {
     const id = String(event.active.id);
     const from = order.indexOf(id);
     const to = event.over ? order.indexOf(String(event.over.id)) : -1;
     if (from < 0 || to < 0 || from === to) return;
     setMoved({ from: ids, order: arrayMove(order, from, to) });
-    void onChange({ type: 'move', id, toIndex: to }).then(saved => {
+    void change({ type: 'move', id, toIndex: to }).then(saved => {
       if (!saved) setMoved(undefined);
     });
   }
@@ -203,21 +321,26 @@ export function BookmarkSettings({
           }}
         >
           <SortableContext items={order} strategy={verticalListSortingStrategy}>
-            <ul className="pinned-list">
-              {rows.map(bookmark => (
+            <ul className="pinned-list" ref={list}>
+              {shown.map(bookmark => (
                 <SortableRow
                   key={bookmark.id}
                   bookmark={bookmark}
                   disabled={disabled}
-                  onRemove={() => {
-                    void onChange({ type: 'remove', id: bookmark.id });
-                  }}
+                  state={
+                    bookmark === folding?.bookmark
+                      ? 'leaving'
+                      : bookmark.id === returning
+                        ? 'returning'
+                        : undefined
+                  }
+                  onRemove={() => remove(bookmark)}
                 />
               ))}
             </ul>
           </SortableContext>
         </DndContext>
-        {!favorites.length && <p className="quiet-state">{t('favoritesEmpty')}</p>}
+        {!shown.length && <p className="quiet-state">{t('favoritesEmpty')}</p>}
         <div className="add-bookmarks">
           <p className="muted-label">{t('addFromChrome')}</p>
           <label className="search-field">
@@ -230,7 +353,7 @@ export function BookmarkSettings({
               onChange={event => setQuery(event.target.value)}
             />
           </label>
-          <div className="bookmark-picker" aria-label={t('bookmarkFolders')}>
+          <div ref={picker} className="bookmark-picker" aria-label={t('bookmarkFolders')}>
             <BookmarkPicker
               key={deferredQuery}
               entries={entries}
@@ -239,7 +362,7 @@ export function BookmarkSettings({
               disabled={disabled}
               full={full}
               onAdd={id => {
-                void onChange({ type: 'add', id });
+                void change({ type: 'add', id });
               }}
             />
           </div>
@@ -253,6 +376,16 @@ export function BookmarkSettings({
           )}
         </div>
       </section>
+      {overlay &&
+        createPortal(
+          <UndoToast
+            className="settings-toast"
+            note={undo && t('boardRemoved')}
+            onUndo={() => undo && takeBack(undo)}
+            onExpire={endUndo}
+          />,
+          overlay,
+        )}
     </>
   );
 }

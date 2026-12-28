@@ -3,6 +3,7 @@ import { Menu } from '@base-ui/react/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Folder01Icon, GridViewIcon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { titleWhenCut } from '../../components/cut-title';
 import { SiteMark } from '../../components/SiteMark';
 import type { MenuEntry } from '../bookmarks/model';
 import { bookmarkClick, type OpenUrl } from './open-bookmark';
@@ -28,7 +29,8 @@ export function BookmarkMenuItems({ entries, onEnter, onLeave, onOpenUrl }: Item
       </Menu.Item>
     );
   return (
-    <>
+    // The rows scroll inside the popup: fading them at its edges must not fade the glass behind.
+    <div className="menu-scroll">
       {entries.slice(0, limit).map(entry => {
         if (entry.type === 'divider')
           return <Menu.Separator className="menu-separator" key={entry.id} />;
@@ -38,7 +40,7 @@ export function BookmarkMenuItems({ entries, onEnter, onLeave, onOpenUrl }: Item
               key={entry.id}
               className="menu-row"
               href={entry.bookmark.url}
-              title={entry.bookmark.title}
+              onPointerEnter={titleWhenCut}
               label={entry.bookmark.title}
               {...bookmarkClick(entry.bookmark.url, onOpenUrl)}
             >
@@ -48,7 +50,11 @@ export function BookmarkMenuItems({ entries, onEnter, onLeave, onOpenUrl }: Item
           );
         return (
           <Menu.SubmenuRoot key={entry.id}>
-            <Menu.SubmenuTrigger className="menu-row" label={entry.title}>
+            <Menu.SubmenuTrigger
+              className="menu-row"
+              label={entry.title}
+              onPointerEnter={titleWhenCut}
+            >
               <HugeiconsIcon aria-hidden="true" icon={Folder01Icon} size={16} strokeWidth={1.8} />
               <span className="truncate">{entry.title}</span>
               <span className="folder-count">{entry.count}</span>
@@ -82,7 +88,7 @@ export function BookmarkMenuItems({ entries, onEnter, onLeave, onOpenUrl }: Item
           {t('showMore', { count: entries.length - limit })}
         </Menu.Item>
       )}
-    </>
+    </div>
   );
 }
 

@@ -14,6 +14,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react';
 import { GridViewIcon, Settings01Icon, StarIcon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { titleWhenCut } from '../../components/cut-title';
 import { GlassPanel } from '../../components/GlassPanel';
 import { LiquidGlassPanel } from '../../components/LiquidGlassPanel';
 import { SiteMark } from '../../components/SiteMark';
@@ -21,6 +22,7 @@ import type { Bookmark, MenuEntry } from '../bookmarks/model';
 import type { FavoritesLayout } from '../preferences/model';
 import { bookmarkClick, type OpenUrl } from './open-bookmark';
 import type { DockPanel } from './use-dock-panels';
+import { useWarmTips } from './use-warm-tips';
 
 type BookmarkMenuComponent = typeof import('./BookmarkMenu').BookmarkMenu;
 
@@ -115,6 +117,7 @@ export function Dock(props: DockProps) {
   const tiled = showFavorites && props.favoritesLayout === 'dock' && favorites.length > 0 && fits;
   const allButton = useRef<HTMLButtonElement>(null);
   const tray = useRef<HTMLDivElement>(null);
+  const tips = useWarmTips();
   const focusTray = useRef(false);
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [BookmarkMenu, setBookmarkMenu] = useState<BookmarkMenuComponent>();
@@ -157,6 +160,7 @@ export function Dock(props: DockProps) {
   // A tiled favourite is a link of its own: resting on it closes the menu a neighbour opened.
   const closeOnHover = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse') return;
+    tips.turn(true);
     clearTimeout(hoverTimer.current);
     if (panel !== null) onPanelChange(null);
   };
@@ -194,6 +198,7 @@ export function Dock(props: DockProps) {
         role="navigation"
         aria-label={t('bookmarkNavigation')}
         data-layout={tiled ? 'dock' : 'tray'}
+        data-tips-warm={tips.warm || undefined}
         onKeyDown={tiled ? moveFocus : undefined}
       >
         {tiled &&
@@ -204,6 +209,7 @@ export function Dock(props: DockProps) {
               href={bookmark.url}
               aria-label={bookmark.title}
               onPointerEnter={closeOnHover}
+              onPointerLeave={() => tips.turn(false)}
               {...bookmarkClick(bookmark.url, onOpenUrl)}
             >
               <SiteMark bookmark={bookmark} size="dock" />
@@ -270,7 +276,7 @@ export function Dock(props: DockProps) {
                   key={bookmark.id}
                   className="favorite-tile"
                   href={bookmark.url}
-                  title={bookmark.title}
+                  onPointerEnter={titleWhenCut}
                   {...bookmarkClick(bookmark.url, onOpenUrl)}
                 >
                   <SiteMark bookmark={bookmark} />

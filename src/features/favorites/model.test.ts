@@ -79,6 +79,15 @@ describe('ordered favorites', () => {
       'bookmarkDeleted',
     );
   });
+  it('puts a removed favorite back where it was, or as near as the list still goes', () => {
+    const all = ['a', 'b', 'c', 'd'].map(id => bookmark(id));
+    const refs = [{ id: 'a' }, { id: 'c' }];
+    const back = (toIndex: number) =>
+      ids(changeFavorites(refs, { type: 'add', id: 'b', toIndex }, all));
+    expect(back(1)).toEqual(['a', 'b', 'c']);
+    expect(back(0)).toEqual(['b', 'a', 'c']);
+    expect(back(9)).toEqual(['a', 'c', 'b']);
+  });
   it('supports stable reorder, duplicate adds and idempotent removals', () => {
     const all = [bookmark('a'), bookmark('b'), bookmark('c')];
     const refs = all.map(item => ({ id: item.id }));

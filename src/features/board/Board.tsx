@@ -10,6 +10,7 @@ import {
 import type { MessageKey } from '../../i18n/en';
 import { useI18n } from '../../i18n/react';
 import { GlassPanel } from '../../components/GlassPanel';
+import { UndoToast } from '../../components/UndoToast';
 import type { BookmarkNode } from '../bookmarks/model';
 import type { OpenUrl } from '../navigation/open-bookmark';
 import { useOptimistic } from '../../platform/use-optimistic';
@@ -42,9 +43,6 @@ const useColumnsThatFit = (panel: boolean) =>
       ),
     );
   });
-
-/** How long a change offers to be undone. */
-const UNDO_MS = 8000;
 
 const UNDO_NOTES = {
   removed: 'boardRemoved',
@@ -130,8 +128,7 @@ export function Board({
     },
     [board, tree, onChange, begin],
   );
-  // The offer stays while the pointer or the focus is on it, so it cannot vanish under a hand.
-  const [undoHeld, setUndoHeld] = useState(false);
+  const endUndo = useCallback(() => setUndo(undefined), []);
   // The groups left out of a first board, kept here so Undo brings the same picks back.
   const [left, setLeft] = useState<ReadonlySet<string>>(() => new Set());
   // What had focus goes with the change it makes; this finds what gets it, once the change shows.
@@ -142,12 +139,6 @@ export function Board({
     // `board` is not read: its change is when the edit shows.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [board]);
-  useEffect(() => {
-    if (!undo || undoHeld) return;
-    const timer = setTimeout(() => setUndo(undefined), UNDO_MS);
-    return () => clearTimeout(timer);
-  }, [undo, undoHeld]);
-  if (!undo && undoHeld) setUndoHeld(false);
 
   const resolved = useMemo(() => resolveBoard(board, tree, untitled), [board, tree, untitled]);
   const columns = useMemo(() => fitColumns(resolved, fit), [resolved, fit]);
@@ -214,28 +205,13 @@ export function Board({
       askAgain('.board-toast button');
     });
   };
-  const undoNote = undo && t(UNDO_NOTES[undo.note], { count: MAX_GROUP_ITEMS });
   const toast = (
-    <>
-      {/* Screen readers announce text put into a live region that is already there, not one that arrives with it. */}
-      <div className="sr-only" role="status">
-        {undoNote}
-      </div>
-      {undo && (
-        <div
-          className="glass board-toast ui-surface"
-          onPointerEnter={() => setUndoHeld(true)}
-          onPointerLeave={() => setUndoHeld(false)}
-          onFocus={() => setUndoHeld(true)}
-          onBlur={() => setUndoHeld(false)}
-        >
-          <span aria-hidden="true">{undoNote}</span>
-          <button className="text-button" onClick={() => takeBack(undo)}>
-            {t('undo')}
-          </button>
-        </div>
-      )}
-    </>
+    <UndoToast
+      className="board-toast"
+      note={undo && t(UNDO_NOTES[undo.note], { count: MAX_GROUP_ITEMS })}
+      onUndo={() => undo && takeBack(undo)}
+      onExpire={endUndo}
+    />
   );
 
   if (empty && !editing) {

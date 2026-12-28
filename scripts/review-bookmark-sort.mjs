@@ -46,7 +46,7 @@ try {
     run('press', 'Enter');
     wait('document.querySelector(".bookmark-menu") !== null');
     const titles = evaluate(
-      "[...document.querySelectorAll('.bookmark-menu:not(.submenu) > .menu-row .truncate')].map(e=>e.textContent)",
+      "[...document.querySelectorAll('.bookmark-menu:not(.submenu) .menu-row .truncate')].map(e=>e.textContent)",
     );
     assert.deepEqual(titles, expected);
     results.push({ mode, titles });

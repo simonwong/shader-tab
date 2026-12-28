@@ -17,6 +17,8 @@ body {
   font-family: var(--font-ui);
   font-size: 14px;
   color: var(--fg);
+  /* Chrome 140: a gap between Chinese and Latin text where a title has no space. */
+  text-autospace: normal;
   /* The cached background of the last page, so the first paint is not a flat default.
      Dimmed like .ambient-background::before so React mounting doesn't shift its brightness. */
   background:
@@ -58,6 +60,11 @@ h2,
 p,
 ul {
   margin: 0;
+}
+
+/* No last line of a word or two; Chrome 117. */
+p {
+  text-wrap: pretty;
 }
 
 ul {
@@ -533,6 +540,11 @@ small {
   transition-delay: 0s;
 }
 
+/* Once one name has shown, the next takes its place at once (use-warm-tips.ts knows this wait and fade). */
+.dock[data-tips-warm]:has(.dock-favorite:hover) .dock-favorite::after {
+  transition: none;
+}
+
 .dock-divider {
   align-self: center;
   width: 1px;
@@ -788,15 +800,12 @@ small {
 .bookmark-menu {
   width: min(260px, calc(100vw - 2 * var(--space-4)));
   max-height: min(var(--available-height, 100dvh), calc(100dvh - 132px));
-  padding: 6px;
-  overflow: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
   border-radius: var(--radius-lg);
   outline: none;
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
   backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
-  scrollbar-width: thin;
-  scrollbar-color: var(--on) transparent;
   transform-origin: var(--transform-origin, bottom center);
   transition:
     opacity 140ms ease,
@@ -814,6 +823,18 @@ small {
 .bookmark-menu[data-ending-style] {
   transition-duration: var(--duration-fast);
   transition-timing-function: var(--ease-out);
+}
+
+.menu-scroll {
+  min-height: 0;
+  padding: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+  scrollbar-width: thin;
+  scrollbar-color: var(--on) transparent;
+  /* A row reached by keyboard stops clear of the fade. */
+  scroll-padding-block: 28px;
 }
 
 .submenu {
@@ -1364,7 +1385,8 @@ small {
 
 /* Chrome 115; before that, and in a section that does not scroll, there is no fade. */
 @supports (animation-timeline: scroll(self)) {
-  .settings-content {
+  .settings-content,
+  .menu-scroll {
     mask-image: linear-gradient(
       to bottom,
       transparent,
@@ -1410,9 +1432,13 @@ small {
   pointer-events: none;
 }
 
-/* A control focused by keyboard scrolls clear of the message. */
+/* A control focused by keyboard scrolls clear of the message, and of the toast. */
 .settings-error + .settings-content {
   scroll-padding-top: 72px;
+}
+
+.settings-content:has(~ .settings-toast) {
+  scroll-padding-bottom: 72px;
 }
 
 .settings-group {
@@ -1916,7 +1942,8 @@ small {
   gap: 2px;
 }
 
-.pinned-row {
+.pinned-row,
+.pinned-leaving {
   position: relative;
   display: flex;
   align-items: center;
@@ -1936,6 +1963,42 @@ small {
   box-shadow: var(--shadow);
 }
 
+/* A removed row folds away and takes its gap along; Undo unfolds it. Without motion both are at once. */
+.pinned-leaving {
+  height: 0;
+  margin-bottom: -2px;
+  /* The room of the button it no longer has, so its name does not reflow. */
+  padding-right: 48px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  animation: pinned-fold 220ms var(--ease-out);
+}
+
+.pinned-row[data-returning] {
+  animation: pinned-unfold 220ms var(--ease-out);
+}
+
+@keyframes pinned-fold {
+  from {
+    height: 38px;
+    margin-bottom: 0;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pinned-unfold {
+  from {
+    height: 0;
+    margin-bottom: -2px;
+    opacity: 0;
+  }
+}
+
+.pinned-leaving > .truncate,
 .pinned-row > .truncate {
   flex: 1;
   font-size: var(--text-md);
@@ -2793,16 +2856,15 @@ details[open] > .picker-folder .folder-chevron,
 }
 
 /* Says a removal or a group leaving its folder can be taken back, for a few seconds. */
-.board-toast {
-  position: fixed;
-  z-index: 7;
+.undo-toast {
   left: 50%;
-  bottom: 96px;
   translate: -50% 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  max-width: calc(100vw - 32px);
+  /* Its own width: from the middle on there is room for only half of it. */
+  width: max-content;
+  max-width: calc(100% - 32px);
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
   border-radius: var(--radius-full);
   background-color: var(--fill-surface);
@@ -2811,14 +2873,27 @@ details[open] > .picker-folder .folder-chevron,
   animation: board-enter var(--duration-enter) var(--ease-out);
 }
 
-.board-toast .text-button {
+.board-toast {
+  position: fixed;
+  z-index: 7;
+  bottom: 96px;
+}
+
+.settings-toast {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--space-4);
+}
+
+.undo-toast .text-button {
+  flex-shrink: 0;
   padding: 6px var(--space-3);
   border-radius: var(--radius-full);
   font-weight: 500;
   color: var(--fg);
 }
 
-.board-toast .text-button:hover {
+.undo-toast .text-button:hover {
   background: var(--on);
 }
 

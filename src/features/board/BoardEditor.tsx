@@ -44,6 +44,7 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { titleWhenCut } from '../../components/cut-title';
 import { revealFrom } from '../../components/reveal';
 import { SiteMark } from '../../components/SiteMark';
 import { flattenBookmarks, type Bookmark, type BookmarkNode } from '../bookmarks/model';
@@ -178,6 +179,7 @@ function EditItem({
       {...attributes}
       {...listeners}
       className="board-row board-item"
+      onPointerEnter={titleWhenCut}
       aria-label={t('dragLabel', { title: row.title })}
       data-dragging={isDragging || id === sourceKey(bookmarkOf(id)) || undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
@@ -443,6 +445,7 @@ function SourceFolder({
         ref={setNodeRef}
         {...pointerOnly(listeners)}
         className="picker-folder board-source-row"
+        onPointerEnter={titleWhenCut}
         data-dragging={isDragging || undefined}
       >
         <button
@@ -490,6 +493,7 @@ function SourceLink({
       ref={setNodeRef}
       {...pointerOnly(listeners)}
       className="picker-bookmark board-source-row"
+      onPointerEnter={titleWhenCut}
       data-dragging={isDragging || undefined}
       style={{ paddingLeft: Math.min(level, 5) * 12 + 22 }}
     >

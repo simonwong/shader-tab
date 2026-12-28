@@ -23,7 +23,7 @@ const LAZY_SOURCES = [
   /^src\/features\/board\/(?!model\.ts$)/,
   /^src\/features\/navigation\/BookmarkMenu/,
   /^src\/effects\/(drivers|vendor)\//,
-  /^src\/components\/glass-motion\.ts$/,
+  /^src\/components\/(glass-motion\.ts|UndoToast\.tsx)$/,
   /^src\/i18n\/(?!(core|en)\.ts$|react\.tsx$)/,
 ];
 const FIRST_SCREEN_LIMIT = 300_000;

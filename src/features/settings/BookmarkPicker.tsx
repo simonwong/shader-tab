@@ -8,6 +8,7 @@ import {
   Add01Icon,
 } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { titleWhenCut } from '../../components/cut-title';
 import { revealFrom } from '../../components/reveal';
 import { SiteMark } from '../../components/SiteMark';
 import { bookmarkHost } from '../bookmarks/model';
@@ -40,7 +41,11 @@ function FolderRow({ entry, depth, ...props }: FolderProps) {
           if (!props.searching) setExpanded(event.currentTarget.open);
         }}
       >
-        <summary className="picker-folder" style={{ paddingLeft: Math.min(depth, 5) * 12 + 6 }}>
+        <summary
+          className="picker-folder"
+          onPointerEnter={titleWhenCut}
+          style={{ paddingLeft: Math.min(depth, 5) * 12 + 6 }}
+        >
           <HugeiconsIcon
             aria-hidden="true"
             icon={ArrowRight01Icon}
@@ -70,6 +75,7 @@ export function BookmarkPicker({ entries, depth = 0, ...props }: Props) {
         return (
           <li
             className="picker-bookmark"
+            onPointerEnter={titleWhenCut}
             key={entry.id}
             style={{ paddingLeft: Math.min(depth, 5) * 12 + 22 }}
           >

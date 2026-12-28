@@ -54,7 +54,7 @@ try {
   run(
     'wait',
     '--fn',
-    "document.querySelector('.favorites-tray a')?.title==='Upgrade persistence fixture'",
+    "document.querySelector('.favorites-tray a .truncate')?.textContent==='Upgrade persistence fixture'",
   );
   writeFileSync(
     join(project, `artifacts/upgrade-${previous}-to-${current}.json`),

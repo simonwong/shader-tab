@@ -79,6 +79,7 @@ export function SettingsDialog(props: Props) {
   // Kept while the page lives, so settings reopen where they were left.
   const [id, setSection] = useState<Section>('page');
   const label = SECTIONS.find(section => section[0] === id)![1];
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
   const { returnFocus } = props;
   // This chunk loads on the first opening and mounts already open, which Base UI shows without its
   // opening transition. Closed for its first frame, the first opening grows like the others.
@@ -142,7 +143,7 @@ export function SettingsDialog(props: Props) {
               <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} />
             </Dialog.Close>
             <Dialog.Description className="sr-only">{t('settingsDescription')}</Dialog.Description>
-            <div className="settings-body">
+            <div className="settings-body" ref={setBody}>
               {/* Over the section, not in it: seen wherever it is scrolled to, and moving no row. */}
               {props.error && (
                 <p className="settings-error" role="alert">
@@ -177,6 +178,7 @@ export function SettingsDialog(props: Props) {
                       sort={preferences.bookmarkSort}
                       board={preferences.pageLayout === 'board'}
                       disabled={disabled}
+                      overlay={body}
                       onChange={props.onFavoriteChange}
                       onSortChange={bookmarkSort => onChange({ bookmarkSort })}
                     />

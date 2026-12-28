@@ -3,6 +3,7 @@ import { Menu } from '@base-ui/react/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Folder01Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { titleWhenCut } from '../../components/cut-title';
 import { revealFrom } from '../../components/reveal';
 import { SiteMark } from '../../components/SiteMark';
 import type { MenuEntry } from '../bookmarks/model';
@@ -33,7 +34,7 @@ function FolderRow({
 }) {
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger className="board-row">
+      <Menu.Trigger className="board-row" onPointerEnter={titleWhenCut}>
         <FolderMark />
         <span className="truncate">{entry.title}</span>
         <span className="folder-count">{entry.count}</span>
@@ -70,7 +71,7 @@ export function Group({ group, onOpenUrl }: { group: BoardGroupView; onOpenUrl: 
   const heading = `board-group-${group.id}`;
   return (
     <section className="board-group" aria-labelledby={heading}>
-      <h2 id={heading} className="board-group-title">
+      <h2 id={heading} className="board-group-title" onPointerEnter={titleWhenCut}>
         <span className="truncate">{group.title || t('boardUntitledGroup')}</span>
       </h2>
       {entries.length === 0 && <p className="board-group-empty">{t('noBookmarks')}</p>}
@@ -80,7 +81,7 @@ export function Group({ group, onOpenUrl }: { group: BoardGroupView; onOpenUrl: 
             key={entry.id}
             className="board-row"
             href={entry.bookmark.url}
-            title={entry.bookmark.title}
+            onPointerEnter={titleWhenCut}
             {...bookmarkClick(entry.bookmark.url, onOpenUrl)}
           >
             <SiteMark bookmark={entry.bookmark} size="menu" />

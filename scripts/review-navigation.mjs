@@ -14,7 +14,7 @@ try {
   run('find', 'role', 'button', 'hover', '--name', '常用书签', '--exact');
   wait('document.querySelectorAll(".favorites-tray a").length===6');
   const favorites = evaluate(
-    '[...document.querySelectorAll(".favorites-tray a")].map(a=>({title:a.title,url:a.href}))',
+    '[...document.querySelectorAll(".favorites-tray a")].map(a=>({title:a.querySelector(".truncate").textContent,url:a.href}))',
   );
   assert.equal(favorites[0].title, 'GitHub');
   assert.equal(favorites[0].url, 'https://github.com/');
@@ -63,14 +63,14 @@ try {
   run('press', 'Enter');
   wait('document.querySelector(".favorites-tray") !== null');
   // Opening the tray from the keyboard moves focus to the first favorite.
-  assert.equal(evaluate('document.activeElement.title'), 'GitHub');
+  assert.equal(evaluate('document.activeElement.querySelector(".truncate").textContent'), 'GitHub');
   run('reload');
   run('press', 'Tab');
   run('find', 'role', 'button', 'hover', '--name', '常用书签', '--exact');
   wait('document.querySelectorAll(".favorites-tray a").length===6');
   assert.deepEqual(
     evaluate(
-      '[...document.querySelectorAll(".favorites-tray a")].map(a=>({title:a.title,url:a.href}))',
+      '[...document.querySelectorAll(".favorites-tray a")].map(a=>({title:a.querySelector(".truncate").textContent,url:a.href}))',
     ),
     favorites,
   );

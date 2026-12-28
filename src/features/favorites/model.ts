@@ -17,7 +17,8 @@ export interface FavoriteRef {
 }
 
 export type FavoriteAction =
-  | { type: 'add'; id: string }
+  /** Goes to the end, or to `toIndex`: where it was, when a removal is undone. */
+  | { type: 'add'; id: string; toIndex?: number }
   | { type: 'remove'; id: string }
   | { type: 'move'; id: string; toIndex: number }
   /** Appends bookmarks that still exist and are not favorites yet, up to the limit. */
@@ -94,6 +95,10 @@ export function resolveFavorites(
   return resolved.slice(0, limit);
 }
 
+/** A place to insert at in `list`, whatever number was asked for. */
+const clampIndex = (index: number, list: readonly unknown[]) =>
+  Math.max(0, Math.min(list.length, Math.trunc(index)));
+
 const toRef = (bookmark: Bookmark): FavoriteRef => ({ id: bookmark.id, url: bookmark.url });
 
 export function changeFavorites(
@@ -117,11 +122,11 @@ export function changeFavorites(
   if (action.type === 'add') {
     if (next.some(ref => ref.id === action.id)) return next;
     if (next.length >= MAX_FAVORITES) throw new MessageError('favoritesLimit');
-    return [...next, toRef(target)];
+    return next.toSpliced(clampIndex(action.toIndex ?? next.length, next), 0, toRef(target));
   }
   const from = next.findIndex(ref => ref.id === action.id);
   if (from < 0) return next;
   const [moved] = next.splice(from, 1);
-  next.splice(Math.max(0, Math.min(next.length, Math.trunc(action.toIndex))), 0, moved!);
+  next.splice(clampIndex(action.toIndex, next), 0, moved!);
   return next;
 }
