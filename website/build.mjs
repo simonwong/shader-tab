@@ -3,7 +3,7 @@ import { mkdir, writeFile, readFile, cp, readdir } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import { copy } from './copy.mjs';
 import { page } from './page.mjs';
-import { SITE_ORIGIN, STORE_URL } from './config.mjs';
+import { BYLINE, SITE_ORIGIN, STORE_URL } from './config.mjs';
 const root = resolve(import.meta.dirname, '..');
 const siteRoot = resolve(root, 'website');
 const out = resolve(root, '.output/site');
@@ -110,7 +110,8 @@ for (const [locale, [heading, text]] of Object.entries(websitePrivacy))
         '<p class="legal-brand">Shader Tab</p>',
         `<a class="legal-brand" href="${home}"><img src="/icon/32.png" width="28" height="28" alt="">Shader Tab</a>`,
       )
-      .replace('<footer>', `<footer><a href="${home}">${homeLabels[locale]}</a> · `);
+      .replace('<footer>', `<footer><a href="${home}">${homeLabels[locale]}</a> · `)
+      .replace('</footer>', `<p class="muted">${BYLINE}</p></footer>`);
     if (name === 'privacy')
       html = html.replace(
         '</main>',

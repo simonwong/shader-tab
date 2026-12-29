@@ -861,6 +861,10 @@ html[lang='zh-CN'] h1 {
   display: block;
   margin-top: 19px;
 }
+.site-footer small a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .site-footer nav {
   display: flex;
   gap: 25px;
