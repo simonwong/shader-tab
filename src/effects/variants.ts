@@ -10,6 +10,7 @@ import {
   effectBackground,
   getEffect,
   GLASS_PALETTES,
+  LIGHT_PALETTES,
   PAPER_PALETTES,
   paletteBackground,
   RIBBON_PALETTES,
@@ -81,16 +82,6 @@ const paper = () => import('./drivers/paper').then(module => module.createDriver
 const GRAIN_DENSITY = 1.25;
 const SOFT_DENSITY = 1;
 
-/*
- * Dithering keeps the 8x8 Bayer matrix: it gives the finest, calmest pattern.
- * Random noise shimmers as the field drifts and the 2x2 and 4x4 matrices read
- * as coarse. The one exception is `sphere:4x4`, Paper's own Default preset
- * ("Orb": smaller sphere, finer pixels, blue). The `shape:type` id format is
- * kept for stored shuffle bags.
- */
-const DITHERING_SHAPES = ['simplex', 'warp', 'wave', 'ripple', 'swirl', 'sphere'];
-const DITHERING_IDS = [...DITHERING_SHAPES.map(shape => `${shape}:8x8`), 'sphere:4x4'];
-
 /** One variant per palette, whose static background is drawn from that palette. */
 function withPalettes(
   effect: EffectId,
@@ -107,8 +98,8 @@ function withPalettes(
  * Paper families with their own palette per variant (`PAPER_PALETTES`): the
  * static background is drawn from that palette, so the first frame and a
  * fallback match the variant rather than the family. The filaments of Neuro
- * Noise, the contours of Simplex Noise and the dots of Dot Orbit are fine
- * detail and keep the full density.
+ * Noise and the contours of Simplex Noise are fine detail and keep the full
+ * density.
  */
 function paperPalette(effect: EffectId, density?: number): VariantDef[] {
   return withPalettes(effect, PAPER_PALETTES[effect]!, () => ({ density, load: paper }));
@@ -161,11 +152,14 @@ export const EFFECT_VARIANTS: Record<EffectId, readonly VariantDef[]> = {
     density: SOFT_DENSITY,
     load: () => import('./drivers/shader-gradient').then(module => module.createDriver),
   }),
-  // Ripple fills most of the frame with the front colour, so it reads dark in both themes.
-  dithering: define('dithering', DITHERING_IDS, id => ({
-    label: id === 'sphere:4x4' ? 'Orb' : titleOf(id.split(':')[0]!),
+  /*
+   * Dithering is two spheres: a large one in the finest, calmest matrix (8x8) and
+   * Paper's own Default preset, `sphere:4x4` ("Orb": smaller, finer pixels, blue).
+   * The `shape:type` ids are kept for stored preferences.
+   */
+  dithering: define('dithering', ['sphere:8x8', 'sphere:4x4'], id => ({
+    label: id === 'sphere:4x4' ? 'Orb' : 'Sphere',
     load: paper,
-    ...(id.startsWith('ripple:') ? { tone: alwaysDark } : {}),
     ...(id === 'sphere:4x4'
       ? {
           background: (theme: Theme) =>
@@ -187,9 +181,7 @@ export const EFFECT_VARIANTS: Record<EffectId, readonly VariantDef[]> = {
   'mesh-gradient': paperPalette('mesh-gradient', SOFT_DENSITY),
   warp: paperPalette('warp', SOFT_DENSITY),
   'simplex-noise': paperPalette('simplex-noise'),
-  'perlin-noise': paperPalette('perlin-noise', SOFT_DENSITY),
   'neuro-noise': paperPalette('neuro-noise'),
-  'dot-orbit': paperPalette('dot-orbit'),
   'smoke-ring': paperPalette('smoke-ring', SOFT_DENSITY),
   'god-rays': paperPalette('god-rays', SOFT_DENSITY),
   water: paperPalette('water', SOFT_DENSITY),
@@ -198,9 +190,15 @@ export const EFFECT_VARIANTS: Record<EffectId, readonly VariantDef[]> = {
     density: { grain: GRAIN_DENSITY, smoke: SOFT_DENSITY }[id],
     load: () => import('./drivers/gradient-ribbon').then(module => module.createDriver),
   })),
-  // Glass Gradient: an original shader; the variants are panes of glass over one gradient.
+  // Glass Gradient: an original shader; the variants are panes of glass. Both
+  // themes show the same deep picture, so the controls over it stay light by day too.
   'glass-gradient': withPalettes('glass-gradient', GLASS_PALETTES, () => ({
+    tone: alwaysDark,
     load: () => import('./drivers/glass-gradient').then(module => module.createDriver),
+  })),
+  // Light Gradient: an original shader; the variants are three pictures of light.
+  'light-gradient': withPalettes('light-gradient', LIGHT_PALETTES, () => ({
+    load: () => import('./drivers/light-gradient').then(module => module.createDriver),
   })),
 };
 

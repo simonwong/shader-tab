@@ -2,7 +2,7 @@
 
 版本：0.9.2。支持邮箱：support@moonunder.app。
 
-文案已按下一版写成 17 类 50 种（新增 Glass Gradient），随下一版安装包一起上传；商店里的 0.9.2 仍是 16 类 46 种。
+文案已按下一版写成 16 类 47 种（新增 Glass Gradient、Light Gradient，移除 Perlin Noise、Dot Orbit 和五种 Dithering），随下一版安装包一起上传；商店里的 0.9.2 仍是 16 类 46 种。
 
 ## 单一用途
 
@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-17 类本地渲染背景共 50 种变体，支持日夜主题、指针交互、静 / 柔 / 活三档动效与新标签页随机变体；可在页面角落固定、隐藏或切换背景。查看 Chrome 书签文件夹、搜索并收藏常用书签、调整展示排序；常用书签可平铺在底栏或收在星标里，首次安装可从书签栏一键导入。页面样式可切换为导航页：书签按分组铺在页面上，分组可以跟随 Chrome 书签文件夹，也可以自己挑选条目，在页面上拖动编辑。系统开启减少动态效果或没有显卡加速时，背景停在一帧静止画面；页面隐藏时停止绘制。
+16 类本地渲染背景共 47 种变体，支持日夜主题、指针交互、静 / 柔 / 活三档动效与新标签页随机变体；可在页面角落固定、隐藏或切换背景。查看 Chrome 书签文件夹、搜索并收藏常用书签、调整展示排序；常用书签可平铺在底栏或收在星标里，首次安装可从书签栏一键导入。页面样式可切换为导航页：书签按分组铺在页面上，分组可以跟随 Chrome 书签文件夹，也可以自己挑选条目，在页面上拖动编辑。系统开启减少动态效果或没有显卡加速时，背景停在一帧静止画面；页面隐藏时停止绘制。
 
 ## 权限理由
 
@@ -53,7 +53,7 @@
 Shader Tab replaces Chrome's new tab page with an animated background and quick access to your bookmarks. The controls appear when you move the pointer near the bottom of the page and fade out when you stop.
 
 Backgrounds
-• 17 background families with 50 variants, including Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp and Water.
+• 16 background families with 47 variants, including Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp and Water.
 • Keep one family and get a different variant on each new tab, or shuffle across families.
 • Pin a background you like, hide variants you don't want, or switch to the next one from the corner of the page. Hidden variants can be restored in Settings.
 • Light, dark or system theme. Motion can be set to Still, Soft or Lively; backgrounds follow the pointer except in Still.
@@ -91,7 +91,7 @@ Support: support@moonunder.app
 Shader Tab 把 Chrome 的新标签页换成动态背景，并提供书签的快速入口。鼠标移到页面底部附近时按钮出现，停下后自动隐去。
 
 背景
-• 17 类背景共 50 种变体，包括 Grain Gradient、Shader Gradient、Dithering、Fluted Glass、Pixel Field、Predictive Arc、Mesh Gradient、Warp、Water 等。
+• 16 类背景共 47 种变体，包括 Grain Gradient、Shader Gradient、Dithering、Fluted Glass、Pixel Field、Predictive Arc、Mesh Gradient、Warp、Water 等。
 • 可以固定一类背景，每次打开新标签页换一种变体；也可以开启随机轮播，在各类之间轮换。
 • 在页面右下角可以固定喜欢的背景、不再显示某种变体，或换一个背景。隐藏的变体可在设置中全部恢复。
 • 外观支持白天、黑夜和跟随系统。动效分静止、轻柔、活泼三档；除“静止”外，背景会随鼠标变化。

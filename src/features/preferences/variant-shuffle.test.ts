@@ -34,16 +34,9 @@ it('recovers invalid storage and keeps unrelated families out of a shuffle bag',
   }
 });
 
-it('keeps one 8x8 dithering variant per shape, plus the 4x4 Orb', () => {
-  const ids = variantIds('dithering').filter(value => value !== 'sphere:4x4');
-  expect(ids.every(value => value.endsWith(':8x8'))).toBe(true);
-  expect(new Set(ids.map(value => value.split(':')[0])).size).toBe(6);
-  expect(variantIds('dithering')).toContain('sphere:4x4');
-});
-
 it.each([
-  ['dithering', 'ripple:4x4', 'ripple:8x8'],
-  ['dithering', 'dots:8x8', 'swirl:8x8'],
+  ['dithering', 'ripple:4x4', 'sphere:4x4'],
+  ['dithering', 'swirl:8x8', 'sphere:8x8'],
   ['grain-gradient', 'truchet', 'blob'],
   ['shader-gradient', 'waterPlane', 'ocean'],
   ['data-pixel-arc', 'halftone-flow', 'ribbon-field'],
@@ -95,15 +88,15 @@ it('settles against a bag another tab already advanced', () => {
 });
 
 it('leaves hidden variants out of the bag and of new rounds', () => {
-  const ids = variantIds('dithering');
-  const hidden = ids.slice(0, 2).map(id => `dithering/${id}`);
+  const ids = variantIds('pixel-blast');
+  const hidden = ids.slice(0, 2).map(id => `pixel-blast/${id}`);
   let saved: unknown = { remaining: [...ids] };
   for (let i = 0; i < ids.length * 2; i++) {
-    const draw = drawVariant('dithering', saved, Math.random, hidden);
+    const draw = drawVariant('pixel-blast', saved, Math.random, hidden);
     expect(ids.slice(0, 2)).not.toContain(draw.variant);
     saved = draw.state;
   }
-  const state = settleVariant('dithering', undefined, ids[2]!, Math.random, hidden);
+  const state = settleVariant('pixel-blast', undefined, ids[2]!, Math.random, hidden);
   expect(state.remaining).toHaveLength(ids.length - 3);
   expect(state.remaining.some(id => ids.slice(0, 2).includes(id))).toBe(false);
 });

@@ -9,14 +9,13 @@ export const EFFECT_IDS = [
   'mesh-gradient',
   'warp',
   'simplex-noise',
-  'perlin-noise',
   'neuro-noise',
-  'dot-orbit',
   'smoke-ring',
   'god-rays',
   'water',
   'gradient-ribbon',
   'glass-gradient',
+  'light-gradient',
 ] as const;
 /**
  * The families up to 0.6.0. Every version knows them, so a stored pool without
@@ -96,17 +95,10 @@ export const PAPER_PALETTES: Partial<Record<EffectId, Record<string, ThemedPalet
       ['#0f1614', '#0f1614', '#1b2a26', '#2a413c', '#3e5f57'],
     ),
   },
-  'perlin-noise': { fog: palette(['#f1f2ef', '#c6d1df'], ['#0e1016', '#38445a']) },
   // Mid colour, then front colour.
   'neuro-noise': {
     filament: palette(['#f1efe9', '#cfc8dd', '#8a7cb3'], ['#0b0d14', '#26365e', '#b6cbf5']),
     nebula: palette(['#eef1f0', '#c9d9d6', '#5f8f8a'], ['#0a1111', '#1d3a38', '#9fd6cc']),
-  },
-  'dot-orbit': {
-    drift: palette(
-      ['#f2efe8', '#b9a48f', '#93a5b5', '#b1b894'],
-      ['#121417', '#5d5045', '#45576a', '#4d5840'],
-    ),
   },
   'smoke-ring': {
     halo: palette(
@@ -136,10 +128,17 @@ export const RIBBON_PALETTES: Record<string, ThemedPalette> = {
 };
 /** Glass Gradient, in the same way: the ground, and the colour that stands for the rest. */
 export const GLASS_PALETTES: Record<string, ThemedPalette> = {
-  rain: palette(['#eef0f6', '#a9bce8'], ['#080920', '#2f35a6']),
-  crackle: palette(['#f2f2ee', '#7fa4dd'], ['#04060f', '#1c3fae']),
-  hammered: palette(['#eef4f4', '#86b3d6'], ['#081428', '#17599c']),
-  bullseye: palette(['#fbf2e2', '#ee9f78'], ['#180612', '#dd6a24']),
+  rain: palette(['#08081c', '#2c2fae'], ['#08081c', '#2c2fae']),
+  crackle: palette(['#030409', '#1f49f5'], ['#030409', '#1f49f5']),
+  hammered: palette(['#142f78', '#2f8fec'], ['#142f78', '#2f8fec']),
+  wave: palette(['#1f0f50', '#fb4a6c'], ['#1f0f50', '#fb4a6c']),
+  frosted: palette(['#17275c', '#2f7ae8'], ['#17275c', '#2f7ae8']),
+};
+/** Light Gradient, in the same way. */
+export const LIGHT_PALETTES: Record<string, ThemedPalette> = {
+  prism: palette(['#a9bfee', '#c8f1f4'], ['#070a1e', '#196b6c']),
+  beam: palette(['#dbe8f7', '#7fb0ec'], ['#050713', '#1f62cc']),
+  ridge: palette(['#e3efe9', '#93bfba'], ['#1a6a62', '#04211f']),
 };
 /** The name an id spells: `mesh-gradient` is Mesh Gradient. */
 export function titleOf(id: string): string {
@@ -215,9 +214,7 @@ export const EFFECTS: EffectPreset[] = [
   paperFamily('mesh-gradient'),
   paperFamily('warp'),
   paperFamily('simplex-noise'),
-  paperFamily('perlin-noise'),
   paperFamily('neuro-noise'),
-  paperFamily('dot-orbit'),
   paperFamily('smoke-ring'),
   paperFamily('god-rays'),
   paperFamily('water'),
@@ -236,6 +233,14 @@ export const EFFECTS: EffectPreset[] = [
     source: 'https://x.com/areeshhaa/status/2137552043342701037',
     name: 'Glass Gradient',
     ...firstPalette(GLASS_PALETTES),
+  },
+  {
+    id: 'light-gradient',
+    // An original shader; the picture series it follows.
+    sourceName: 'Lutz',
+    source: 'https://x.com/lutzvis/status/2137584176488456376',
+    name: 'Light Gradient',
+    ...firstPalette(LIGHT_PALETTES),
   },
 ];
 export function isEffect(value: unknown): value is EffectId {
@@ -256,8 +261,11 @@ const legacyEffects: Record<string, EffectId> = {
   glow: 'grain-gradient',
   moss: 'data-pixel-arc',
   ripple: 'pixel-blast',
-  // Retired family: CRT moves to the other ThreeUI family.
+  // Retired families move to the closest one left: CRT to the other ThreeUI family,
+  // the fog of Perlin Noise to soft colour, the dots of Dot Orbit to small shapes.
   'crt-terminal': 'data-pixel-arc',
+  'perlin-noise': 'mesh-gradient',
+  'dot-orbit': 'pixel-blast',
 };
 export function migrateEffect(value: unknown): EffectId | undefined {
   return isEffect(value)

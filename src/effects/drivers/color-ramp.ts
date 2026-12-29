@@ -1,7 +1,7 @@
 /*
- * What the original gradient shaders (Gradient Ribbon and Glass Gradient)
- * share: noise, a list of six colours blended in OKLab, and a clock whose speed
- * follows the motion level.
+ * What the original gradient shaders (Gradient Ribbon, Glass Gradient and Light
+ * Gradient) share: noise, a list of six colours blended in OKLab, and a clock
+ * whose speed follows the motion level.
  */
 import type { Motion } from '../motion';
 import { hexColor } from './webgl';

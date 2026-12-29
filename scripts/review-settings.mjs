@@ -137,7 +137,7 @@ try {
     evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
     run('press', key);
   };
-  preference({ hiddenVariants: ['pixel-blast/circle'], pinnedVariant: 'dithering/swirl:8x8' });
+  preference({ hiddenVariants: ['pixel-blast/circle'], pinnedVariant: 'dithering/sphere:8x8' });
   wait('document.querySelector(".settings-banner") !== null');
   // Choosing another background takes a pin away, or the choice would show nothing.
   run('press', 'Shift+Tab');
@@ -147,7 +147,7 @@ try {
   wait(unpinned);
   saved('pinnedVariant', null);
   wait('document.querySelector("main").dataset.effect === "pixel-blast"');
-  preference({ pinnedVariant: 'dithering/swirl:8x8' });
+  preference({ pinnedVariant: 'dithering/sphere:8x8' });
   wait(`!(${unpinned})`);
   pressOn('.settings-banner button');
   wait(unpinned);

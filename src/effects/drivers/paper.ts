@@ -5,13 +5,11 @@ import {
   ditheringFragmentShader,
   DitheringShapes,
   DitheringTypes,
-  dotOrbitFragmentShader,
   emptyPixel,
   getShaderColorFromString,
   godRaysFragmentShader,
   meshGradientFragmentShader,
   neuroNoiseFragmentShader,
-  perlinNoiseFragmentShader,
   simplexNoiseFragmentShader,
   smokeRingFragmentShader,
   warpFragmentShader,
@@ -74,23 +72,6 @@ const meshGradientDithered = meshGradientFragmentShader.replace(
   `color += 1. / 256. * (fract(sin(dot(.014 * gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453123) - .5);
   ${MESH_OUTPUT}`,
 );
-
-/**
- * Dot Orbit looks for the nearest dot in nine cells. With the size and spread
- * set below no dot leaves the middle of its own cell, so the pixel's own cell is
- * the only one to look in. The distance then jumps where cells meet, which the
- * derivative that softens a dot's edge would take for an edge: past `DOT_REACH`
- * of a cell's dot there is nothing to draw.
- */
-export const DOT_ORBIT = { size: 0.4, spreading: 0.3 };
-export const DOT_REACH = 0.25;
-const dotOrbitOwnCell = dotOrbitFragmentShader
-  .replace('int y = -1; y <= 1; y++', 'int y = 0; y <= 0; y++')
-  .replace('int x = -1; x <= 1; x++', 'int x = 0; x <= 0; x++')
-  .replace(
-    'float dots = 1. -',
-    `float dots = step(dist, ${DOT_REACH}) - step(dist, ${DOT_REACH}) *`,
-  );
 
 /** Cover the screen, centred. Shaders set their own `u_scale`. */
 const SIZING = {
@@ -164,14 +145,14 @@ export const PAPER_SHADERS: Partial<Record<EffectId, PaperShader>> = {
     rate: 220,
     parallax: 1,
     uniforms: ({ theme, variant, color }) => {
-      const [shape = 'swirl', pattern = '8x8'] = variant.split(':');
+      const [, pattern] = variant.split(':');
       // Paper's Default dithering preset: finer pixels, a smaller sphere, own colours.
       const orb = variant === 'sphere:4x4';
       return {
         u_scale: orb ? 0.42 : 0.85,
         u_colorBack: color(orb ? DITHERING_ORB.back[theme] : DITHERING.base[theme]),
         u_colorFront: color(orb ? DITHERING_ORB.front[theme] : DITHERING[theme][0]),
-        u_shape: DitheringShapes[shape as keyof typeof DitheringShapes] ?? DitheringShapes.swirl,
+        u_shape: DitheringShapes.sphere,
         u_type: DitheringTypes[pattern as keyof typeof DitheringTypes] ?? DitheringTypes['8x8'],
       };
     },
@@ -231,26 +212,6 @@ export const PAPER_SHADERS: Partial<Record<EffectId, PaperShader>> = {
       };
     },
   },
-  'perlin-noise': {
-    fragmentShader: perlinNoiseFragmentShader,
-    // Perlin's base frequency of 10 also applies to time, so its clock runs slow.
-    rate: 500,
-    parallax: 1,
-    uniforms: params => {
-      const { back, colors } = paletteOf('perlin-noise', params);
-      return {
-        ...PATTERN,
-        u_scale: 12,
-        u_colorBack: back,
-        u_colorFront: colors[0]!,
-        u_proportion: 0.45,
-        u_softness: 1,
-        u_octaveCount: 3,
-        u_persistence: 0.6,
-        u_lacunarity: 2,
-      };
-    },
-  },
   'neuro-noise': {
     fragmentShader: neuroNoiseFragmentShader,
     rate: 900,
@@ -266,26 +227,6 @@ export const PAPER_SHADERS: Partial<Record<EffectId, PaperShader>> = {
         u_colorFront: colors[1]!,
         u_brightness: nebula ? 0.02 : 0.05,
         u_contrast: nebula ? 0.15 : 0.3,
-      };
-    },
-  },
-  'dot-orbit': {
-    fragmentShader: dotOrbitOwnCell,
-    rate: 1500,
-    // Hundreds of small dots: shifting the grid moves every one of them at once.
-    parallax: 0,
-    noise: true,
-    uniforms: params => {
-      const { back, colors } = paletteOf('dot-orbit', params);
-      return {
-        ...PATTERN,
-        u_colorBack: back,
-        u_colors: colors,
-        u_colorsCount: colors.length,
-        u_stepsPerColor: 2,
-        u_size: DOT_ORBIT.size,
-        u_sizeRange: 0.5,
-        u_spreading: DOT_ORBIT.spreading,
       };
     },
   },

@@ -144,7 +144,7 @@ const messages: Messages = {
   openFailed:
     'Nie udało się otworzyć tego linku w Chrome. Linki do plików wymagają opcji „Zezwalaj na dostęp do adresów URL plików” w szczegółach rozszerzenia.',
   'effect.grain-gradient': 'Drobne ziarno i powoli płynące kolory',
-  'effect.dithering': 'Monochromatyczne wiry z nieustannie płynącymi teksturami pikseli',
+  'effect.dithering': 'Ditherowane kule z nieustannie płynących pikseli',
   'effect.shader-gradient': 'Miękkie, trójwymiarowe fałdy kolorów powoli unoszące się i opadające',
   'effect.fluted-glass': 'Ryflowane szkło załamujące powoli płynące kolory',
   'effect.pixel-blast': 'Porusz kursorem, aby wzburzyć piksele; kliknij tło, aby wywołać fale',
@@ -153,13 +153,12 @@ const messages: Messages = {
   'effect.mesh-gradient': 'Miękkie plamy koloru płynące i przenikające się nawzajem',
   'effect.warp': 'Marmur, jedwab i kratka wyginające się powoli',
   'effect.simplex-noise': 'Schodkowe pasma kolorów, jak na mapie warstwicowej',
-  'effect.perlin-noise': 'Miękka, dwubarwna mgła snująca się powoli',
   'effect.neuro-noise': 'Drobne, świecące włókna, jak sieć ze światła',
-  'effect.dot-orbit': 'Małe kropki krążące wokół własnych punktów',
   'effect.smoke-ring': 'Pierścień dymu otaczający stronę, z wolnym środkiem',
   'effect.god-rays': 'Miękkie światło padające z góry powolnymi promieniami',
   'effect.water': 'Falujące światło na dnie basenu',
   'effect.gradient-ribbon': 'Szeroka wstęga koloru: ziarno, nici, dym lub płynny metal',
-  'effect.glass-gradient': 'Łagodny gradient za szkłem: deszcz, pęknięcia, młotkowanie lub kręgi',
+  'effect.glass-gradient': 'Gradient za szkłem: deszcz, pęknięcia, młotkowanie, fale lub mat',
+  'effect.light-gradient': 'Światło: tęczowe smugi, krzyżujące się promienie lub jasne grzbiety',
 };
 export default messages;

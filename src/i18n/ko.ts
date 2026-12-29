@@ -141,7 +141,7 @@ const messages: Messages = {
   openFailed:
     '이 링크를 열 수 없습니다. 로컬 파일을 열려면 확장 프로그램 세부정보에서 “파일 URL에 대한 액세스 허용”을 켜세요.',
   'effect.grain-gradient': '미세한 입자와 천천히 흐르는 색',
-  'effect.dithering': '흐르는 픽셀 질감과 흑백 소용돌이',
+  'effect.dithering': '흐르는 픽셀로 그린 디더링 구체',
   'effect.shader-gradient': '천천히 오르내리는 부드러운 입체 색의 물결',
   'effect.fluted-glass': '천천히 흐르는 색을 굴절시키는 골유리',
   'effect.pixel-blast': '포인터로 픽셀을 움직이고 배경을 클릭해 물결을 만드세요',
@@ -149,13 +149,12 @@ const messages: Messages = {
   'effect.mesh-gradient': '색이 천천히 흐르며 섞이는 부드러운 그라데이션',
   'effect.warp': '천천히 휘어지는 대리석, 실크, 체크 무늬',
   'effect.simplex-noise': '등고선 지도처럼 층진 색',
-  'effect.perlin-noise': '천천히 흘러가는 부드러운 두 빛깔 안개',
   'effect.neuro-noise': '가늘게 빛나는 실의 그물',
-  'effect.dot-orbit': '저마다 제자리를 맴도는 작은 점들',
   'effect.smoke-ring': '가운데를 비워 두고 페이지를 감싸는 연기 고리',
   'effect.god-rays': '위에서 천천히 비치는 부드러운 빛줄기',
   'effect.water': '수영장 바닥에서 일렁이는 물빛',
   'effect.gradient-ribbon': '입자, 실, 연기, 액체 금속 질감으로 흐르는 넓은 색 띠',
-  'effect.glass-gradient': '빗물, 균열, 망치 자국, 동심원 무늬 유리 너머의 부드러운 그라데이션',
+  'effect.glass-gradient': '빗물, 균열, 망치 자국, 물결 골, 서리 유리 너머의 그라데이션',
+  'effect.light-gradient': '무지갯빛 줄기, 교차하는 빛줄기, 빛나는 능선',
 };
 export default messages;

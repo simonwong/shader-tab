@@ -141,7 +141,7 @@ export const en = {
   openFailed:
     'Chrome could not open this link. File links need “Allow access to file URLs” on the extension’s details page.',
   'effect.grain-gradient': 'Fine grain and slowly drifting color',
-  'effect.dithering': 'Monochrome swirls with continuously flowing pixel textures',
+  'effect.dithering': 'Dithered spheres with continuously flowing pixels',
   'effect.shader-gradient': 'Soft three-dimensional color folds rising and falling slowly',
   'effect.fluted-glass': 'Ribbed glass refracting slowly drifting color',
   'effect.pixel-blast': 'Move your pointer to stir the pixels; click the background for ripples',
@@ -149,14 +149,14 @@ export const en = {
   'effect.mesh-gradient': 'Soft patches of color drifting and blending into each other',
   'effect.warp': 'Marble, silk and checks bending slowly',
   'effect.simplex-noise': 'Terraced bands of color, like a contour map',
-  'effect.perlin-noise': 'A soft two-tone fog drifting past',
   'effect.neuro-noise': 'Fine glowing filaments, like a web of light',
-  'effect.dot-orbit': 'Small dots, each circling its own spot',
   'effect.smoke-ring': 'A ring of smoke framing the page, clear in the middle',
   'effect.god-rays': 'Soft light falling from above in slow rays',
   'effect.water': 'Rippling light on the floor of a pool',
   'effect.gradient-ribbon': 'A wide ribbon of color in grain, thread, smoke or liquid metal',
-  'effect.glass-gradient': 'A soft gradient behind rained-on, cracked, hammered or ringed glass',
+  'effect.glass-gradient':
+    'A gradient behind rained-on, cracked, hammered, ribbed or frosted glass',
+  'effect.light-gradient': 'Light as prism streaks, crossing beams or lit ridges',
 } as const;
 export type MessageKey = keyof typeof en;
 export type Messages = { [Key in MessageKey]: string };

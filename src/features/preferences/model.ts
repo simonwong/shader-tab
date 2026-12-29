@@ -67,10 +67,15 @@ export function readPreferences(data: Record<string, unknown>): Preferences {
   const get = (key: keyof Preferences) => data[PREFERENCE_PREFIX + key];
   const appearance = get('appearance');
   const effects = get('effects');
-  const saved = Array.isArray(effects)
+  const migrated = Array.isArray(effects)
     ? [...new Set(effects.map(migrateEffect).filter((id): id is EffectId => id !== undefined))]
     : [];
   const removed = storedList(data[REMOVED_EFFECTS_KEY]);
+  // The successor of a retired family stays out if the user took it out, unless nothing else is left.
+  const wanted = migrated.filter(
+    id => !removed.includes(id) || (effects as unknown[]).includes(id),
+  );
+  const saved = wanted.length ? wanted : migrated;
   // Every version saves its pool with the first families in view, so one left out was taken out.
   const ids = saved.length
     ? [

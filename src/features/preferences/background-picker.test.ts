@@ -120,7 +120,7 @@ it('pins the variant on screen, and keeps it on this page when unpinned', async 
 it('moves to the chosen effect when the choice takes the pin away', async () => {
   const fixed = { shuffle: false, activeEffect: 'fluted-glass' } as const;
   const { picker } = setup(prefs(fixed));
-  picker.update(prefs({ ...fixed, pinnedVariant: 'dithering/swirl:8x8' }), true);
+  picker.update(prefs({ ...fixed, pinnedVariant: 'dithering/sphere:8x8' }), true);
   await flush();
   expect(picker.view().effect).toBe('dithering');
   picker.update(prefs({ shuffle: false, activeEffect: 'mesh-gradient' }), true);

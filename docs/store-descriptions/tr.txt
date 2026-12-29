@@ -1,7 +1,7 @@
 Shader Tab, Chrome'un yeni sekme sayfasını hareketli bir arka planla değiştirir ve yer işaretlerinize hızlı erişim sağlar. İmleci sayfanın alt kısmına yaklaştırdığınızda kontroller görünür, durduğunuzda yavaşça kaybolur.
 
 Arka planlar
-• Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp ve Water dahil 17 arka plan ailesinde 50 varyant.
+• Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp ve Water dahil 16 arka plan ailesinde 47 varyant.
 • Tek bir ailede kalarak her yeni sekmede farklı bir varyant görebilir veya aileler arasında karışık gösterim kullanabilirsiniz.
 • Beğendiğiniz bir arka planı sabitleyin, istemediğiniz varyantları gizleyin veya sayfanın köşesinden bir sonrakine geçin. Gizlenen varyantlar Ayarlar'dan geri yüklenebilir.
 • Açık, koyu veya sistem teması. Hareket; Hareketsiz, Yumuşak veya Canlı olarak ayarlanabilir. Arka planlar, Hareketsiz seçeneği dışında imleci takip eder.

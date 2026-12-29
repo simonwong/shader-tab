@@ -286,6 +286,19 @@ it('moves retired CRT selections to the closest remaining family', () => {
   expect(preferences.activeEffect).toBe('data-pixel-arc');
 });
 
+it('moves retired Paper families on without bringing back one the user took out', () => {
+  const read = (effects: string[], removedEffects: string[] = []) =>
+    readPreferences(data({ effects, removedEffects })).effects;
+  expect(read(['perlin-noise', 'dot-orbit']).slice(0, 2)).toEqual(['mesh-gradient', 'pixel-blast']);
+  expect(read(['warp', 'perlin-noise'], LATER)).toEqual(['warp']);
+  expect(read(['perlin-noise'], LATER)).toEqual(['mesh-gradient']);
+  const fixed = data({ activeEffect: 'dot-orbit', pinnedVariant: 'perlin-noise/fog' });
+  expect(readPreferences(fixed)).toMatchObject({
+    activeEffect: 'pixel-blast',
+    pinnedVariant: null,
+  });
+});
+
 it('reads motion, hidden and pinned variants, dropping unknown keys', () => {
   const [first, second] = variantIds('dithering');
   expect(

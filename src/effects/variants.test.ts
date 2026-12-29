@@ -16,15 +16,7 @@ it('keeps the live variant set', () => {
   expect(variantIdsByEffect()).toMatchObject({
     'grain-gradient': ['corners', 'ripple', 'blob', 'sphere'],
     'shader-gradient': ['dusk', 'ocean', 'sage'],
-    dithering: [
-      'simplex:8x8',
-      'warp:8x8',
-      'wave:8x8',
-      'ripple:8x8',
-      'swirl:8x8',
-      'sphere:8x8',
-      'sphere:4x4',
-    ],
+    dithering: ['sphere:8x8', 'sphere:4x4'],
     'fluted-glass': ['default', 'abstract', 'waves'],
     'pixel-blast': ['square', 'circle', 'triangle', 'diamond'],
     'data-pixel-arc': [
@@ -39,14 +31,13 @@ it('keeps the live variant set', () => {
     'mesh-gradient': ['tide', 'orchard', 'mist'],
     warp: ['marble', 'silk', 'check'],
     'simplex-noise': ['contour'],
-    'perlin-noise': ['fog'],
     'neuro-noise': ['filament', 'nebula'],
-    'dot-orbit': ['drift'],
     'smoke-ring': ['halo'],
     'god-rays': ['dawn'],
     water: ['pool'],
     'gradient-ribbon': ['grain', 'thread', 'smoke', 'metal'],
-    'glass-gradient': ['rain', 'crackle', 'hammered', 'bullseye'],
+    'glass-gradient': ['rain', 'crackle', 'hammered', 'wave', 'frosted'],
+    'light-gradient': ['prism', 'beam', 'ridge'],
   });
 });
 
@@ -55,7 +46,6 @@ const DENSITY: Partial<Record<string, number>> = {
   'grain-gradient': 1.25,
   'shader-gradient': 1,
   'mesh-gradient': 1,
-  'perlin-noise': 1,
   warp: 1,
   'smoke-ring': 1,
   'god-rays': 1,
@@ -84,15 +74,15 @@ it('marks backgrounds that stay dark in the day theme', () => {
   expect(resolveVariant('data-pixel-arc', 'void-field').tone('day')).toBe('dark');
   expect(resolveVariant('data-pixel-arc', 'ribbon-field').tone('day')).toBe('light');
   expect(resolveVariant('grain-gradient', 'blob').tone('night')).toBe('dark');
-  expect(resolveVariant('dithering', 'ripple:8x8').tone('day')).toBe('dark');
-  expect(resolveVariant('dithering', 'swirl:8x8').tone('day')).toBe('light');
+  expect(resolveVariant('glass-gradient', 'frosted').tone('day')).toBe('dark');
+  expect(resolveVariant('dithering', 'sphere:8x8').tone('day')).toBe('light');
 });
 
 it('links each Arc variant to its own reference page and labels it', () => {
   const variant = resolveVariant('data-pixel-arc', 'signal-particles');
   expect(variant.source).toBe('https://threeui.com/backgrounds/predictive-arc/signal-particles');
   expect(variant.label).toBe('Signal Particles');
-  expect(resolveVariant('dithering', 'swirl:8x8').label).toBe('Swirl');
+  expect(resolveVariant('dithering', 'sphere:8x8').label).toBe('Sphere');
   expect(resolveVariant('dithering', 'sphere:4x4').label).toBe('Orb');
   expect(resolveVariant('fluted-glass', 'abstract').source).toBe(
     'https://shaders.paper.design/fluted-glass',
@@ -102,7 +92,7 @@ it('links each Arc variant to its own reference page and labels it', () => {
 it('falls back to the first variant for unknown or missing ids', () => {
   expect(getVariant('data-pixel-arc', 'halftone-flow')).toBeUndefined();
   expect(resolveVariant('data-pixel-arc', 'halftone-flow').id).toBe('data-pixel');
-  expect(resolveVariant('dithering', 'swirl:4x4').id).toBe('simplex:8x8');
+  expect(resolveVariant('dithering', 'swirl:8x8').id).toBe('sphere:8x8');
   expect(resolveVariant('grain-gradient', undefined).background('day')).toBe(
     effectBackground('grain-gradient', 'day'),
   );
@@ -128,10 +118,16 @@ it('credits the page Gradient Ribbon follows and gives each surface its own grou
   );
 });
 
-it('credits the pictures Glass Gradient follows and gives each pane its own ground', () => {
-  const grounds = EFFECT_VARIANTS['glass-gradient'].map(variant => variant.background('night'));
-  expect(new Set(grounds).size).toBe(4);
-  expect(resolveVariant('glass-gradient', 'rain').source).toBe(
-    'https://x.com/areeshhaa/status/2137552043342701037',
-  );
-});
+it.each([
+  ['glass-gradient', 'https://x.com/areeshhaa/status/2137552043342701037'],
+  ['light-gradient', 'https://x.com/lutzvis/status/2137584176488456376'],
+] as const)(
+  'credits the pictures %s follows and gives each variant its own ground',
+  (id, source) => {
+    const variants = EFFECT_VARIANTS[id];
+    expect(new Set(variants.map(variant => variant.background('night'))).size).toBe(
+      variants.length,
+    );
+    for (const variant of variants) expect(variant.source).toBe(source);
+  },
+);

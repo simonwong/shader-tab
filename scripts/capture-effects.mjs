@@ -13,14 +13,13 @@ const ids = [
   'mesh-gradient',
   'warp',
   'simplex-noise',
-  'perlin-noise',
   'neuro-noise',
-  'dot-orbit',
   'smoke-ring',
   'god-rays',
   'water',
   'gradient-ribbon',
   'glass-gradient',
+  'light-gradient',
 ];
 const names = [
   'Grain Gradient',
@@ -32,34 +31,32 @@ const names = [
   'Mesh Gradient',
   'Warp',
   'Simplex Noise',
-  'Perlin Noise',
   'Neuro Noise',
-  'Dot Orbit',
   'Smoke Ring',
   'God Rays',
   'Water',
   'Gradient Ribbon',
   'Glass Gradient',
+  'Light Gradient',
 ];
 /** Variant pinned for each capture, so screenshots and thumbnails stay comparable. */
 const pinned = {
   'grain-gradient': 'blob',
   'shader-gradient': 'dusk',
-  dithering: 'swirl:8x8',
+  dithering: 'sphere:8x8',
   'fluted-glass': 'default',
   'pixel-blast': 'square',
   'data-pixel-arc': 'data-pixel',
   'mesh-gradient': 'tide',
   warp: 'marble',
   'simplex-noise': 'contour',
-  'perlin-noise': 'fog',
   'neuro-noise': 'filament',
-  'dot-orbit': 'drift',
   'smoke-ring': 'halo',
   'god-rays': 'dawn',
   water: 'pool',
   'gradient-ribbon': 'thread',
   'glass-gradient': 'crackle',
+  'light-gradient': 'beam',
 };
 const requested = process.argv.slice(2);
 const captureIds = requested.length ? ids.filter(id => requested.includes(id)) : ids;

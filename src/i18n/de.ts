@@ -145,7 +145,7 @@ const messages: Messages = {
   openFailed:
     'Chrome konnte diesen Link nicht öffnen. Für Dateilinks muss in den Erweiterungsdetails „Zugriff auf Datei-URLs zulassen“ aktiviert sein.',
   'effect.grain-gradient': 'Feine Körnung und langsam fließende Farben',
-  'effect.dithering': 'Monochrome Wirbel mit fließenden Pixeltexturen',
+  'effect.dithering': 'Gerasterte Kugeln aus fließenden Pixeln',
   'effect.shader-gradient': 'Weiche Farbwellen in drei Dimensionen, die sich langsam heben',
   'effect.fluted-glass': 'Riffelglas, das langsam treibende Farben bricht',
   'effect.pixel-blast': 'Pixel mit dem Zeiger bewegen; für Wellen auf den Hintergrund klicken',
@@ -153,14 +153,13 @@ const messages: Messages = {
   'effect.mesh-gradient': 'Weiche Farbflächen, die langsam treiben und ineinander übergehen',
   'effect.warp': 'Marmor, Seide und Karos, die sich langsam biegen',
   'effect.simplex-noise': 'Abgestufte Farbflächen wie auf einer Höhenkarte',
-  'effect.perlin-noise': 'Sanfter zweifarbiger Nebel, der langsam vorbeizieht',
   'effect.neuro-noise': 'Feine leuchtende Fäden wie ein Netz aus Licht',
-  'effect.dot-orbit': 'Kleine Punkte, die jeweils um ihren Platz kreisen',
   'effect.smoke-ring': 'Ein Rauchring rahmt die Seite, die Mitte bleibt frei',
   'effect.god-rays': 'Weiches Licht, das in langsamen Strahlen von oben fällt',
   'effect.water': 'Bewegtes Licht auf dem Grund eines Pools',
   'effect.gradient-ribbon': 'Ein breites Farbband aus Körnung, Fäden, Rauch oder flüssigem Metall',
   'effect.glass-gradient':
-    'Ein weicher Verlauf hinter Glas mit Regen, Rissen, Hammerschlag oder Ringen',
+    'Ein Verlauf hinter Glas mit Regen, Rissen, Hammerschlag, Wellen oder Mattschliff',
+  'effect.light-gradient': 'Licht als Prismenstreifen, gekreuzte Strahlen oder leuchtende Kämme',
 };
 export default messages;

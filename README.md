@@ -9,7 +9,7 @@
     <a href="docs/development.md">Development</a> ·
     <a href="https://github.com/simonwong/shader-tab/issues">Feedback</a>
   </p>
-  <p><strong>17 background families · 50 variants · 12 languages</strong></p>
+  <p><strong>16 background families · 47 variants · 12 languages</strong></p>
 </div>
 
 ![Shader Tab showing a peach and lavender grain gradient with glass bookmark controls](docs/images/grain-gradient.png)
@@ -36,25 +36,24 @@ Shader Tab replaces Chrome’s new tab page with animated backgrounds and local 
   </tr>
 </table>
 
-| Background      | Character                                   | Built with            |
-| --------------- | ------------------------------------------- | --------------------- |
-| Grain Gradient  | Soft color fields and fine grain            | Paper Shaders         |
-| Shader Gradient | Slow folds of muted color                   | ShaderGradient        |
-| Dithering       | Patterned gradients and retro texture       | Paper Shaders         |
-| Fluted Glass    | Sliding ribbed glass over a flower photo    | Paper Shaders         |
-| Pixel Field     | Dithered pixel grid that swells and fades   | Original WebGL shader |
-| Predictive Arc  | Arcs, particles, ribbons, and fields        | ThreeUI               |
-| Mesh Gradient   | Soft patches of color drifting and blending | Paper Shaders         |
-| Warp            | Marble, silk and checks bending slowly      | Paper Shaders         |
-| Simplex Noise   | Terraced bands of color, like a contour map | Paper Shaders         |
-| Perlin Noise    | A soft two-tone fog drifting past           | Paper Shaders         |
-| Neuro Noise     | Fine glowing filaments, like a web of light | Paper Shaders         |
-| Dot Orbit       | Small dots, each circling its own spot      | Paper Shaders         |
-| Smoke Ring      | A ring of smoke framing the page            | Paper Shaders         |
-| God Rays        | Soft light falling from above in slow rays  | Paper Shaders         |
-| Water           | Rippling light on the floor of a pool       | Paper Shaders         |
-| Gradient Ribbon | A wide band in grain, thread, smoke, metal  | Original WebGL shader |
-| Glass Gradient  | A gradient behind four kinds of glass       | Original WebGL shader |
+| Background      | Character                                    | Built with            |
+| --------------- | -------------------------------------------- | --------------------- |
+| Grain Gradient  | Soft color fields and fine grain             | Paper Shaders         |
+| Shader Gradient | Slow folds of muted color                    | ShaderGradient        |
+| Dithering       | Patterned gradients and retro texture        | Paper Shaders         |
+| Fluted Glass    | Sliding ribbed glass over a flower photo     | Paper Shaders         |
+| Pixel Field     | Dithered pixel grid that swells and fades    | Original WebGL shader |
+| Predictive Arc  | Arcs, particles, ribbons, and fields         | ThreeUI               |
+| Mesh Gradient   | Soft patches of color drifting and blending  | Paper Shaders         |
+| Warp            | Marble, silk and checks bending slowly       | Paper Shaders         |
+| Simplex Noise   | Terraced bands of color, like a contour map  | Paper Shaders         |
+| Neuro Noise     | Fine glowing filaments, like a web of light  | Paper Shaders         |
+| Smoke Ring      | A ring of smoke framing the page             | Paper Shaders         |
+| God Rays        | Soft light falling from above in slow rays   | Paper Shaders         |
+| Water           | Rippling light on the floor of a pool        | Paper Shaders         |
+| Gradient Ribbon | A wide band in grain, thread, smoke, metal   | Original WebGL shader |
+| Glass Gradient  | Rain, crackle, hammered, wave, frosted glass | Original WebGL shader |
+| Light Gradient  | A prism, crossing beams, lit ridges          | Original WebGL shader |
 
 These are actual extension screenshots. Explore the motion on the [live demo](https://shadertab.moonunder.app/en/#effects), or see the [full variant list](docs/effect-variants.md).
 
@@ -115,7 +114,7 @@ Built with **WXT, React, TypeScript, Base UI, and Hugeicons**. The [development 
 | [Development](docs/development.md)   | Local setup, build outputs, website, and QA       |
 | [Architecture](docs/architecture.md) | Data boundaries, storage, and rendering lifecycle |
 | [Backgrounds](docs/shaders.md)       | Shader integrations and sources                   |
-| [Variants](docs/effect-variants.md)  | All 50 variants and shuffle behavior              |
+| [Variants](docs/effect-variants.md)  | All 47 variants and shuffle behavior              |
 | [Performance](docs/performance.md)   | Rendering budgets and measurement results         |
 
 Technical reference documents are currently in Chinese.

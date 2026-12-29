@@ -146,7 +146,7 @@ const messages: Messages = {
   openFailed:
     'Chrome bu bağlantıyı açamadı. Dosya bağlantıları için uzantının ayrıntılar sayfasında “Dosya URL’lerine erişime izin ver” seçeneğinin açık olması gerekir.',
   'effect.grain-gradient': 'İnce gren ve yavaşça süzülen renkler',
-  'effect.dithering': 'Sürekli akan piksel dokularıyla tek renkli girdaplar',
+  'effect.dithering': 'Sürekli akan piksellerden küreler',
   'effect.shader-gradient': 'Yavaşça yükselip alçalan yumuşak, üç boyutlu renk kıvrımları',
   'effect.fluted-glass': 'Yavaşça süzülen renkleri kıran oluklu cam',
   'effect.pixel-blast':
@@ -155,14 +155,13 @@ const messages: Messages = {
   'effect.mesh-gradient': 'Süzülerek birbirine karışan yumuşak renk alanları',
   'effect.warp': 'Yavaşça bükülen mermer, ipek ve kareli desenler',
   'effect.simplex-noise': 'Topoğrafik harita gibi basamaklı renk şeritleri',
-  'effect.perlin-noise': 'Yavaşça süzülüp geçen iki tonlu yumuşak bir sis',
   'effect.neuro-noise': 'Işıktan bir ağ gibi parlayan ince lifler',
-  'effect.dot-orbit': 'Her biri kendi yerinde daireler çizen küçük noktalar',
   'effect.smoke-ring': 'Ortasını açık bırakarak sayfayı çevreleyen duman halkası',
   'effect.god-rays': 'Yukarıdan yavaş huzmeler halinde süzülen yumuşak ışık',
   'effect.water': 'Bir havuzun tabanında dalgalanan ışık',
   'effect.gradient-ribbon': 'Gren, iplik, duman ya da sıvı metal dokulu geniş bir renk şeridi',
   'effect.glass-gradient':
-    'Yağmurlu, çatlak, dövme ya da halkalı camın ardında yumuşak bir renk geçişi',
+    'Yağmurlu, çatlak, dövme, dalgalı ya da buzlu camın ardında bir renk geçişi',
+  'effect.light-gradient': 'Işık: prizma şeritleri, kesişen huzmeler ya da aydınlık sırtlar',
 };
 export default messages;
