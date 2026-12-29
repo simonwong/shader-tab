@@ -28,7 +28,7 @@ try {
   const buttons = evaluate(
     "[...document.querySelectorAll('.dock-button')].map(b=>({label:b.getAttribute('aria-label'),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height,paths:b.querySelectorAll('svg path').length}))",
   );
-  assert.ok(buttons.every(b => b.width === 34 && b.height === 34 && b.paths > 0));
+  assert.ok(buttons.every(b => b.width === 38 && b.height === 38 && b.paths > 0));
   const section = name => {
     evaluate(`document.querySelector('[data-section="${name}"]').click()`);
     wait(`document.querySelector('[data-section="${name}"]').ariaSelected === 'true'`);
