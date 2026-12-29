@@ -134,6 +134,7 @@ for (const license of [
   'glsl-noise.txt',
   'liquid-glass.txt',
   'liquid-glass-ui.txt',
+  'glasswork.txt',
 ])
   await access(new URL(`licenses/${license}`, root));
 for (const renderer of [

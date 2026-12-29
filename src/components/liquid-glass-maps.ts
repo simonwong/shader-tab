@@ -1,7 +1,8 @@
 /*
  * Material maps for liquid glass over a rounded rectangle, after the WGSL maps
- * in Glass-HQ/liquid-glass (MIT): a circular edge profile bends the backdrop
- * inward at the rim. A thin specular stroke runs the whole rim, lit from the
+ * in Glass-HQ/liquid-glass (MIT), which bends the backdrop inward at the rim.
+ * How the bend falls off across it is Glasswork's (MIT, Copyright (c) 2026
+ * Kubai087, https://github.com/kubai087/glasswork). A thin specular stroke runs the whole rim, lit from the
  * top left: brightest where the rim faces the light and, a little less, where
  * it faces away (light passing through the glass), dimmest on the diagonal
  * between them, where a soft shade darkens it. The reference lights only the
@@ -18,6 +19,8 @@ export interface LiquidShape {
   density: number;
   /** Depth in CSS pixels over which the rim bends the backdrop. */
   bevel: number;
+  /** Depth in CSS pixels of the light and shade gathered inside the rim; the bevel's when left out. */
+  glow?: number;
 }
 
 export interface LiquidMaps {
@@ -59,10 +62,12 @@ export function roundedRectField(
   return { distance: qy - radius, nx: 0, ny: Math.sign(py) || 1 };
 }
 
-/** Rim bend from 1 at the outline to 0 at the bevel depth, along a quarter circle. */
+/** How fast the bend falls off across the rim: Glasswork's exponent. */
+const BEND_POWER = 2.6;
+
+/** Rim bend from 1 at the outline to 0 at the bevel depth. */
 export function edgeBend(distance: number, bevel: number) {
-  const depth = sat(-distance / bevel);
-  return 1 - sat(Math.sqrt((2 - depth) * depth));
+  return Math.pow(1 - sat(-distance / bevel), BEND_POWER);
 }
 
 /** Direction the light comes from: up and to the left, 65° above the horizontal. */
@@ -103,6 +108,7 @@ export function createLiquidMaps(input: LiquidShape): LiquidMaps {
   const density = Math.min(Math.max(0.25, finite(input.density, 1)), MAX_MAP_SIDE / Math.max(w, h));
   const radius = Math.min(Math.max(0, finite(input.radius, 0)), w / 2, h / 2);
   const bevel = Math.max(1, finite(input.bevel, 1));
+  const glow = Math.max(1, finite(input.glow ?? bevel, bevel));
   const mapWidth = Math.max(1, Math.round(w * density)),
     mapHeight = Math.max(1, Math.round(h * density));
   const size = mapWidth * mapHeight * 4;
@@ -131,7 +137,7 @@ export function createLiquidMaps(input: LiquidShape): LiquidMaps {
       specular /= 1 + 0.5 * (1 - specular);
       const diffuse = reach * 0.18 * Math.pow(1 - sat(-d / 4.5), 2) * coverage;
       // Starts inside the stroke, so the rim facing the light stays the brightest, and fades with depth.
-      const inner = Math.pow(1 - sat(-d / bevel), 2) * coverage * (1 - stroke);
+      const inner = Math.pow(1 - sat(-d / glow), 2) * coverage * (1 - stroke);
       const through = lightThrough(nx, ny);
       const caustic = CAUSTIC * sat(through) * inner;
       light[offset] = light[offset + 1] = light[offset + 2] = 255;
