@@ -1,11 +1,12 @@
 import {
   Fragment,
+  useCallback,
   useEffect,
   useRef,
   useState,
   type ComponentPropsWithoutRef,
   type CSSProperties,
-  type RefObject,
+  type Ref,
 } from 'react';
 import { GlassPanel } from './GlassPanel';
 import { createLiquidMaps, type LiquidShape } from './liquid-glass-maps';
@@ -139,10 +140,17 @@ export function LiquidGlassPanel({
   lens?: boolean;
   /** A card of thick glass that holds other controls: a wide rim that splits colors, and no motion of its own. */
   slab?: boolean;
-  ref?: RefObject<HTMLDivElement | null>;
+  ref?: Ref<HTMLDivElement>;
 }) {
-  const own = useRef<HTMLDivElement>(null);
-  const ref = given ?? own;
+  const ref = useRef<HTMLDivElement>(null);
+  const attach = useCallback(
+    (element: HTMLDivElement | null) => {
+      ref.current = element;
+      if (typeof given === 'function') return given(element);
+      if (given) given.current = element;
+    },
+    [given],
+  );
   const [id] = useState(() => `liquid-glass-${++filterCount}`);
   const [shape, setShape] = useState<Shape>();
   const [texture, setTexture] = useState<LiquidTexture>();
@@ -187,7 +195,7 @@ export function LiquidGlassPanel({
       observer.disconnect();
       ratio?.removeEventListener('change', onRatio);
     };
-  }, [ref, slab]);
+  }, [slab]);
 
   useEffect(() => {
     const element = ref.current;
@@ -217,7 +225,7 @@ export function LiquidGlassPanel({
       element.removeEventListener('focusin', start);
       detach?.();
     };
-  }, [ref, slab]);
+  }, [slab]);
 
   useEffect(() => {
     if (!shape) return;
@@ -245,7 +253,7 @@ export function LiquidGlassPanel({
   } as const;
   return (
     <GlassPanel
-      ref={ref}
+      ref={attach}
       className={`liquid-glass ${className}`}
       data-liquid={texture ? 'ready' : undefined}
       style={{ ...style, ...(liquidStyle as CSSProperties) }}

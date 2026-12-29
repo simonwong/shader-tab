@@ -37,7 +37,7 @@ import { BOOKMARK_SORTS, isBookmarkSort, type BookmarkSort } from '../bookmarks/
 import { MAX_FAVORITES, type FavoriteAction } from '../favorites/model';
 import { BookmarkPicker } from './BookmarkPicker';
 import { bookmarkPickerTree } from './bookmark-tree';
-import { Row } from './controls';
+import { Row, Select } from './controls';
 
 interface Props {
   bookmarks: Bookmark[];
@@ -267,13 +267,12 @@ export function BookmarkSettings({
     <>
       <section className="settings-group">
         <Row label={t('bookmarkSort')} hint={t('sortNote')} htmlFor="bookmark-sort">
-          <select
+          <Select
             id="bookmark-sort"
-            className="setting-select"
             value={sort}
             disabled={disabled}
-            onChange={event => {
-              if (isBookmarkSort(event.target.value)) onSortChange(event.target.value);
+            onChange={next => {
+              if (isBookmarkSort(next)) onSortChange(next);
             }}
           >
             {BOOKMARK_SORTS.map(id => (
@@ -281,7 +280,7 @@ export function BookmarkSettings({
                 {t(SORT_LABELS[id])}
               </option>
             ))}
-          </select>
+          </Select>
         </Row>
       </section>
       <section className="settings-group favorites-settings" aria-labelledby="favorites-heading">

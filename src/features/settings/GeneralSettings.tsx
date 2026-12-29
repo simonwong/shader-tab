@@ -1,7 +1,7 @@
 import { useI18n } from '../../i18n/react';
 import { isLanguage, legalPath, LOCALES, type Locale } from '../../i18n/core';
 import type { PreferenceUpdate, Preferences } from '../preferences/model';
-import { Row, Segmented } from './controls';
+import { Row, Segmented, Select } from './controls';
 
 const LANGUAGE_NAMES: Record<Locale, string> = {
   en: 'English',
@@ -40,13 +40,12 @@ export function GeneralSettings({ preferences, disabled, preview, onChange }: Pr
           />
         </Row>
         <Row label={t('language')} hint={t('languageHint')} htmlFor="interface-language">
-          <select
+          <Select
             id="interface-language"
-            className="setting-select"
             value={preferences.language}
             disabled={disabled}
-            onChange={event => {
-              if (isLanguage(event.target.value)) onChange({ language: event.target.value });
+            onChange={language => {
+              if (isLanguage(language)) onChange({ language });
             }}
           >
             <option value="auto">{t('browserLanguage')}</option>
@@ -55,7 +54,7 @@ export function GeneralSettings({ preferences, disabled, preview, onChange }: Pr
                 {LANGUAGE_NAMES[code]}
               </option>
             ))}
-          </select>
+          </Select>
         </Row>
       </section>
       <section className="settings-group settings-about">

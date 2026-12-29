@@ -77,11 +77,22 @@ small {
   color: var(--fg-muted);
 }
 
-:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--fg);
+/*
+ * One thin line inside the control, drawn over its content. Solid controls and
+ * pictures, which would swallow it, and bare text have it around them instead.
+ */
+:focus-visible,
+.search-field:focus-within {
+  outline: 1.5px solid color-mix(in srgb, var(--fg) 75%, transparent);
+  outline-offset: -1.5px;
+}
+
+.settings-legal a:focus-visible,
+.primary-button:focus-visible,
+.switch:focus-visible,
+.effect-card:focus-visible,
+.layout-option:has(:focus-visible) {
+  outline-offset: 2px;
 }
 
 .truncate {
@@ -191,6 +202,7 @@ small {
 .dock.glass::before,
 .source-glass::before,
 .favorites-tray::before,
+.settings-dialog::before,
 .glass::after {
   content: '';
   position: absolute;
@@ -225,6 +237,21 @@ small {
   --liquid-tone: saturate(2) contrast(0.72) brightness(0.95);
   --liquid-fill: rgb(30 30 36 / 12%);
   --slab-fill: rgb(30 30 36 / 30%);
+}
+
+/* Backgrounds with near-black areas by day: the dialog's dark text needs a thicker wash over them. */
+:root[data-theme='day']:has(
+    .new-tab:is(
+      [data-effect='dithering'],
+      [data-effect='fluted-glass'],
+      [data-effect='data-pixel-arc']
+    )
+  ) {
+  --dialog-fill: rgb(255 255 255 / 58%);
+}
+/* A background that stays black by day would turn it gray. */
+:root[data-theme='day']:has(.new-tab[data-tone='dark']) {
+  --dialog-fill: rgb(255 255 255 / 74%);
 }
 
 /* The source pill is small text over whatever reaches the corner, bright or dark: more wash, and brights held down by night. */
@@ -266,12 +293,6 @@ small {
     box-shadow: var(--liquid-shadow);
     -webkit-backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone) var(--liquid-filter);
     backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone) var(--liquid-filter);
-  }
-
-  .favorites-tray.liquid-glass[data-liquid='ready'] {
-    background: var(--slab-fill);
-    -webkit-backdrop-filter: blur(var(--blur-slab)) var(--liquid-tone) var(--liquid-filter);
-    backdrop-filter: blur(var(--blur-slab)) var(--liquid-tone) var(--liquid-filter);
   }
 
   /* Dithers keep their thicker backing (see above), or light-tone icons lose contrast. */
@@ -503,17 +524,6 @@ small {
   transition-duration: 200ms, 100ms;
 }
 
-/*
- * Focus on glass is one thin line inside the control, as the page's two-tone
- * ring is too heavy here. Bookmarks have no line at all: a box or a circle
- * around an app icon looks wrong, so the icon rises and its name turns solid.
- */
-.dock-button:focus-visible,
-.effect-source:focus-visible,
-.source-action:focus-visible {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fg) 75%, transparent);
-}
-
 /* The icon under the pointer comes forward a little, as in a dock. */
 .dock-button > svg,
 .dock-button > .site-mark {
@@ -536,7 +546,11 @@ small {
 .dock-favorite:hover,
 .dock-favorite:focus-visible {
   background: none;
-  box-shadow: none;
+}
+
+/* Bookmarks have no focus line: a box or a circle around an app icon looks wrong, so the icon rises and its name turns solid. */
+.dock-favorite:focus-visible {
+  outline: none;
 }
 
 .dock-favorite:focus-visible > .site-mark {
@@ -719,6 +733,14 @@ small {
 
 /* ---------- Favorites tray ---------- */
 
+/* Slabs wear their own material from the start, so that only the rim is added once the maps are ready. */
+.favorites-tray,
+.settings-dialog {
+  background: var(--liquid-fill);
+  -webkit-backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone);
+  backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone);
+}
+
 .favorites-tray {
   position: absolute;
   left: 50%;
@@ -728,10 +750,8 @@ small {
   max-width: calc(100vw - 2 * var(--space-4));
   padding: 2px;
   border-radius: 22px;
-  /* The slab's own material, so that only its rim is added once the maps are ready. */
-  background: var(--slab-fill);
-  -webkit-backdrop-filter: blur(var(--blur-slab)) var(--liquid-tone);
-  backdrop-filter: blur(var(--blur-slab)) var(--liquid-tone);
+  --blur-liquid: var(--blur-slab);
+  --liquid-fill: var(--slab-fill);
   transform-origin: bottom center;
   animation: surface-in var(--duration-spring) var(--ease-spring);
 }
@@ -777,7 +797,7 @@ small {
 }
 
 .favorite-tile:focus-visible {
-  box-shadow: none;
+  outline: none;
 }
 
 .favorite-tile:active {
@@ -950,11 +970,7 @@ small {
 .menu-row:focus-visible,
 .bookmark-menu:focus-visible,
 .settings-dialog:focus-visible {
-  box-shadow: var(--shadow);
-}
-
-.menu-row:focus-visible {
-  box-shadow: none;
+  outline: none;
 }
 
 .menu-row[data-highlighted],
@@ -1028,6 +1044,7 @@ small {
 
 .text-button {
   padding: var(--space-2);
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   color: var(--fg-muted);
 }
@@ -1149,8 +1166,7 @@ small {
 }
 
 .layout-option:has(:focus-visible) {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
+  outline: 1.5px solid color-mix(in srgb, var(--fg) 75%, transparent);
 }
 
 .layout-option-text small {
@@ -1309,10 +1325,10 @@ small {
   height: min(640px, calc(100dvh - 48px));
   overflow: hidden;
   border-radius: 26px;
-  background-color: var(--fill-surface);
-  -webkit-backdrop-filter: blur(36px) saturate(1.5);
-  backdrop-filter: blur(36px) saturate(1.5);
-  outline: none;
+  --blur-liquid: var(--blur-dialog);
+  --liquid-tone: var(--dialog-tone);
+  --liquid-fill: var(--dialog-fill);
+  --fg-muted: var(--dialog-muted);
   transition:
     opacity 180ms ease,
     scale var(--duration-spring) var(--ease-spring),
@@ -1348,7 +1364,7 @@ small {
   min-width: 0;
   padding: var(--space-5) var(--space-3);
   border-right: 1px solid var(--line);
-  background: var(--field);
+  background: var(--dialog-nav);
 }
 
 .settings-header {
@@ -1591,6 +1607,7 @@ small {
 }
 
 .settings-legal a {
+  border-radius: 3px;
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1691,6 +1708,10 @@ small {
   .settings-tab-indicator {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+
+  .setting-select > select {
+    border: 1px solid;
   }
 }
 
@@ -1909,18 +1930,45 @@ small {
 }
 
 .setting-select {
+  position: relative;
+  display: flex;
   max-width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+}
+
+/* As tall and as round as `.segmented`. The arrow is ours: Chrome puts its own against
+   the edge, whatever the padding. */
+.setting-select > select {
+  /* As wide as the chosen option, not the longest one. */
+  field-sizing: content;
+  min-width: 0;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 34px 0 14px;
+  border: 0;
+  border-radius: var(--radius-full);
   background: var(--field);
+  appearance: none;
   font-size: var(--text-sm);
-  color: var(--fg);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.setting-select > select:disabled {
+  cursor: default;
+  opacity: 0.4;
 }
 
 .setting-select option {
   color: var(--fg);
   background: var(--bg);
+}
+
+.setting-select > svg {
+  position: absolute;
+  top: 11px;
+  right: 13px;
+  color: var(--fg-muted);
+  pointer-events: none;
 }
 
 /* Effect cards */
@@ -2099,6 +2147,7 @@ small {
   height: 32px;
   /* Wide enough to hit; it takes no more room in the row than its icon. */
   margin: 0 -4px;
+  border-radius: var(--radius-sm);
   color: var(--fg-muted);
   touch-action: none;
   cursor: grab;
@@ -2126,12 +2175,6 @@ small {
   background: var(--field);
 }
 
-.search-field:focus-within {
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--fg);
-}
-
 .search-field input {
   width: 100%;
   min-width: 0;
@@ -2141,7 +2184,7 @@ small {
 }
 
 .search-field input:focus-visible {
-  box-shadow: none;
+  outline: none;
 }
 
 .search-field input::placeholder {
