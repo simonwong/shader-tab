@@ -1,8 +1,8 @@
 # Shader Tab 商店提交资料
 
-版本：0.9.2。支持邮箱：support@moonunder.app。
+版本：0.10.0。支持邮箱：support@moonunder.app。
 
-文案已按下一版写成 16 类 47 种（新增 Glass Gradient、Light Gradient，移除 Perlin Noise、Dot Orbit 和五种 Dithering），随下一版安装包一起上传；商店里的 0.9.2 仍是 16 类 46 种。
+文案按 0.10.0 写成 16 类 47 种，随安装包一起上传；商店里的 0.9.2 仍是 16 类 46 种。
 
 ## 单一用途
 
@@ -39,7 +39,7 @@
 
 `public/privacy.html`、`public/legal.css`、`public/licenses.html` 及构建后的 `licenses/`、`icon/` 可作为静态网站托管。政策页面无需登录，不包含追踪脚本。商店字段填写托管后的完整 HTTPS 隐私政策 URL；`chrome-extension://` 地址不能作为公开网址。
 
-政策页面随官网托管在 https://shadertab.moonunder.app/ 。商店图标、截图和宣传文案需与 0.9.2 实际功能一致，不使用蓝屏或暗示其他品牌授权的素材。
+政策页面随官网托管在 https://shadertab.moonunder.app/ 。商店图标、截图和宣传文案需与 0.10.0 实际功能一致，不使用蓝屏或暗示其他品牌授权的素材。
 
 0.4.1 已在 Chrome 网上应用店发布；审核与发布状态以开发者后台为准。
 
@@ -125,17 +125,17 @@ Shader Tab 无需账号，没有广告、统计或跟踪，可离线使用。书
 
 ## 截图与宣传图
 
-前四张截图来自 0.9.0，在 `artifacts/store-assets/0.9.0/screenshots/`；第五张为 0.9.2 重拍，在 `artifacts/store-assets/0.9.2/screenshots/`。均为 1280×800 RGB PNG、无透明通道，界面为英文，各语言共用。宣传图沿用下面 0.6.0 的两张。
+五张截图都为 0.10.0 重拍，在 `artifacts/store-assets/0.10.0/screenshots/`，均为 1280×800 RGB PNG、无透明通道，界面为英文，各语言共用。宣传图沿用下面 0.6.0 的两张。
 
-| 文件                                          | 用途   | 内容                                         |
-| --------------------------------------------- | ------ | -------------------------------------------- |
-| `shader-tab-0.9.0-01-board-1280x800.png`      | 截图 1 | Grain Gradient 日间，导航页                  |
-| `shader-tab-0.9.0-02-board-edit-1280x800.png` | 截图 2 | Fluted Glass 日间，导航页编辑模式与书签面板  |
-| `shader-tab-0.9.0-03-favorites-1280x800.png`  | 截图 3 | Grain Gradient 日间，收藏栏展开              |
-| `shader-tab-0.9.0-04-bookmarks-1280x800.png`  | 截图 4 | Fluted Glass 日间，书签菜单展开              |
-| `shader-tab-0.9.2-05-settings-1280x800.png`   | 截图 5 | Grain Gradient 夜间，设置的背景一栏（16 类） |
+| 文件                                           | 用途   | 内容                                         |
+| ---------------------------------------------- | ------ | -------------------------------------------- |
+| `shader-tab-0.10.0-01-board-1280x800.png`      | 截图 1 | Grain Gradient 日间，导航页                  |
+| `shader-tab-0.10.0-02-board-edit-1280x800.png` | 截图 2 | Fluted Glass 日间，导航页编辑模式与书签面板  |
+| `shader-tab-0.10.0-03-favorites-1280x800.png`  | 截图 3 | Light Gradient 夜间，收藏栏展开              |
+| `shader-tab-0.10.0-04-bookmarks-1280x800.png`  | 截图 4 | Fluted Glass 日间，书签菜单展开              |
+| `shader-tab-0.10.0-05-settings-1280x800.png`   | 截图 5 | Grain Gradient 夜间，设置的背景一栏（16 类） |
 
-截图来自对应版本的生产构建，场景与 0.8.0 相同，脚本是 `artifacts/store-assets/0.9.0/source/store-shots.mjs`。导航页用的是空白页建议的布局，未作调整。0.8.0 的截图和没选用的几张仍在 `artifacts/store-assets/0.8.0/`。
+截图来自 0.10.0 的生产构建，脚本是 `artifacts/store-assets/0.10.0/source/store-shots.mjs`。导航页用的是空白页建议的布局，未作调整。之前各版的截图仍在 `artifacts/store-assets/` 下对应版本的目录。
 
 0.6.0 素材在 `artifacts/store-assets/0.6.0/`，均为 RGB PNG、无透明通道，界面为英文，各语言共用：
 
