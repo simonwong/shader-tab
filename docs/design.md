@@ -24,24 +24,24 @@
 
 ## 背景
 
-| 效果            | 图形与运动                                                                                       |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| Grain Gradient  | Paper Shaders 的颗粒渐变，持续流动，不跟随鼠标                                                   |
-| Shader Gradient | 移植自 ShaderGradient 的噪声褶皱平面，缓慢起伏；Dusk 淡紫与桃色，Ocean 雾蓝沙丘轮廓，Sage 灰绿   |
-| Dithering       | Paper Shaders 的点阵球体：黑白 8×8 大球，和较小的蓝色 4×4 球（Orb）                              |
-| Fluted Glass    | Paper Shaders 的棱纹玻璃滤镜，折射 Paper 的花卉示例照片，棱纹缓慢往复滑动；夜间照片调暗偏冷      |
-| Pixel Field     | 自研像素网格，噪声经有序抖动成形，格子随密度缓慢胀缩；指针带柔和光斑，点击产生淡涟漪             |
-| Predictive Arc  | ThreeUI 的翡翠像素弧线，流光与鼠标控制起伏                                                       |
-| Mesh Gradient   | Paper Shaders 的网格渐变，色块缓慢漂移交融                                                       |
-| Warp            | Paper Shaders 的扭曲图案，大理石、丝绸、格纹三种形状缓慢弯折                                     |
-| Simplex Noise   | Paper Shaders 的单纯形噪声，分层色阶像等高线                                                     |
-| Neuro Noise     | Paper Shaders 的神经网纹，细丝微微发光                                                           |
-| Smoke Ring      | Paper Shaders 的烟圈，烟雾环绕页面、中间留空                                                     |
-| God Rays        | Paper Shaders 的光束，光源在画面上方                                                             |
-| Water           | Paper Shaders 的水面光纹，底图为透明像素，只保留光纹                                             |
-| Gradient Ribbon | 一条横贯页面的宽色带，颜色从上沿排到下沿，两边融进底色；四种质感各用一套配色                     |
-| Glass Gradient  | 一幅浓色渐变隔着一块不动的花纹玻璃：雨痕、裂纹、锤纹、波浪棱、磨砂；日夜同一画面，控件用浅色图标 |
-| Light Gradient  | 三幅光的画面：斜穿页面的棱镜散光、交叉的光束、沿山脊受光的层叠曲面                               |
+| 效果            | 图形与运动                                                                                                             |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Grain Gradient  | Paper Shaders 的颗粒渐变，持续流动，不跟随鼠标                                                                         |
+| Shader Gradient | 移植自 ShaderGradient 的噪声褶皱平面，缓慢起伏；Dusk 淡紫与桃色，Ocean 雾蓝沙丘轮廓，Sage 灰绿                         |
+| Dithering       | Paper Shaders 的点阵球体：黑白 8×8 大球，和较小的蓝色 4×4 球（Orb）                                                    |
+| Fluted Glass    | Paper Shaders 的棱纹玻璃滤镜，折射 Paper 的花卉示例照片，棱纹缓慢往复滑动；夜间照片调暗偏冷                            |
+| Pixel Field     | 自研像素网格，噪声经有序抖动成形，格子随密度缓慢胀缩；指针带柔和光斑，点击产生淡涟漪                                   |
+| Predictive Arc  | ThreeUI 的翡翠像素弧线，流光与鼠标控制起伏                                                                             |
+| Mesh Gradient   | Paper Shaders 的网格渐变，色块缓慢漂移交融                                                                             |
+| Warp            | Paper Shaders 的扭曲图案，大理石、丝绸、格纹三种形状缓慢弯折                                                           |
+| Simplex Noise   | Paper Shaders 的单纯形噪声，分层色阶像等高线                                                                           |
+| Neuro Noise     | Paper Shaders 的神经网纹，细丝微微发光                                                                                 |
+| Smoke Ring      | Paper Shaders 的烟圈，烟雾环绕页面、中间留空                                                                           |
+| God Rays        | Paper Shaders 的光束，光源在画面上方                                                                                   |
+| Water           | Paper Shaders 的水面光纹，底图为透明像素，只保留光纹                                                                   |
+| Gradient Ribbon | 一条横贯页面的宽色带，颜色从上沿排到下沿，两边融进底色；四种质感各用一套配色                                           |
+| Glass Gradient  | 一幅浓色渐变隔着一块不动的花纹玻璃：雨痕（有几颗水滴慢慢滑落）、裂纹、锤纹、波浪棱、磨砂；日夜同一画面，控件用浅色图标 |
+| Light Gradient  | 三幅光的画面：斜穿页面的棱镜散光、交叉的光束、沿山脊受光的层叠曲面                                                     |
 
 日夜配色由设置切换。设置小缩略图来自真实渲染截图；加载与降级使用 HTML/CSS 配色。背景卡片只响应点击选择；固定模式选择单个效果，随机池至少保留一个候选。卡片下方是动效档位（静 / 柔 / 活，默认柔）。背景停在静止画面时（系统减少动态效果、软件渲染或本机过慢），档位下方说明原因；过慢时附“重新检测”按钮。有固定变体或隐藏变体时，再分别显示“取消固定”和“全部恢复”两行。框架来源与适配细节见 `shaders.md`。
 

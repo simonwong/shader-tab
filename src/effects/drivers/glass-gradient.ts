@@ -8,6 +8,7 @@
  * it is worked out once per size and kept in a texture: for every pixel, how far
  * the glass shifts the view and how much light it catches. A frame reads that one
  * texel, looks up the picture behind at the shifted place and adds the light.
+ * Rain is the exception: a few drops slide down it, worked out in every frame.
  */
 import { GLASS_PALETTES, type Theme } from '../presets';
 import { flowClock, NOISE, oklab, RAMP } from './color-ramp';
@@ -51,15 +52,17 @@ const LIVELY_FLOW = 1.6;
 /** Farthest shift the glass texture can hold, in page heights. */
 const REACH = 0.6;
 
+const HASH2 = `vec2 hash2(vec2 cell) {
+  return vec2(hash(cell), hash(cell + 41.3));
+}`;
+
 const PANE_COMMON = `precision highp float;
 uniform vec2 uSize; // pixels
 uniform float uUnit; // pixels in a CSS pixel
 
 ${NOISE}
 
-vec2 hash2(vec2 cell) {
-  return vec2(hash(cell), hash(cell + 41.3));
-}
+${HASH2}
 
 // Cells around scattered points: the cell's own point relative to p, its id,
 // and the distance to the nearest border.
@@ -254,6 +257,37 @@ vec3 view(vec2 u) {
 }`,
 };
 
+/**
+ * What moves on a pane, worked out in every frame, so it has to be cheap: the
+ * same four values as `pane`, added to them.
+ */
+export const RUNS: Partial<Record<string, string>> = {
+  // A few drops slide down, one at most in every column. Each follows the bends
+  // of its own path, drags a thin tail and comes back in another place.
+  rain: `
+vec4 run(vec2 q, float page) {
+  float column = floor(q.x / 58.0);
+  float pace = .6 + .8 * hash(vec2(column, 3.0));
+  float trip = page + 520.0;
+  float gone = uTime * 320.0 * pace / trip + hash(vec2(column, 7.0));
+  vec2 pick = hash2(vec2(column, floor(gone) + 11.0));
+  if (pick.x > .42) return vec4(0.0);
+  float size = .7 + .6 * pick.y;
+  // Up from the head of the drop, and across from its path.
+  float up = q.y - (.5 * page + 60.0 - fract(gone) * trip);
+  // The widest drop at the farthest bend still ends inside its column.
+  float path = (column + .5 + .2 * (pick.y - .5)) * 58.0 + 12.0 * noise(vec2(q.y / 95.0, column * 3.7));
+  float x = (q.x - path) / (8.0 * size);
+  float y = up / (up < 0.0 ? 20.0 * size : 105.0 * size);
+  float body = max(0.0, 1.0 - x * x * (1.0 + 1.6 * max(y, 0.0)) - y * y);
+  float lens = body * body;
+  // The wet line it leaves: it thins out and dries upwards.
+  float tail = smoothstep(0.0, 70.0, up) * exp(-max(up, 0.0) / 150.0) * exp(-x * x * 4.0);
+  float glint = exp(-pow((x + .25) * 3.2, 2.0) - pow((y - .1) * 3.2, 2.0)) * lens;
+  return vec4(-x * 9.0 * lens, (.24 * lens + .17 * tail) * page, 0.0, .3 * glint + .05 * tail);
+}`,
+};
+
 const paneFragment = (id: string) => `${PANE_COMMON}${PANES[id]!}
 void main() {
   float page = uSize.y / uUnit;
@@ -267,12 +301,18 @@ void main() {
 }
 `;
 
+const ADD_RUN = `  vec4 moving = run((gl_FragCoord.xy - .5 * uSize) / uUnit, uSize.y / uUnit);
+  p += moving.xy * uUnit / uSize.y;
+  texel.w += (1.0 - texel.w) * moving.w;
+`;
+
 const viewFragment = (id: string) => `#version 300 es
 precision highp float;
 
 uniform sampler2D uPane;
 uniform vec2 uSize; // pixels
 uniform float uTime;
+uniform float uUnit; // pixels in a CSS pixel
 uniform float uBrightness;
 
 out vec4 color;
@@ -280,12 +320,13 @@ out vec4 color;
 ${NOISE}
 ${RAMP}
 ${VIEWS[id]!}
+${RUNS[id] === undefined ? '' : HASH2 + RUNS[id]}
 
 void main() {
   vec4 texel = texelFetch(uPane, ivec2(gl_FragCoord.xy), 0);
   vec3 glass = texel.xyz * 2.0 - 1.0;
   vec2 p = (gl_FragCoord.xy - .5 * uSize) / uSize.y + glass.xy * ${REACH.toFixed(2)};
-  // Slow swells push the picture about.
+${RUNS[id] === undefined ? '' : ADD_RUN}  // Slow swells push the picture about.
   vec2 swell = vec2(noise(p * 1.7 + vec2(uTime * .4, 3.0)), noise(p * vec2(1.7, 1.2) + vec2(9.0, uTime * .4)));
   swell += .28 * noise(p * vec2(3.6, 2.6) + vec2(5.0 - uTime * .5, uTime * .3));
   vec2 u = vec2(p.x * uSize.y / uSize.x + .5, .5 - p.y);
@@ -308,6 +349,7 @@ export const createDriver: DriverFactory = (host, { theme, variant }) => {
     setup(gl, uniform, resources) {
       const size = uniform('uSize');
       const time = uniform('uTime');
+      const unit = uniform('uUnit');
       const stops = [GLASS_PALETTES[id]![theme].back, ...COLORS[id]!];
       gl.uniform3fv(uniform('uStops'), stops.flatMap(oklab));
       gl.uniform1f(uniform('uBrightness'), BRIGHTNESS[theme]);
@@ -329,6 +371,7 @@ export const createDriver: DriverFactory = (host, { theme, variant }) => {
           paneWidth = width;
           paneHeight = height;
           gl.uniform2f(size, width, height);
+          gl.uniform1f(unit, height / cssHeight);
           gl.texImage2D(
             gl.TEXTURE_2D,
             0,
