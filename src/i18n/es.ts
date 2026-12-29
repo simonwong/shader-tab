@@ -145,7 +145,7 @@ const messages: Messages = {
   openFailed:
     'Chrome no pudo abrir este enlace. Los enlaces a archivos requieren «Permitir el acceso a las URL de archivo» en los detalles de la extensión.',
   'effect.grain-gradient': 'Grano fino y colores que fluyen despacio',
-  'effect.dithering': 'Remolinos monocromos con texturas de píxeles en movimiento',
+  'effect.dithering': 'Esferas tramadas de píxeles en movimiento',
   'effect.shader-gradient': 'Pliegues de color suaves en 3D que suben y bajan despacio',
   'effect.fluted-glass': 'Vidrio acanalado que refracta colores a la deriva',
   'effect.pixel-blast':
@@ -155,14 +155,13 @@ const messages: Messages = {
   'effect.mesh-gradient': 'Manchas de color suaves que se desplazan y se mezclan',
   'effect.warp': 'Mármol, seda y cuadros que se curvan despacio',
   'effect.simplex-noise': 'Bandas de color escalonadas, como un mapa topográfico',
-  'effect.perlin-noise': 'Una niebla suave de dos tonos que pasa despacio',
   'effect.neuro-noise': 'Finos filamentos luminosos, como una red de luz',
-  'effect.dot-orbit': 'Pequeños puntos que giran cada uno en su sitio',
   'effect.smoke-ring': 'Un anillo de humo enmarca la página y deja libre el centro',
   'effect.god-rays': 'Luz suave que cae desde arriba en rayos lentos',
   'effect.water': 'Luz ondulante en el fondo de una piscina',
   'effect.gradient-ribbon': 'Una ancha cinta de color en grano, hilos, humo o metal líquido',
   'effect.glass-gradient':
-    'Un degradado suave tras un cristal con lluvia, grietas, textura martillada o anillos',
+    'Un degradado tras un cristal con lluvia, grietas, martillado, ondulado o esmerilado',
+  'effect.light-gradient': 'Luz en franjas irisadas, haces cruzados o crestas iluminadas',
 };
 export default messages;

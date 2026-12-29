@@ -231,11 +231,20 @@ small {
 .new-tab[data-effect='fluted-glass'][data-tone='light'] {
   --liquid-fill: rgb(255 255 255 / 36%);
 }
-/* Bright orange and coral that light text cannot stand on: less contrast holds them down and still lifts the darks. */
-.new-tab[data-effect='grain-gradient'][data-tone='dark'] {
+/* Bright areas that light text cannot stand on: less contrast holds them down and still lifts the darks. */
+.new-tab:is(
+    [data-effect='grain-gradient'],
+    [data-effect='glass-gradient'],
+    [data-effect='light-gradient']
+  )[data-tone='dark'] {
   --liquid-tone: saturate(2) contrast(0.72) brightness(0.95);
   --liquid-fill: rgb(30 30 36 / 12%);
   --slab-fill: rgb(30 30 36 / 30%);
+}
+/* Cream and near white, by day at full strength, right behind the dock. */
+.new-tab[data-effect='glass-gradient'][data-tone='dark'] {
+  --liquid-fill: rgb(30 30 36 / 36%);
+  --slab-fill: rgb(30 30 36 / 46%);
 }
 
 /*
@@ -263,12 +272,13 @@ small {
 
 /* By night the same goes for wide bright areas under light text. Only the wash differs, so that a change of background can fade. */
 :root[data-theme='night']:has(
-    .new-tab[data-effect='dithering'],
+    .new-tab:is([data-effect='dithering'], [data-effect='glass-gradient']),
     [data-effect='gradient-ribbon'] [data-variant='smoke'],
     [data-effect='gradient-ribbon'] [data-variant='grain']
   ),
 .new-tab[data-tone='dark']:is(
     [data-effect='dithering'],
+    [data-effect='glass-gradient'],
     [data-effect='gradient-ribbon']:has([data-variant='smoke'], [data-variant='grain'])
   ) {
   --sheet-fill: rgb(36 36 44 / 54%);
@@ -400,6 +410,13 @@ small {
 
   .source-zone:not(:hover, :focus-within) .effect-source {
     opacity: 0.55;
+  }
+  /* The corner can be cream or near white: a shadow keeps the light credit legible there. */
+  .new-tab[data-effect='glass-gradient'] .source-zone:not(:hover, :focus-within) .effect-source {
+    opacity: 0.9;
+    text-shadow:
+      0 0 2px rgb(0 0 0 / 50%),
+      0 0 8px rgb(0 0 0 / 45%);
   }
 
   .source-zone:not(:hover, :focus-within) .source-variant {
@@ -2161,7 +2178,7 @@ small {
 .effect-card {
   display: flex;
   flex-shrink: 0;
-  height: 68px; /* five rows fit the panel without scrolling */
+  height: 72px;
   padding: 0;
   overflow: hidden;
   border-radius: 14px;

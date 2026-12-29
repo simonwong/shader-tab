@@ -160,14 +160,13 @@ try {
       'mesh-gradient',
       'warp',
       'simplex-noise',
-      'perlin-noise',
       'neuro-noise',
-      'dot-orbit',
       'smoke-ring',
       'god-rays',
       'water',
       'gradient-ribbon',
       'glass-gradient',
+      'light-gradient',
     ]) {
       evaluate(
         `chrome.storage.local.set({'preference:v1:appearance':${JSON.stringify(theme)},'preference:v1:activeEffect':${JSON.stringify(id)}})`,

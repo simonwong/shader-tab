@@ -7,8 +7,8 @@ output = root / 'src/assets/effect-thumbnails'
 output.mkdir(parents=True, exist_ok=True)
 ids = [
     'grain-gradient', 'shader-gradient', 'dithering', 'fluted-glass', 'pixel-blast', 'data-pixel-arc',
-    'mesh-gradient', 'warp', 'simplex-noise', 'perlin-noise', 'neuro-noise', 'dot-orbit',
-    'smoke-ring', 'god-rays', 'water', 'gradient-ribbon', 'glass-gradient',
+    'mesh-gradient', 'warp', 'simplex-noise', 'neuro-noise', 'smoke-ring',
+    'god-rays', 'water', 'gradient-ribbon', 'glass-gradient', 'light-gradient',
 ]
 columns = 5
 rows = -(-len(ids) // columns)

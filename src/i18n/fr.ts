@@ -146,7 +146,7 @@ const messages: Messages = {
   openFailed:
     'Chrome n’a pas pu ouvrir ce lien. Les liens vers des fichiers nécessitent « Autoriser l’accès aux URL de fichiers » dans les détails de l’extension.',
   'effect.grain-gradient': 'Un grain fin et des couleurs qui dérivent lentement',
-  'effect.dithering': 'Des tourbillons monochromes aux textures de pixels en mouvement',
+  'effect.dithering': 'Des sphères tramées aux pixels en mouvement',
   'effect.shader-gradient': 'Des plis de couleur doux en 3D qui ondulent lentement',
   'effect.fluted-glass': 'Un verre cannelé qui réfracte des couleurs dérivant lentement',
   'effect.pixel-blast':
@@ -155,15 +155,14 @@ const messages: Messages = {
   'effect.mesh-gradient': 'Des taches de couleur douces qui dérivent et se mêlent',
   'effect.warp': 'Marbre, soie et carreaux qui se courbent lentement',
   'effect.simplex-noise': 'Des aplats de couleur étagés, comme une carte topographique',
-  'effect.perlin-noise': 'Un brouillard doux à deux tons qui passe lentement',
   'effect.neuro-noise': 'De fins filaments lumineux, comme une toile de lumière',
-  'effect.dot-orbit': 'De petits points qui tournent chacun autour de leur place',
   'effect.smoke-ring': 'Un anneau de fumée encadre la page et laisse le centre libre',
   'effect.god-rays': 'Une lumière douce qui tombe d’en haut en rayons lents',
   'effect.water': 'La lumière qui ondule au fond d’une piscine',
   'effect.gradient-ribbon':
     'Un large ruban de couleur en grain, en fils, en fumée ou en métal liquide',
   'effect.glass-gradient':
-    'Un dégradé doux derrière un verre sous la pluie, craquelé, martelé ou à anneaux',
+    'Un dégradé derrière un verre sous la pluie, craquelé, martelé, ondulé ou dépoli',
+  'effect.light-gradient': 'La lumière en reflets irisés, faisceaux croisés ou crêtes éclairées',
 };
 export default messages;

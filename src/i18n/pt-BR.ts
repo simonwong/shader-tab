@@ -146,7 +146,7 @@ const messages: Messages = {
   openFailed:
     'O Chrome não pôde abrir este link. Links de arquivos exigem “Permitir acesso a URLs de arquivo” na página de detalhes da extensão.',
   'effect.grain-gradient': 'Granulação fina e cores que fluem devagar',
-  'effect.dithering': 'Redemoinhos monocromáticos com texturas de pixels em fluxo contínuo',
+  'effect.dithering': 'Esferas pontilhadas com pixels em fluxo contínuo',
   'effect.shader-gradient': 'Dobras suaves de cor em 3D que sobem e descem devagar',
   'effect.fluted-glass': 'Vidro canelado refratando cores que fluem devagar',
   'effect.pixel-blast': 'Mova o cursor para agitar os pixels; clique no fundo para criar ondas',
@@ -154,14 +154,13 @@ const messages: Messages = {
   'effect.mesh-gradient': 'Manchas suaves de cor que se movem e se misturam',
   'effect.warp': 'Mármore, seda e xadrez que se curvam devagar',
   'effect.simplex-noise': 'Faixas de cor em degraus, como um mapa topográfico',
-  'effect.perlin-noise': 'Uma névoa suave em dois tons passando devagar',
   'effect.neuro-noise': 'Filamentos luminosos finos, como uma teia de luz',
-  'effect.dot-orbit': 'Pequenos pontos girando cada um em seu lugar',
   'effect.smoke-ring': 'Um anel de fumaça emoldurando a página, com o centro livre',
   'effect.god-rays': 'Luz suave caindo de cima em raios lentos',
   'effect.water': 'Luz ondulante no fundo de uma piscina',
   'effect.gradient-ribbon': 'Uma larga fita de cor em grão, fios, fumaça ou metal líquido',
   'effect.glass-gradient':
-    'Um degradê suave atrás de vidro com chuva, rachaduras, textura martelada ou anéis',
+    'Um degradê atrás de vidro com chuva, rachado, martelado, ondulado ou fosco',
+  'effect.light-gradient': 'Luz em faixas iridescentes, feixes cruzados ou cristas iluminadas',
 };
 export default messages;

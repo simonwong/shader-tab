@@ -142,7 +142,7 @@ const messages: Messages = {
   openFailed:
     'このリンクを開けませんでした。ローカルファイルを開くには、拡張機能の詳細ページで「ファイルの URL へのアクセスを許可する」をオンにしてください。',
   'effect.grain-gradient': '微細な粒子とゆっくり流れる色',
-  'effect.dithering': '流れるピクセル模様とモノクロの渦',
+  'effect.dithering': '流れるピクセルで描いたディザの球体',
   'effect.shader-gradient': 'ゆっくりうねる、やわらかな立体の色の重なり',
   'effect.fluted-glass': 'ゆっくり漂う色を映すリブガラス',
   'effect.pixel-blast': 'ポインターでピクセルを動かし、背景をクリックして波紋を表示',
@@ -150,13 +150,12 @@ const messages: Messages = {
   'effect.mesh-gradient': '色がゆっくり漂い、混ざり合うやわらかなグラデーション',
   'effect.warp': 'ゆっくりとたわむ大理石、シルク、チェックの模様',
   'effect.simplex-noise': '等高線地図のような段状の色帯',
-  'effect.perlin-noise': 'やわらかな二色の霧がゆっくり流れる',
   'effect.neuro-noise': '細く光る糸の網',
-  'effect.dot-orbit': '小さな点がそれぞれの場所で円を描く',
   'effect.smoke-ring': 'ページを囲む煙の輪、中央は空けたまま',
   'effect.god-rays': '上から差し込むやわらかな光の筋',
   'effect.water': 'プールの底で揺れる水の光',
   'effect.gradient-ribbon': '粒子、糸、煙、液体金属の質感をまとう幅広い色の帯',
-  'effect.glass-gradient': '雨、ひび、槌目、同心円のガラス越しに見えるやわらかなグラデーション',
+  'effect.glass-gradient': '雨、ひび、槌目、波形、すりガラス越しに見えるグラデーション',
+  'effect.light-gradient': '虹色の筋、交差する光線、稜線の輝き',
 };
 export default messages;

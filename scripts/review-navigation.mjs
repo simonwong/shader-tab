@@ -95,14 +95,13 @@ try {
     'mesh-gradient': 'https://shaders.paper.design/mesh-gradient',
     warp: 'https://shaders.paper.design/warp',
     'simplex-noise': 'https://shaders.paper.design/simplex-noise',
-    'perlin-noise': 'https://shaders.paper.design/perlin-noise',
     'neuro-noise': 'https://shaders.paper.design/neuro-noise',
-    'dot-orbit': 'https://shaders.paper.design/dot-orbit',
     'smoke-ring': 'https://shaders.paper.design/smoke-ring',
     'god-rays': 'https://shaders.paper.design/god-rays',
     water: 'https://shaders.paper.design/water',
     'gradient-ribbon': 'https://www.sujin.tech/prompts/gradients',
     'glass-gradient': 'https://x.com/areeshhaa/status/2137552043342701037',
+    'light-gradient': 'https://x.com/lutzvis/status/2137584176488456376',
   };
   for (const [id, url] of Object.entries(sources)) {
     evaluate(
@@ -111,10 +110,7 @@ try {
     wait(`document.querySelector('main').dataset.effect==='${id}'`);
     assert.ok(evaluate('document.querySelector(".effect-source").href').startsWith(url));
   }
-  assert.match(
-    evaluate('document.querySelector(".effect-source").textContent'),
-    /^Areesha Fatima · /,
-  );
+  assert.match(evaluate('document.querySelector(".effect-source").textContent'), /^Lutz · /);
   run('mouse', 'move', '120', '400');
   const sourceLayout = evaluate(
     `(()=>{const a=document.querySelector('.effect-source'),r=a.getBoundingClientRect(),d=document.querySelector('.dock-zone:not(.settings-zone)').getBoundingClientRect();return {right:innerWidth-r.right,bottom:innerHeight-r.bottom,separate:r.left>=d.right||r.top>=d.bottom,target:a.target,rel:a.rel};})()`,

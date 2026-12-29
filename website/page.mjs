@@ -39,14 +39,13 @@ export function page(c, lang) {
    ['mesh-gradient', 'Mesh Gradient'],
    ['warp', 'Warp'],
    ['simplex-noise', 'Simplex Noise'],
-   ['perlin-noise', 'Perlin Noise'],
    ['neuro-noise', 'Neuro Noise'],
-   ['dot-orbit', 'Dot Orbit'],
    ['smoke-ring', 'Smoke Ring'],
    ['god-rays', 'God Rays'],
    ['water', 'Water'],
    ['gradient-ribbon', 'Gradient Ribbon'],
    ['glass-gradient', 'Glass Gradient'],
+   ['light-gradient', 'Light Gradient'],
  ]
    .map(
      ([id, name], i) =>

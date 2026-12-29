@@ -140,7 +140,7 @@ const messages: Messages = {
   openFailed:
     'Chrome 無法開啟此連結。開啟本機檔案需要在擴充功能詳細資料頁開啟「允許存取檔案網址」。',
   'effect.grain-gradient': '細緻顆粒與緩慢流動的漸層',
-  'effect.dithering': '黑白點陣漩渦，持續流動的像素紋理',
+  'effect.dithering': '點陣抖動的球體，像素持續流動',
   'effect.shader-gradient': '緩慢起伏的柔和立體色帶',
   'effect.fluted-glass': '稜紋玻璃折射緩慢漂移的色塊',
   'effect.pixel-blast': '移動游標撥動像素，點擊空白處激起漣漪',
@@ -148,13 +148,12 @@ const messages: Messages = {
   'effect.mesh-gradient': '色塊緩慢漂移、彼此交融的柔和漸層',
   'effect.warp': '緩慢彎折的大理石、絲綢與格紋',
   'effect.simplex-noise': '像等高線地圖的分層色階',
-  'effect.perlin-noise': '柔和的雙色霧氣緩緩飄過',
   'effect.neuro-noise': '細細發光的絲網',
-  'effect.dot-orbit': '小圓點各自繞著原位轉動',
   'effect.smoke-ring': '一圈煙霧框住頁面，中間留空',
   'effect.god-rays': '從上方緩緩照下的柔和光束',
   'effect.water': '泳池底部晃動的水光',
   'effect.gradient-ribbon': '一條寬色帶，有顆粒、絲線、煙霧與液態金屬幾種質感',
-  'effect.glass-gradient': '柔和漸層透過雨痕、裂紋、鎚紋或同心圓玻璃',
+  'effect.glass-gradient': '漸層透過雨痕、裂紋、鎚紋、波浪稜或磨砂玻璃',
+  'effect.light-gradient': '光的三種樣子：虹彩光帶、交叉光束、山脊亮邊',
 };
 export default messages;
