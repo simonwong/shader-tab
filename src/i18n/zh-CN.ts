@@ -154,5 +154,6 @@ const messages: Messages = {
   'effect.god-rays': '从上方缓缓照下的柔和光束',
   'effect.water': '泳池底部晃动的水光',
   'effect.gradient-ribbon': '一条宽色带，有颗粒、丝线、烟雾与液态金属几种质感',
+  'effect.glass-gradient': '柔和渐变透过雨痕、裂纹、锤纹或同心圆玻璃',
 };
 export default messages;

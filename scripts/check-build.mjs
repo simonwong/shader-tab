@@ -144,6 +144,7 @@ for (const renderer of [
   'pixel-blast-',
   'arc-',
   'gradient-ribbon-',
+  'glass-gradient-',
 ])
   assert.ok(
     chunks.some(file => file.startsWith(renderer)),

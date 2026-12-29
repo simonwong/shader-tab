@@ -1,15 +1,16 @@
 # 框架背景
 
-| 效果                                                                                                  | 来源                                                                             | 引擎                  | 交互                                                                                 |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
-| Grain Gradient                                                                                        | [Paper Shaders](https://shaders.paper.design/grain-gradient) 0.0.81              | ShaderMount / WebGL2  | 无指针交互                                                                           |
-| Shader Gradient                                                                                       | [ShaderGradient](https://shadergradient.co/) 着色器移植                          | 自建 WebGL1 宿主      | 无指针交互；噪声褶皱随呼吸时钟起伏                                                   |
-| Dithering                                                                                             | [Paper Shaders](https://shaders.paper.design/dithering) 0.0.81                   | ShaderMount / WebGL2  | 点阵漩涡偏移                                                                         |
-| Fluted Glass                                                                                          | [Paper Shaders](https://shaders.paper.design/fluted-glass) 0.0.81                | 自建 WebGL2 宿主      | 无指针交互；棱纹网格随呼吸时钟往复滑动                                               |
-| Pixel Field                                                                                           | 本项目原创                                                                       | 单 pass WebGL2 实例化 | 指针拨动像素，移动带出柔和光斑，点击产生一圈涟漪                                     |
-| Predictive Arc                                                                                        | [ThreeUI](https://threeui.com/backgrounds/predictive-arc/data-pixel)             | WebGL 片元着色器      | 7 种变体，弧线、点阵或光带轻微跟随鼠标                                               |
-| Mesh Gradient、Warp、Simplex Noise、Perlin Noise、Neuro Noise、Dot Orbit、Smoke Ring、God Rays、Water | [Paper Shaders](https://shaders.paper.design/) 0.0.81                            | ShaderMount / WebGL2  | 偏移与轻微旋转，幅度按类别为 Dithering 的 0.3–1 倍；Dot Orbit 与 God Rays 不跟随指针 |
-| Gradient Ribbon                                                                                       | 本项目原创，配方来自 [Gradient styles](https://www.sujin.tech/prompts/gradients) | 单 pass WebGL2        | 无指针交互                                                                           |
+| 效果                                                                                                  | 来源                                                                                                   | 引擎                     | 交互                                                                                 |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------ |
+| Grain Gradient                                                                                        | [Paper Shaders](https://shaders.paper.design/grain-gradient) 0.0.81                                    | ShaderMount / WebGL2     | 无指针交互                                                                           |
+| Shader Gradient                                                                                       | [ShaderGradient](https://shadergradient.co/) 着色器移植                                                | 自建 WebGL1 宿主         | 无指针交互；噪声褶皱随呼吸时钟起伏                                                   |
+| Dithering                                                                                             | [Paper Shaders](https://shaders.paper.design/dithering) 0.0.81                                         | ShaderMount / WebGL2     | 点阵漩涡偏移                                                                         |
+| Fluted Glass                                                                                          | [Paper Shaders](https://shaders.paper.design/fluted-glass) 0.0.81                                      | 自建 WebGL2 宿主         | 无指针交互；棱纹网格随呼吸时钟往复滑动                                               |
+| Pixel Field                                                                                           | 本项目原创                                                                                             | 单 pass WebGL2 实例化    | 指针拨动像素，移动带出柔和光斑，点击产生一圈涟漪                                     |
+| Predictive Arc                                                                                        | [ThreeUI](https://threeui.com/backgrounds/predictive-arc/data-pixel)                                   | WebGL 片元着色器         | 7 种变体，弧线、点阵或光带轻微跟随鼠标                                               |
+| Mesh Gradient、Warp、Simplex Noise、Perlin Noise、Neuro Noise、Dot Orbit、Smoke Ring、God Rays、Water | [Paper Shaders](https://shaders.paper.design/) 0.0.81                                                  | ShaderMount / WebGL2     | 偏移与轻微旋转，幅度按类别为 Dithering 的 0.3–1 倍；Dot Orbit 与 God Rays 不跟随指针 |
+| Gradient Ribbon                                                                                       | 本项目原创，配方来自 [Gradient styles](https://www.sujin.tech/prompts/gradients)                       | 单 pass WebGL2           | 无指针交互                                                                           |
+| Glass Gradient                                                                                        | 本项目原创，画面参考 [10 glass-inspired gradients](https://x.com/areeshhaa/status/2137552043342701037) | WebGL2，玻璃预先画进纹理 | 无指针交互                                                                           |
 
 Paper 直接使用 npm 包导出的 shader；Grain Gradient、Dithering 和 9 个新增 Paper 类别通过 ShaderMount 渲染，Fluted Glass 使用自建宿主。Shader Gradient 的着色器移植到 `src/effects/drivers/shader-gradient.ts`，不加载 three.js 或 React Three Fiber。ThreeUI 复用官方渲染核心，文件位于 `src/effects/vendor/`；不安装它们整套组件集合。适配层负责生命周期、分辨率、时钟和指针，保持官方视觉算法。
 
@@ -72,24 +73,35 @@ Paper Shaders（含 Fluted Glass 示例照片）为 Apache-2.0；ShaderGradient�
 
 质感越锐利，移动时变化的像素越多，夜间配色反差也更大，所以流速（`FLOW`）按质感和日夜分别设定。色带本身只能慢慢移动，看得出的流动主要来自一片沿色带走的宽而淡的光（`GLOW` 是它的强度）：反差低，走得快也不超动效上限。`thread` 的线几乎不动，走动的是线上的颜色和光。改流速时两头都要看：`review-motion.mjs` 只拦动得太多，不会提示动得太少。“活”档没有上限，流速另用 `LIVELY_FLOW`，色带整条起伏。
 
+## Glass Gradient
+
+`drivers/glass-gradient.ts` 是自写的着色器：一整页六色渐变缓慢流动，前面隔着一块不动的花纹玻璃。噪声、OKLab 混色和随动效档位变速的时钟与 Gradient Ribbon 共用 `drivers/color-ramp.ts`。
+
+- 玻璃只在画布尺寸变化时算一次，用 `mountShader` 的 `pass` 画进一张和画布同样大的 RGBA 纹理：红、绿是视线偏移，蓝是反光或阴影。裂纹和锤纹要搜索几十个相邻格点，放进每帧会很贵；现在每帧只读一个像素，再取一次颜色。
+- 纹理每个通道只有 8 位，写入时加半级噪声，缓坡上不出现台阶。
+- 每种玻璃是 `PANES` 里的一个函数：`rain` 用竖向拉长的噪声加少量细水痕；`crackle` 是两层 Voronoi，大片各自偏移，里面再分小面；`hammered` 是一层 Voronoi，每格像一枚小透镜；`bullseye` 是一圈圈圆棱，圆心偏右。两格交界处的偏移在两三个像素内收到零，边缘不出锯齿。
+- 暗处少受光（反光按当前亮度在 0.12–0.42 之间缩放），夜间底色保持深。
+
+玻璃不动，变化的只有颜色，所以轻柔档静止时一秒内几乎测不到变化；用同一阈值把窗口拉到 10 秒，2026-12-29 日间四种变体有 25%–43% 的像素变过，看得出在流动。`review-motion.mjs` 的指针一项耗时超过一秒，会把这段漂移算进去，`crackle` 和 `hammered` 的日间流速因此调低；夜间反差大，`crackle` 再低一档。
+
 ## 运行
 
-所有脚本、噪声和设置缩略图都在扩展内，无 CDN 依赖。每次只加载选中后端；首次打开设置才加载设置组件。背景不依赖 three.js；Paper 后端约 57 KB，Fluted Glass 约 14 KB 外加 56 KB 照片，Shader Gradient 约 7.6 KB，Pixel Field 约 6.5 KB，Gradient Ribbon 约 6 KB。
+所有脚本、噪声和设置缩略图都在扩展内，无 CDN 依赖。每次只加载选中后端；首次打开设置才加载设置组件。背景不依赖 three.js；Paper 后端约 57 KB，Fluted Glass 约 14 KB 外加 56 KB 照片，Shader Gradient 约 7.6 KB，Pixel Field 约 6.5 KB，Gradient Ribbon 约 5 KB，Glass Gradient 约 7 KB，两者共用的噪声与混色约 2 KB。
 
 背景保留原始配色与饱和度。日间亮度为原始输出的 94%，夜间为 80%；静态承接背景与动态画布使用同一亮度处理。Grain Gradient 减少颗粒并柔化边缘。运动以 12 秒为周期平滑加速、减速，平均每秒推进 0.12 秒动画时间；呼吸节奏不调制背景亮度。指针跟随幅度为归一化位移的 35%。
 
-共享时钟：空闲目标 20 fps，鼠标交互上限 30 fps。Paper 的原生自动循环关闭；指针 uniform 有实际变化时另提交一次 uniform 更新。Pixel Field 每帧一个 draw，涟漪存于 4 个槽位的 uniform 环形缓冲，没有离屏纹理。Shader Gradient 与 Fluted Glass 每帧一个 draw，纹理只上传一次。各引擎成本不能仅用 draw 次数横向比较。
+共享时钟：空闲目标 20 fps，鼠标交互上限 30 fps。Paper 的原生自动循环关闭；指针 uniform 有实际变化时另提交一次 uniform 更新。Pixel Field 每帧一个 draw，涟漪存于 4 个槽位的 uniform 环形缓冲，没有离屏纹理。Shader Gradient 与 Fluted Glass 每帧一个 draw，纹理只上传一次；Glass Gradient 每帧一个 draw，玻璃纹理只在尺寸变化时重画。各引擎成本不能仅用 draw 次数横向比较。
 
 隐藏时立即暂停，10 秒后释放；减少动态效果时不创建渲染器。切换先用 CSS 配色承接，新画布就绪后淡入（首次 350 ms，切换 600 ms）；过期的加载结果立即销毁。缓冲区按 DPR、最长边 2560 与 400 万像素限制选择，保留少量取整余量。
 
 ## 静态与验证
 
-`node scripts/capture-effects.mjs` 从真实渲染器生成日夜、横竖屏共 64 张截图。截图隐藏界面控件，不注入固定 shader 时间。`scripts/build-effect-thumbnails.py` 生成 32 张 192 × 120 设置缩略图（共约 22 KB）和总览。截图仅作开发证据，不进入生产包；新标签页加载中、减少动态效果或渲染失败时只显示 HTML/CSS 配色。
+`node scripts/capture-effects.mjs` 从真实渲染器生成日夜、横竖屏共 68 张截图。截图隐藏界面控件，不注入固定 shader 时间。`scripts/build-effect-thumbnails.py` 生成 34 张 192 × 120 设置缩略图（共约 28 KB）和总览。截图仅作开发证据，不进入生产包；新标签页加载中、减少动态效果或渲染失败时只显示 HTML/CSS 配色。
 
-`node scripts/review-effects.mjs` 检查真实动画与指针输入、点击涟漪、快速切换、单画布、16 张设置卡、固定选择持久化、减少动态效果、窄屏与上下文丢失。Shader Gradient 检查噪声时间和 draw 次数推进；Fluted Glass 没有 Paper 时钟，脚本检查 draw 次数增加、`u_shift` 变化且照片只上传一次。`node scripts/review-motion.mjs` 测量每个变体静止、指针移动、点击时一秒内变化像素的比例，上限分别为 2.5%、1.5%、1.5%。2026-10-14 日间实测 28 种变体均在上限内；静止时 Shader Gradient 的 dusk、ocean、sage 分别为 0.6%、1.2%、0.5%，Fluted Glass 的 default、abstract、waves 分别为 1.7%、1.7%、1.5%，Orb 为 0.1%。同日夜间复测 Fluted Glass 三种变体，静止均不超过 0.2%。`node scripts/measure-performance.mjs` 验证生产扩展的帧率和后台资源释放；结果位于 `artifacts/`。
+`node scripts/review-effects.mjs` 检查真实动画与指针输入、点击涟漪、快速切换、单画布、17 张设置卡、固定选择持久化、减少动态效果、窄屏与上下文丢失。Shader Gradient 检查噪声时间和 draw 次数推进；Fluted Glass 没有 Paper 时钟，脚本检查 draw 次数增加、`u_shift` 变化且照片只上传一次。`node scripts/review-motion.mjs` 测量每个变体静止、指针移动、点击时一秒内变化像素的比例，上限分别为 2.5%、1.5%、1.5%。2026-10-14 日间实测 28 种变体均在上限内；静止时 Shader Gradient 的 dusk、ocean、sage 分别为 0.6%、1.2%、0.5%，Fluted Glass 的 default、abstract、waves 分别为 1.7%、1.7%、1.5%，Orb 为 0.1%。同日夜间复测 Fluted Glass 三种变体，静止均不超过 0.2%。`node scripts/measure-performance.mjs` 验证生产扩展的帧率和后台资源释放；结果位于 `artifacts/`。
 
 ## 变体随机
 
-16 类背景共 46 种变体，完整清单见 [变体范围](effect-variants.md)。先按勾选的类别抽取，再使用每类独立的持久洗牌袋抽取变体；类别按可见变体数的平方根加权，变体多的类别出现得稍多。关闭类别随机只固定类别，仍会在新标签页中随机变体。当前页面切换主题、设置和后台恢复不重新抽取。来源链接显示变体名并链接对应官方页面。
+17 类背景共 50 种变体，完整清单见 [变体范围](effect-variants.md)。先按勾选的类别抽取，再使用每类独立的持久洗牌袋抽取变体；类别按可见变体数的平方根加权，变体多的类别出现得稍多。关闭类别随机只固定类别，仍会在新标签页中随机变体。当前页面切换主题、设置和后台恢复不重新抽取。来源链接显示变体名并链接对应官方页面。
 
 `node scripts/review-variants.mjs` 在独立生产扩展配置中逐个检查全部变体的日夜渲染、单画布、类别内随机、窄屏设置与减少动态效果。

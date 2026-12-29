@@ -2161,7 +2161,7 @@ small {
 .effect-card {
   display: flex;
   flex-shrink: 0;
-  height: 72px;
+  height: 68px; /* five rows fit the panel without scrolling */
   padding: 0;
   overflow: hidden;
   border-radius: 14px;

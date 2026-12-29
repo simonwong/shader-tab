@@ -16,6 +16,7 @@ export const EFFECT_IDS = [
   'god-rays',
   'water',
   'gradient-ribbon',
+  'glass-gradient',
 ] as const;
 /**
  * The families up to 0.6.0. Every version knows them, so a stored pool without
@@ -133,6 +134,13 @@ export const RIBBON_PALETTES: Record<string, ThemedPalette> = {
   smoke: palette(['#f4eee8', '#f0a58f'], ['#10070c', '#d8443c']),
   metal: palette(['#edf0f5', '#8ea4d8'], ['#050817', '#1f4bff']),
 };
+/** Glass Gradient, in the same way: the ground, and the colour that stands for the rest. */
+export const GLASS_PALETTES: Record<string, ThemedPalette> = {
+  rain: palette(['#eef0f6', '#a9bce8'], ['#080920', '#2f35a6']),
+  crackle: palette(['#f2f2ee', '#7fa4dd'], ['#04060f', '#1c3fae']),
+  hammered: palette(['#eef4f4', '#86b3d6'], ['#081428', '#17599c']),
+  bullseye: palette(['#fbf2e2', '#ee9f78'], ['#180612', '#dd6a24']),
+};
 /** The name an id spells: `mesh-gradient` is Mesh Gradient. */
 export function titleOf(id: string): string {
   return id.replace(
@@ -220,6 +228,14 @@ export const EFFECTS: EffectPreset[] = [
     source: 'https://www.sujin.tech/prompts/gradients',
     name: 'Gradient Ribbon',
     ...firstPalette(RIBBON_PALETTES),
+  },
+  {
+    id: 'glass-gradient',
+    // An original shader; the picture series it follows.
+    sourceName: 'Areesha Fatima',
+    source: 'https://x.com/areeshhaa/status/2137552043342701037',
+    name: 'Glass Gradient',
+    ...firstPalette(GLASS_PALETTES),
   },
 ];
 export function isEffect(value: unknown): value is EffectId {

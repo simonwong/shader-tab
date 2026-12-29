@@ -156,6 +156,7 @@ export const en = {
   'effect.god-rays': 'Soft light falling from above in slow rays',
   'effect.water': 'Rippling light on the floor of a pool',
   'effect.gradient-ribbon': 'A wide ribbon of color in grain, thread, smoke or liquid metal',
+  'effect.glass-gradient': 'A soft gradient behind rained-on, cracked, hammered or ringed glass',
 } as const;
 export type MessageKey = keyof typeof en;
 export type Messages = { [Key in MessageKey]: string };

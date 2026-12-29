@@ -1,6 +1,6 @@
 # 验证记录
 
-各节记录对应版本当时的结果，数字不随后续版本更新。当前变体清单以 `src/effects/variants.ts` 的 `EFFECT_VARIANTS` 为准，共 46 种，分属 16 个类别，详见[变体清单](effect-variants.md)。
+各节记录对应版本当时的结果，数字不随后续版本更新。当前变体清单以 `src/effects/variants.ts` 的 `EFFECT_VARIANTS` 为准，共 50 种，分属 17 个类别，详见[变体清单](effect-variants.md)。
 
 ## 0.9.2 Gradient Ribbon 与交互打磨
 

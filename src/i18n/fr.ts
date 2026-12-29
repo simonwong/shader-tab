@@ -163,5 +163,7 @@ const messages: Messages = {
   'effect.water': 'La lumière qui ondule au fond d’une piscine',
   'effect.gradient-ribbon':
     'Un large ruban de couleur en grain, en fils, en fumée ou en métal liquide',
+  'effect.glass-gradient':
+    'Un dégradé doux derrière un verre sous la pluie, craquelé, martelé ou à anneaux',
 };
 export default messages;

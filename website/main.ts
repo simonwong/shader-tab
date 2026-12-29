@@ -41,6 +41,7 @@ const variants: Record<EffectId, string> = {
   'god-rays': 'dawn',
   water: 'pool',
   'gradient-ribbon': 'thread',
+  'glass-gradient': 'crackle',
 };
 let effect: EffectId = 'grain-gradient',
   theme: Theme = 'day';

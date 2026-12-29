@@ -102,6 +102,7 @@ try {
     'god-rays': 'https://shaders.paper.design/god-rays',
     water: 'https://shaders.paper.design/water',
     'gradient-ribbon': 'https://www.sujin.tech/prompts/gradients',
+    'glass-gradient': 'https://x.com/areeshhaa/status/2137552043342701037',
   };
   for (const [id, url] of Object.entries(sources)) {
     evaluate(
@@ -110,7 +111,10 @@ try {
     wait(`document.querySelector('main').dataset.effect==='${id}'`);
     assert.ok(evaluate('document.querySelector(".effect-source").href').startsWith(url));
   }
-  assert.match(evaluate('document.querySelector(".effect-source").textContent'), /^Sujin K · /);
+  assert.match(
+    evaluate('document.querySelector(".effect-source").textContent'),
+    /^Areesha Fatima · /,
+  );
   run('mouse', 'move', '120', '400');
   const sourceLayout = evaluate(
     `(()=>{const a=document.querySelector('.effect-source'),r=a.getBoundingClientRect(),d=document.querySelector('.dock-zone:not(.settings-zone)').getBoundingClientRect();return {right:innerWidth-r.right,bottom:innerHeight-r.bottom,separate:r.left>=d.right||r.top>=d.bottom,target:a.target,rel:a.rel};})()`,

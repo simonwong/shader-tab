@@ -46,6 +46,7 @@ export function page(c, lang) {
    ['god-rays', 'God Rays'],
    ['water', 'Water'],
    ['gradient-ribbon', 'Gradient Ribbon'],
+   ['glass-gradient', 'Glass Gradient'],
  ]
    .map(
      ([id, name], i) =>

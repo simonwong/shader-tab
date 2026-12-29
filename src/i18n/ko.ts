@@ -156,5 +156,6 @@ const messages: Messages = {
   'effect.god-rays': '위에서 천천히 비치는 부드러운 빛줄기',
   'effect.water': '수영장 바닥에서 일렁이는 물빛',
   'effect.gradient-ribbon': '입자, 실, 연기, 액체 금속 질감으로 흐르는 넓은 색 띠',
+  'effect.glass-gradient': '빗물, 균열, 망치 자국, 동심원 무늬 유리 너머의 부드러운 그라데이션',
 };
 export default messages;
