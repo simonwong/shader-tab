@@ -1,7 +1,7 @@
 Shader Tab 將 Chrome 新分頁換成動態背景，讓你快速取用書籤。游標移近頁面底部時會顯示控制項，停止移動後便會淡出。
 
 背景
-• 16 個背景系列、共 46 種款式，包含 Grain Gradient、Shader Gradient、Dithering、Fluted Glass、Pixel Field、Predictive Arc、Mesh Gradient、Warp 與 Water。
+• 17 個背景系列、共 50 種款式，包含 Grain Gradient、Shader Gradient、Dithering、Fluted Glass、Pixel Field、Predictive Arc、Mesh Gradient、Warp 與 Water。
 • 可固定單一系列，每次開啟新分頁時換上不同款式，或跨系列隨機切換。
 • 可釘選喜歡的背景、隱藏不想要的款式，或從頁面角落切換到下一個。已隱藏的款式可在「設定」中恢復。
 • 支援淺色、深色或系統主題。動效可設為「靜止」、「輕柔」或「活潑」；除了「靜止」以外，背景都會跟隨游標。
