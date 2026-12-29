@@ -1,7 +1,7 @@
 Shader Tab zastępuje stronę nowej karty w Chrome animowanym tłem i szybkim dostępem do zakładek. Elementy sterujące pojawiają się, gdy przesuniesz kursor blisko dolnej krawędzi strony, i zanikają, gdy go zatrzymasz.
 
 Tła
-• 16 rodzin teł obejmujących 46 wariantów, w tym Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp i Water.
+• 17 rodzin teł obejmujących 50 wariantów, w tym Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp i Water.
 • Zostań przy jednej rodzinie, aby na każdej nowej karcie wyświetlał się inny wariant, albo losuj między rodzinami.
 • Przypnij tło, które lubisz, ukryj niechciane warianty lub przełącz na kolejne tło w rogu strony. Ukryte warianty można przywrócić w Ustawieniach.
 • Motyw jasny, ciemny lub systemowy. Ruch można ustawić na Brak, Łagodny lub Żywy; tła podążają za kursorem z wyjątkiem ustawienia Brak.

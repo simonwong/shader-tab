@@ -1,7 +1,7 @@
 O Shader Tab substitui a página de nova guia do Chrome por um fundo animado e acesso rápido aos seus favoritos. Os controles aparecem quando você move o cursor perto da parte inferior da página e desaparecem gradualmente quando você para.
 
 Fundos
-• 16 famílias de fundos com 46 variantes, incluindo Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp e Water.
+• 17 famílias de fundos com 50 variantes, incluindo Grain Gradient, Shader Gradient, Dithering, Fluted Glass, Pixel Field, Predictive Arc, Mesh Gradient, Warp e Water.
 • Mantenha uma família e tenha uma variante diferente a cada nova guia, ou alterne aleatoriamente entre as famílias.
 • Fixe um fundo de que você goste, oculte variantes que não quiser ou mude para o próximo pelo canto da página. As variantes ocultas podem ser restauradas em Configurações.
 • Tema claro, escuro ou do sistema. O Movimento pode ser definido como Estático, Suave ou Vivo; os fundos acompanham o cursor, exceto em Estático.
