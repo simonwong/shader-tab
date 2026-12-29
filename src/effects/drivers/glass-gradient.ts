@@ -35,7 +35,7 @@ export const COLORS: Record<string, Colors> = {
  * `scripts/review-motion.mjs` allows less than an open gradient gets.
  */
 export const FLOW: Record<string, number> = {
-  rain: 0.2,
+  rain: 0.4,
   crackle: 0.17,
   hammered: 0.3,
   wave: 0.32,
@@ -102,31 +102,31 @@ const vec2 LIGHT = vec2(-.4, .917); // where the light comes from
  * window; `page` is the page's height in the same unit.
  */
 export const PANES: Record<string, string> = {
-  // Water running down the pane: fine streaks that pull the view up and down,
-  // and slim drops, each a lens with a faint bright rim.
+  // Water running down the pane: soft streaks that pull the view up and down, and
+  // long drops. A drop bends the view most in its middle and not at all at its
+  // edge, so the colours close around it in soft rings.
   rain: `
 vec3 drops(vec2 q, float wide, float tall, float seed, float share) {
-  q.x += 3.0 * noise(vec2(q.x / 40.0, q.y / 46.0 + seed));
+  q.x += .35 * wide * noise(vec2(q.x / (wide * 5.0), q.y / 70.0 + seed));
   float column = floor(q.x / wide);
-  float at = q.y / (tall * (.6 + .8 * hash(vec2(column, seed + 5.0)))) + hash(vec2(column, seed)) * 17.0;
+  float at = q.y / (tall * (.6 + .9 * hash(vec2(column, seed + 5.0)))) + hash(vec2(column, seed)) * 17.0;
   vec2 pick = hash2(vec2(column + seed * 13.0, floor(at)));
-  if (pick.x > share) return vec3(0.0);
-  float x = (fract(q.x / wide) - .5) * 2.0;
+  float x = (fract(q.x / wide) - .5) * 2.0 / (.55 + .45 * pick.y);
   float y = (fract(at) - .5) * 2.0;
-  float body = sqrt(max(0.0, 1.0 - y * y)) * (.4 + .5 * pick.y) + .001;
-  float across = abs(x) / body;
-  float inside = 1.0 - smoothstep(.6, 1.0, across);
-  float rim = smoothstep(.45, .8, across) * (1.0 - smoothstep(.85, 1.15, across)) * step(.08, body);
-  return vec3(-x * 8.0 * inside, (pick.y - .45) * 2.0 * inside, rim * step(x * y, .1));
+  float body = max(0.0, 1.0 - x * x - y * y) * step(pick.x, share);
+  body *= body;
+  return vec3(-x * wide * .5 * body, (fract(pick.x * 57.0) - .5) * body, body);
 }
 vec4 pane(vec2 q, float page) {
-  float smear = noise(vec2(q.x / 24.0, q.y / 420.0)) * .16;
-  smear += noise(vec2(q.x / 8.0, q.y / 130.0 + 9.0)) * .15;
-  smear += noise(vec2(q.x / 3.5, q.y / 60.0 + 3.0)) * .05;
-  vec3 slim = drops(q, 8.0, 58.0, 1.0, .5);
-  vec3 wide = drops(q + 31.0, 12.0, 76.0, 2.0, .34);
-  vec2 shift = vec2(slim.x + wide.x, (smear + slim.y * .12 + wide.y * .17) * page);
-  return vec4(shift, 0.0, .17 * slim.z + .24 * wide.z);
+  float smear = noise(vec2(q.x / 90.0, q.y / 500.0)) * .12;
+  smear += noise(vec2(q.x / 20.0, q.y / 150.0 + 9.0)) * .11;
+  smear += noise(vec2(q.x / 7.0, q.y / 90.0 + 3.0)) * .05;
+  vec3 slim = drops(q, 12.0, 84.0, 1.0, .6);
+  vec3 wide = drops(q + 31.0, 22.0, 150.0, 2.0, .5);
+  vec2 shift = vec2(slim.x + wide.x, (smear + slim.y * .3 + wide.y * .42) * page);
+  float ring = smoothstep(.0, .12, wide.z) * (1.0 - smoothstep(.12, .4, wide.z));
+  float streak = max(0.0, noise(vec2(q.x / 9.0, q.y / 120.0 + 21.0)) - .2);
+  return vec4(shift, noise(vec2(q.x / 11.0, q.y / 160.0 + 40.0)) * .14, .05 * ring + .28 * streak);
 }`,
   // Broken panes: every facet shows one spot of the view, so it is nearly flat,
   // and a few catch a far one. The shards they belong to are edged with a crack.
@@ -188,14 +188,20 @@ vec4 pane(vec2 q, float page) {
  * show all of it.
  */
 export const VIEWS: Record<string, string> = {
-  // Night over city lights: dark, indigo, a glow of pink at the left, red below.
+  // Night over city lights. The colours lie over each other in wide fades: deep
+  // blue in the middle, paler to both sides, violet at the left, and red that
+  // climbs towards the right.
   rain: `
 vec3 view(vec2 u) {
-  float low = u.y + .08 * (u.x - .5);
-  float place = .4 * smoothstep(.2, .54, u.y) + .2 * smoothstep(.5, .74, u.y) + .4 * smoothstep(.74, 1.04, low);
-  vec3 lab = ramp(place);
-  float glow = (1.0 - smoothstep(0.0, .34, u.x)) * smoothstep(.36, .6, u.y) * (1.0 - smoothstep(.75, 1.0, u.y));
-  return mix(lab, uStops[4], .55 * glow);
+  float middle = exp(-pow((u.x - .44) / .2, 2.0));
+  vec3 lab = mix(uStops[0], uStops[1], smoothstep(.0, .36, u.y));
+  lab = mix(lab, uStops[2], smoothstep(.14, .54, u.y + .1 * (u.x - .5)));
+  lab = mix(lab, uStops[3], smoothstep(.42, .96, u.y + .1 - .22 * middle));
+  float left = 1.0 - smoothstep(-.05, .3, u.x);
+  lab = mix(lab, uStops[4], .5 * left * smoothstep(.4, .9, u.y));
+  float low = u.y + .42 * (u.x - .86);
+  lab = mix(lab, uStops[4], .9 * smoothstep(.6, .92, low));
+  return mix(lab, uStops[5], smoothstep(.76, 1.0, low));
 }`,
   // Black, blue and a burst of light two thirds down, then blue again.
   crackle: `
