@@ -61,7 +61,7 @@ try {
   const controls = evaluate(
     `(()=>{const buttons=[...document.querySelectorAll('.dock-button')].map(b=>({name:b.getAttribute('aria-label'),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height}));return {buttons};})()`,
   );
-  assert.ok(controls.buttons.every(b => b.width === 34 && b.height === 34));
+  assert.ok(controls.buttons.every(b => b.width === 38 && b.height === 38));
   const sourcePill = () =>
     evaluate(
       `(()=>{const a=document.querySelector('.effect-source');return {opacity:+getComputedStyle(a).opacity,filter:getComputedStyle(a.parentElement).backdropFilter,variant:getComputedStyle(document.querySelector('.source-variant')).display};})()`,

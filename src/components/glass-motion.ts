@@ -9,9 +9,9 @@
  * Bilal Abdullah Gürşen, https://github.com/bilalgursen/liquid-glass), whose
  * press light and pull are those of Glass HQ's liquid-glass 0.0.2 (MIT).
  * Modified by Shader Tab: it moves the glass element itself through CSS instead
- * of a WebGL lens, it swells a little more (SWELL), the pull leaves out the
- * drift of glass that moves on the page, and every spring runs TEMPO times as
- * fast. The sliding highlight among the controls (`followLens`) is Shader Tab's.
+ * of a WebGL lens, it swells and stretches about half as much and hardly
+ * bounces (SPRINGS, SWELL, PULL), the pull leaves out the drift of glass that
+ * moves on the page, and every spring runs TEMPO times as fast. The sliding highlight among the controls (`followLens`) is Shader Tab's.
  */
 
 export interface Spring {
@@ -36,22 +36,21 @@ const shape = (omega: number, zeta: number): SpringShape => ({ omega: omega * TE
 /** A spring that settles in about `seconds`, overshooting by `bounce` (0 = none). */
 const timed = (seconds: number, bounce = 0) => shape((2 * Math.PI) / seconds, 1 - bounce);
 
-/** Hover width and height bounce out of phase, so the glass wobbles like a drop as it swells. */
+/** They come to rest with hardly a bounce: the dock is passed over many times a day, and a wobble there is noise. */
 export const SPRINGS = {
-  press: shape(16, 0.6),
-  hoverX: shape(17, 0.42),
-  hoverY: shape(12, 0.34),
+  press: shape(16, 0.8),
+  hover: shape(15, 0.85),
   lightRise: timed(0.24, 0.2),
   lightFade: timed(0.42),
-  release: timed(0.5, 0.42),
+  release: timed(0.4, 0.2),
 };
 
 /**
  * How much the glass grows: × its size under a hover and a press, and at most
- * `maxPx` on each side. A little more than Liquid Glass UI's 1.04, 1.08 and 6 px,
- * whose lens also swells inside the element: here the element is all there is.
+ * `maxPx` on each side. Half of Liquid Glass UI's 1.04, 1.08 and 6 px: the icon
+ * and the lens under the pointer answer too.
  */
-export const SWELL = { hover: 1.05, press: 1.1, maxPx: 8 };
+export const SWELL = { hover: 1.02, press: 1.04, maxPx: 3 };
 
 /**
  * The light: its radius is `size ×` the glass's longer side, between the two
@@ -67,18 +66,18 @@ export const LIGHT = { size: 0.9, sizeMin: 36, sizeMax: 180, hover: 0.6 };
  */
 export const PULL = {
   smallUntil: 72,
-  smallReach: 4,
-  smallReachPerPx: 0.15,
-  reach: 3,
-  reachPerPx: 0.04,
-  reachMax: 10,
+  smallReach: 2,
+  smallReachPerPx: 0.07,
+  reach: 2,
+  reachPerPx: 0.02,
+  reachMax: 5,
   resistance: 0.55,
   follow: 0.18,
   followPerPx: 5e-4,
-  stretch: 0.5,
-  stretchPerSpeed: 7e-5,
-  smallStretchMax: 0.2,
-  stretchMax: 0.12,
+  stretch: 0.25,
+  stretchPerSpeed: 3.5e-5,
+  smallStretchMax: 0.08,
+  stretchMax: 0.05,
 };
 
 /** Advances a damped spring towards `target` by `dt` seconds; true while it still moves. */
@@ -257,8 +256,7 @@ export function attachGlassMotion(host: HTMLElement): () => void {
   const lens = host.querySelector<HTMLElement>(':scope > .glass-lens');
   const stopLens = lens ? followLens(host, lens) : undefined;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const hoverX: Spring = { x: 0, v: 0 };
-  const hoverY: Spring = { x: 0, v: 0 };
+  const hover: Spring = { x: 0, v: 0 };
   const press: Spring = { x: 0, v: 0 };
   const glow: Spring = { x: 0, v: 0 };
   const pullX: Spring = { x: 0, v: 0 };
@@ -294,13 +292,12 @@ export function attachGlassMotion(host: HTMLElement): () => void {
     let sx = 1;
     let sy = 1;
     if (calm.matches) {
-      for (const s of [hoverX, hoverY, press, pullX, pullY]) s.x = s.v = 0;
+      for (const s of [hover, press, pullX, pullY]) s.x = s.v = 0;
     } else {
       const swell = swellOf(longer);
       const on = hovered || down ? 1 : 0;
-      const a = stepSpring(hoverX, on, SPRINGS.hoverX, dt);
-      const b = stepSpring(hoverY, on, SPRINGS.hoverY, dt);
-      const c = stepSpring(press, down ? 1 : 0, SPRINGS.press, dt);
+      const a = stepSpring(hover, on, SPRINGS.hover, dt);
+      const b = stepSpring(press, down ? 1 : 0, SPRINGS.press, dt);
       const pull = pullOf(longer);
       let tx = 0;
       let ty = 0;
@@ -319,10 +316,10 @@ export function attachGlassMotion(host: HTMLElement): () => void {
       const d = stepSpring(pullX, tx, follow, dt);
       const e = stepSpring(pullY, ty, follow, dt);
       const stretch = stretchOf(pullX, pullY, width, height, pull.small);
-      const grow = (swell.press - swell.hover) * press.x;
-      sx = (1 + swell.hover * hoverX.x + grow) * stretch.sx;
-      sy = (1 + swell.hover * hoverY.x + grow) * stretch.sy;
-      moving = moving || a || b || c || d || e;
+      const size = 1 + swell.hover * hover.x + (swell.press - swell.hover) * press.x;
+      sx = size * stretch.sx;
+      sy = size * stretch.sy;
+      moving = moving || a || b || d || e;
     }
     const moved = Math.abs(pullX.x) > 0.01 || Math.abs(pullY.x) > 0.01;
     const even = Math.abs(sx - 1) < 1e-4 && Math.abs(sy - 1) < 1e-4;
@@ -361,7 +358,7 @@ export function attachGlassMotion(host: HTMLElement): () => void {
     wake();
   };
   // The light follows the pointer over the glass, and stays where a press landed while it is held.
-  const hover = (event: PointerEvent) => {
+  const over = (event: PointerEvent) => {
     if (held || keyed || event.pointerType === 'touch') return;
     aim(event.clientX, event.clientY);
   };
@@ -438,7 +435,7 @@ export function attachGlassMotion(host: HTMLElement): () => void {
   };
 
   host.addEventListener('pointerenter', enter);
-  host.addEventListener('pointermove', hover);
+  host.addEventListener('pointermove', over);
   host.addEventListener('pointerleave', leave);
   host.addEventListener('pointerdown', down);
   host.addEventListener('keydown', keyDown);
@@ -452,7 +449,7 @@ export function attachGlassMotion(host: HTMLElement): () => void {
     frame = 0;
     if (held) release();
     host.removeEventListener('pointerenter', enter);
-    host.removeEventListener('pointermove', hover);
+    host.removeEventListener('pointermove', over);
     host.removeEventListener('pointerleave', leave);
     host.removeEventListener('pointerdown', down);
     host.removeEventListener('keydown', keyDown);

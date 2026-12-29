@@ -65,7 +65,8 @@ Upstream: https://github.com/kubai087/glasswork (license:
   (`SLAB`) and the color split in three passes (`CHANNELS`), from `lens.js`.
 - `src/styles/tokens.css`: the thin tint and the tone of light glass
   (`--liquid-fill`, `--liquid-tone`), from `glass.css`. Local changes: dark glass
-  lifts the backdrop instead of dimming it, and fixed values per background
+  lifts the backdrop instead of dimming it (sheets, with text on them, still
+  dim it), and fixed values per background
   stand in for its sampling of the wallpaper.
 
 ## Other code

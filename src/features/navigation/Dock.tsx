@@ -38,10 +38,10 @@ const HOVER_OPEN_DELAY = 140;
 
 /**
  * Narrowest window that fits favorites tiled in the dock: each icon and the
- * menu button take 36 px, and 300 px stay clear on each side of the centered
+ * menu button take 40 px, and 300 px stay clear on each side of the centered
  * dock for the settings button and the source pill, which widens on hover.
  */
-const tiledQuery = (count: number) => `(min-width: ${(count + 1) * 36 + 16 + 600}px)`;
+const tiledQuery = (count: number) => `(min-width: ${(count + 1) * 40 + 16 + 600}px)`;
 
 function useMediaQuery(query: string) {
   return useSyncExternalStore(

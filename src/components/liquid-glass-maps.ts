@@ -23,11 +23,16 @@ export interface LiquidShape {
   glow?: number;
 }
 
-export interface LiquidMaps {
+export interface BendMap {
   width: number;
   height: number;
   /** R and G hold the inward shift for feDisplacementMap, 128 is neutral. */
   displacement: Uint8ClampedArray<ArrayBuffer>;
+}
+
+export interface RimMap {
+  width: number;
+  height: number;
   /** White specular stroke, diffuse rim light and the glow inside the far rim. */
   light: Uint8ClampedArray<ArrayBuffer>;
   /** Black shade on the rim's diagonal away from the light and inside the near rim. */
@@ -104,64 +109,123 @@ export function rimFacing(nx: number, ny: number) {
   return Math.pow(lobe(facing, SPECULAR_SPREAD), 1.25);
 }
 
-export function createLiquidMaps(input: LiquidShape): LiquidMaps {
+/** A shape made safe to draw, and the size of its map. */
+function layout(input: LiquidShape) {
   const w = Math.max(1, finite(input.width, 1)),
     h = Math.max(1, finite(input.height, 1));
   const density = Math.min(Math.max(0.25, finite(input.density, 1)), MAX_MAP_SIDE / Math.max(w, h));
   const radius = Math.min(Math.max(0, finite(input.radius, 0)), w / 2, h / 2);
   const bevel = Math.max(1, finite(input.bevel, 1));
   const glow = Math.max(1, finite(input.glow ?? bevel, bevel));
-  const mapWidth = Math.max(1, Math.round(w * density)),
-    mapHeight = Math.max(1, Math.round(h * density));
-  const size = mapWidth * mapHeight * 4;
-  const displacement = new Uint8ClampedArray(size),
-    light = new Uint8ClampedArray(size),
-    shade = new Uint8ClampedArray(size);
-  // One map pixel, in CSS pixels: the antialiasing width.
-  const aa = w / mapWidth;
-  // Past this depth a map holds nothing; most of a large pane lies there.
-  const flat = -Math.max(bevel, glow, DIFFUSE_DEPTH, aa + 1);
-  for (let row = 0; row < mapHeight; row++) {
-    for (let column = 0; column < mapWidth; column++) {
-      const offset = (row * mapWidth + column) * 4;
-      const x = ((column + 0.5) * w) / mapWidth,
-        y = ((row + 0.5) * h) / mapHeight;
-      const { distance: d, nx, ny } = roundedRectField(x, y, w, h, radius);
-      if (d <= flat) {
-        displacement[offset] = displacement[offset + 1] = displacement[offset + 2] = 128;
-        displacement[offset + 3] = 255;
-        light[offset] = light[offset + 1] = light[offset + 2] = 255;
-        continue;
-      }
-      const bend = edgeBend(d, bevel);
-      displacement[offset] = 127.5 * (1 - nx * bend) + 0.5;
-      displacement[offset + 1] = 127.5 * (1 - ny * bend) + 0.5;
-      displacement[offset + 2] = 128;
-      displacement[offset + 3] = 255;
+  const width = Math.max(1, Math.round(w * density)),
+    height = Math.max(1, Math.round(h * density));
+  return { w, h, radius, bevel, glow, width, height };
+}
 
-      const coverage = sat(0.5 - d / aa);
-      const stroke = sat((d + 0.9) / aa + 0.5) * coverage;
-      const facing = rimFacing(nx, ny);
-      const reach = RIM_FLOOR + (1 - RIM_FLOOR) * facing;
-      let specular = reach * stroke;
-      specular /= 1 + 0.5 * (1 - specular);
-      const diffuse = reach * 0.18 * Math.pow(1 - sat(-d / DIFFUSE_DEPTH), 2) * coverage;
-      // Starts inside the stroke, so the rim facing the light stays the brightest, and fades with depth.
-      const inner = Math.pow(1 - sat(-d / glow), 2) * coverage * (1 - stroke);
-      const through = lightThrough(nx, ny);
-      const caustic = CAUSTIC * sat(through) * inner;
-      light[offset] = light[offset + 1] = light[offset + 2] = 255;
-      light[offset + 3] = sat(specular + diffuse + caustic) * 255;
-
-      // The reference draws this stroke just outside the outline; this map stops at the border box.
-      const rim = d + 0.5;
-      const falloff = 1 - sat(-rim / 0.5);
-      const ramp = 0.25 * (falloff > 0 ? 1 : 0) + 0.75 * falloff;
-      const outline = ramp * sat((rim + 0.5) / aa + 0.5) * sat(-rim / aa + 0.5);
-      const dim = lobe(1 - facing, DIM_SPREAD) * outline;
-      const near = NEAR_SHADE * sat(-through) * inner;
-      shade[offset + 3] = sat((dim / (1 + 0.4 * (1 - dim))) * SHADE_OPACITY + near) * 255;
+/** Calls `draw` for each map pixel no deeper than `depth`: most of a large pane lies further in, where a map holds nothing. */
+function eachRimPixel(
+  { w, h, radius, width, height }: ReturnType<typeof layout>,
+  depth: number,
+  draw: (offset: number, distance: number, nx: number, ny: number) => void,
+) {
+  // Between the corners, everything further in than this is deeper than `depth`.
+  const inset = Math.max(depth, radius);
+  const left = Math.ceil((inset * width) / w - 0.5),
+    right = Math.floor(((w - inset) * width) / w - 0.5);
+  for (let row = 0; row < height; row++) {
+    const y = ((row + 0.5) * h) / height;
+    const between = y >= inset && y <= h - inset;
+    for (let column = 0; column < width; column++) {
+      if (between && column === left && right > left) column = right;
+      const x = ((column + 0.5) * w) / width;
+      const { distance, nx, ny } = roundedRectField(x, y, w, h, radius);
+      if (distance > -depth) draw((row * width + column) * 4, distance, nx, ny);
     }
   }
-  return { width: mapWidth, height: mapHeight, displacement, light, shade };
+}
+
+export function createBendMap(input: LiquidShape): BendMap {
+  const shape = layout(input);
+  const { width, height, bevel } = shape;
+  // Neutral: no shift, opaque.
+  const displacement = new Uint8ClampedArray(width * height * 4).fill(128);
+  for (let alpha = 3; alpha < displacement.length; alpha += 4) displacement[alpha] = 255;
+  eachRimPixel(shape, bevel, (offset, distance, nx, ny) => {
+    const bend = edgeBend(distance, bevel);
+    displacement[offset] = 127.5 * (1 - nx * bend) + 0.5;
+    displacement[offset + 1] = 127.5 * (1 - ny * bend) + 0.5;
+  });
+  return { width, height, displacement };
+}
+
+export function createRimMap(input: LiquidShape): RimMap {
+  const shape = layout(input);
+  const { width, height, glow } = shape;
+  const light = new Uint8ClampedArray(width * height * 4),
+    shade = new Uint8ClampedArray(width * height * 4);
+  // One map pixel, in CSS pixels: the antialiasing width.
+  const aa = shape.w / width;
+  eachRimPixel(shape, Math.max(glow, DIFFUSE_DEPTH, aa + 1), (offset, d, nx, ny) => {
+    const coverage = sat(0.5 - d / aa);
+    const stroke = sat((d + 0.9) / aa + 0.5) * coverage;
+    const facing = rimFacing(nx, ny);
+    const reach = RIM_FLOOR + (1 - RIM_FLOOR) * facing;
+    let specular = reach * stroke;
+    specular /= 1 + 0.5 * (1 - specular);
+    const diffuse = reach * 0.18 * Math.pow(1 - sat(-d / DIFFUSE_DEPTH), 2) * coverage;
+    // Starts inside the stroke, so the rim facing the light stays the brightest, and fades with depth.
+    const inner = Math.pow(1 - sat(-d / glow), 2) * coverage * (1 - stroke);
+    const through = lightThrough(nx, ny);
+    const caustic = CAUSTIC * sat(through) * inner;
+    light[offset] = light[offset + 1] = light[offset + 2] = 255;
+    light[offset + 3] = sat(specular + diffuse + caustic) * 255;
+
+    // The reference draws this stroke just outside the outline; this map stops at the border box.
+    const rim = d + 0.5;
+    const falloff = 1 - sat(-rim / 0.5);
+    const ramp = 0.25 * (falloff > 0 ? 1 : 0) + 0.75 * falloff;
+    const outline = ramp * sat((rim + 0.5) / aa + 0.5) * sat(-rim / aa + 0.5);
+    const dim = lobe(1 - facing, DIM_SPREAD) * outline;
+    const near = NEAR_SHADE * sat(-through) * inner;
+    shade[offset + 3] = sat((dim / (1 + 0.4 * (1 - dim))) * SHADE_OPACITY + near) * 255;
+  });
+  return { width, height, light, shade };
+}
+
+/** The light laid over the shade, as one image. */
+export function layRim({ light, shade }: RimMap) {
+  const pixels = new Uint8ClampedArray(light.length);
+  for (let offset = 0; offset < light.length; offset += 4) {
+    const over = light[offset + 3]! / 255;
+    const alpha = over + (shade[offset + 3]! / 255) * (1 - over);
+    // The shade is black, so only the light's share of the coverage has a color.
+    pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = alpha ? (255 * over) / alpha : 0;
+    pixels[offset + 3] = alpha * 255;
+  }
+  return pixels;
+}
+
+export interface RimPatch extends LiquidShape {
+  /** Size in CSS pixels of the corners, which keep theirs; the strips between them stretch. */
+  sliceX: number;
+  sliceY: number;
+}
+
+/**
+ * The smallest shape with the same rim: along a straight side its light only
+ * depends on depth, so a box of any size takes its rim from this one, cut in
+ * nine (`border-image`), and the image stays small and sharp.
+ */
+export function rimPatch(shape: LiquidShape): RimPatch {
+  const corner = Math.ceil(Math.max(shape.radius, shape.glow ?? shape.bevel, DIFFUSE_DEPTH)) + 2;
+  const width = Math.min(shape.width, 2 * corner + 2),
+    height = Math.min(shape.height, 2 * corner + 2);
+  return {
+    ...shape,
+    width,
+    height,
+    glow: shape.glow ?? shape.bevel,
+    sliceX: Math.min(corner, width / 2),
+    sliceY: Math.min(corner, height / 2),
+  };
 }

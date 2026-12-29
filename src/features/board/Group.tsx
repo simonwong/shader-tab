@@ -3,6 +3,7 @@ import { Menu } from '@base-ui/react/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Folder01Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { LiquidGlassPanel } from '../../components/LiquidGlassPanel';
 import { titleWhenCut } from '../../components/cut-title';
 import { revealFrom } from '../../components/reveal';
 import { SiteMark } from '../../components/SiteMark';
@@ -48,7 +49,11 @@ function FolderRow({
           sideOffset={10}
           collisionPadding={16}
         >
-          <Menu.Popup className="glass bookmark-menu submenu ui-surface" aria-label={entry.title}>
+          <Menu.Popup
+            render={<LiquidGlassPanel sheet />}
+            className="bookmark-menu submenu ui-surface"
+            aria-label={entry.title}
+          >
             <BookmarkMenuItems
               entries={entry.children}
               onEnter={nothing}
