@@ -2,7 +2,7 @@ import { useId, useMemo, type CSSProperties } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Tick02Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
-import { GlassPanel } from '../../components/GlassPanel';
+import { LiquidGlassPanel } from '../../components/LiquidGlassPanel';
 import { SiteMark } from '../../components/SiteMark';
 import type { BookmarkNode } from '../bookmarks/model';
 import { FolderMark } from './Group';
@@ -55,13 +55,14 @@ export function BoardStart({ tree, fit, disabled, left, onLeftChange, onKeep, on
 
   if (!groups.length)
     return (
-      <GlassPanel className="board board-empty ui-surface">
+      <LiquidGlassPanel sheet className="board board-empty ui-surface">
         <h2>{t('boardEmptyTitle')}</h2>
         <p>{t('boardNoBookmarks')}</p>
-      </GlassPanel>
+      </LiquidGlassPanel>
     );
   return (
-    <GlassPanel
+    <LiquidGlassPanel
+      sheet
       className="board board-proposal ui-surface"
       role="group"
       aria-labelledby={heading}
@@ -135,6 +136,6 @@ export function BoardStart({ tree, fit, disabled, left, onLeftChange, onKeep, on
           {t('boardArrange')}
         </button>
       </footer>
-    </GlassPanel>
+    </LiquidGlassPanel>
   );
 }

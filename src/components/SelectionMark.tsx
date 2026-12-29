@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 interface Box {
   left: number;
@@ -23,7 +23,15 @@ const same = (a: Box | undefined, b: Box | undefined) =>
  * with a spring. It measures after every render, so a new choice moves it, and
  * stays hidden until first placed, so it appears in place.
  */
-export function SelectionMark({ selector, className }: { selector: string; className: string }) {
+export function SelectionMark({
+  selector,
+  className,
+  children,
+}: {
+  selector: string;
+  className: string;
+  children?: ReactNode;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const [box, setBox] = useState<Box>();
 
@@ -65,6 +73,8 @@ export function SelectionMark({ selector, className }: { selector: string; class
           height: box.height,
         }
       }
-    />
+    >
+      {children}
+    </span>
   );
 }

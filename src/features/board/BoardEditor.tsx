@@ -44,6 +44,7 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
+import { LiquidGlassPanel } from '../../components/LiquidGlassPanel';
 import { titleWhenCut } from '../../components/cut-title';
 import { revealFrom } from '../../components/reveal';
 import { SiteMark } from '../../components/SiteMark';
@@ -569,7 +570,12 @@ function SourcePanel({ tree, ...props }: PanelProps & { tree: BookmarkNode[] }) 
     [tree, deferredQuery, untitled],
   );
   return (
-    <aside className="glass board-source ui-surface" aria-label={t('allBookmarks')}>
+    <LiquidGlassPanel
+      sheet
+      className="board-source ui-surface"
+      role="complementary"
+      aria-label={t('allBookmarks')}
+    >
       <h2>{t('allBookmarks')}</h2>
       <p className="board-source-hint">{t('boardSourceHint')}</p>
       <label className="search-field">
@@ -601,7 +607,7 @@ function SourcePanel({ tree, ...props }: PanelProps & { tree: BookmarkNode[] }) 
             : t('boardGroupFull', { count: MAX_GROUP_ITEMS })}
         </p>
       )}
-    </aside>
+    </LiquidGlassPanel>
   );
 }
 

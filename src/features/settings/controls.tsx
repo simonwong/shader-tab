@@ -133,7 +133,7 @@ export function Select({
       >
         {children}
       </select>
-      <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={2} />
+      <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={2} aria-hidden="true" />
     </span>
   );
 }

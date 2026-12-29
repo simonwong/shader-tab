@@ -9,7 +9,13 @@ import {
   type Ref,
 } from 'react';
 import { GlassPanel } from './GlassPanel';
-import { createLiquidMaps, type LiquidShape } from './liquid-glass-maps';
+import {
+  createBendMap,
+  createRimMap,
+  layRim,
+  rimPatch,
+  type LiquidShape,
+} from './liquid-glass-maps';
 
 /** Inward shift of the backdrop at the rim: a share of the corner radius, at most 16 CSS px. */
 const REFRACTION = 0.75;
@@ -21,8 +27,9 @@ const BEVEL = 0.8;
  * A slab is a card of thick glass. Its rim is as wide as Glasswork's (MIT, see
  * src/effects/vendor/README.md): up to 40 px, and no more than 1/3.5 of the
  * short side so the middle stays flat. The very edge samples 1.1 rims inward,
- * red a little further than blue. On a dock 44 px tall that split is under
- * 2 px and does not show, so only slabs pay for its three passes.
+ * red a little further than blue. On a dock 48 px tall that split is under
+ * 2 px and does not show, so only slabs pay for its three passes;
+ * nor does it on a sheet, whose backdrop is blurred to plain color.
  */
 const SLAB = { rim: 40, share: 1 / 3.5, edge: 1.1, glow: 14 };
 const DISPERSION = 0.15;
@@ -43,14 +50,19 @@ interface LiquidTexture {
   height: number;
   refraction: number;
   displacement: string;
-  light: string;
-  shade: string;
+  rim: string;
+  /** The rim's `border-image-slice` and `-width`: corners in image and in CSS pixels. */
+  slice: string;
+  corner: string;
 }
 
 // Chrome applies SVG reference filters in backdrop-filter; other engines fall back to the frosted glass.
 const SUPPORTED =
   typeof CSS !== 'undefined' && CSS.supports('backdrop-filter', 'url(#liquid-glass)');
+const REDUCED_TRANSPARENCY = '(prefers-reduced-transparency: reduce)';
+/** The latest shapes used, oldest first: submenus alone come in many heights. */
 const textures = new Map<string, Promise<LiquidTexture>>();
+const MAX_TEXTURES = 24;
 let filterCount = 0;
 
 // The motion stays out of the entry chunk: it loads when a pointer or focus first comes, or when idle.
@@ -75,24 +87,32 @@ async function decode(url: string) {
 }
 
 function liquidTexture(shape: Shape): Promise<LiquidTexture> {
-  const key = `${shape.width}:${shape.height}:${shape.radius}:${shape.density}:${shape.bevel}`;
+  const key = Object.values(shape).join(':');
   const saved = textures.get(key);
-  if (saved) return saved;
+  if (saved) {
+    textures.delete(key);
+    textures.set(key, saved);
+    return saved;
+  }
   const texture = (async () => {
-    const maps = createLiquidMaps(shape);
+    // A wide bend is smooth enough for one map pixel to a CSS pixel.
+    const bend = createBendMap({ ...shape, density: shape.bevel > 20 ? 1 : shape.density });
+    const patch = rimPatch(shape);
+    const rim = createRimMap(patch);
     const result = {
       width: shape.width,
       height: shape.height,
       refraction: shape.refraction,
-      displacement: encode(maps.displacement, maps.width, maps.height),
-      light: encode(maps.light, maps.width, maps.height),
-      shade: encode(maps.shade, maps.width, maps.height),
+      displacement: encode(bend.displacement, bend.width, bend.height),
+      rim: encode(layRim(rim), rim.width, rim.height),
+      slice: `${(patch.sliceY * rim.height) / patch.height} ${(patch.sliceX * rim.width) / patch.width}`,
+      corner: `${patch.sliceY}px ${patch.sliceX}px`,
     };
-    await Promise.all([result.displacement, result.light, result.shade].map(decode));
+    await Promise.all([result.displacement, result.rim].map(decode));
     return result;
   })();
   texture.catch(() => textures.delete(key));
-  if (textures.size >= 8) textures.delete(textures.keys().next().value!);
+  if (textures.size >= MAX_TEXTURES) textures.delete(textures.keys().next().value!);
   textures.set(key, texture);
   return texture;
 }
@@ -131,7 +151,8 @@ export function LiquidGlassPanel({
   className = '',
   style,
   lens = false,
-  slab = false,
+  sheet = false,
+  slab = sheet,
   ref: given,
   children,
   ...props
@@ -140,6 +161,8 @@ export function LiquidGlassPanel({
   lens?: boolean;
   /** A card of thick glass that holds other controls: a wide rim that splits colors, and no motion of its own. */
   slab?: boolean;
+  /** A slab with rows of small text on it: softer and thicker (`.glass-sheet`). */
+  sheet?: boolean;
   ref?: Ref<HTMLDivElement>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -153,13 +176,15 @@ export function LiquidGlassPanel({
   );
   const [id] = useState(() => `liquid-glass-${++filterCount}`);
   const [shape, setShape] = useState<Shape>();
-  const [texture, setTexture] = useState<LiquidTexture>();
+  const [latest, setTexture] = useState<LiquidTexture>();
+  const texture = shape && latest;
 
   useEffect(() => {
     const element = ref.current;
     if (!SUPPORTED || !element) return;
+    const reduced = matchMedia(REDUCED_TRANSPARENCY);
     const update = () => {
-      const next = measure(element, slab);
+      const next = reduced.matches ? undefined : measure(element, slab);
       setShape(current => {
         const same =
           next &&
@@ -169,6 +194,7 @@ export function LiquidGlassPanel({
       });
     };
     update();
+    reduced.addEventListener('change', update);
     // Maps stretch with the box, so a size in motion (the source pill widening) keeps the
     // current maps and only the settled size gets new ones.
     let settle: ReturnType<typeof setTimeout> | undefined;
@@ -193,6 +219,7 @@ export function LiquidGlassPanel({
     return () => {
       clearTimeout(settle);
       observer.disconnect();
+      reduced.removeEventListener('change', update);
       ratio?.removeEventListener('change', onRatio);
     };
   }, [slab]);
@@ -241,8 +268,9 @@ export function LiquidGlassPanel({
 
   const liquidStyle = texture && {
     '--liquid-filter': `url(#${id})`,
-    '--liquid-light': `url("${texture.light}")`,
-    '--liquid-shade': `url("${texture.shade}")`,
+    '--liquid-rim': `url("${texture.rim}")`,
+    '--liquid-slice': texture.slice,
+    '--liquid-corner': texture.corner,
   };
   const bend = {
     in: 'SourceGraphic',
@@ -254,7 +282,7 @@ export function LiquidGlassPanel({
   return (
     <GlassPanel
       ref={attach}
-      className={`liquid-glass ${className}`}
+      className={`liquid-glass ${sheet ? 'glass-sheet ' : ''}${className}`}
       data-liquid={texture ? 'ready' : undefined}
       style={{ ...style, ...(liquidStyle as CSSProperties) }}
       {...props}
@@ -283,7 +311,7 @@ export function LiquidGlassPanel({
               preserveAspectRatio="none"
               result="map"
             />
-            {slab ? (
+            {slab && !sheet ? (
               <>
                 {CHANNELS.map(({ name, shift, keep }) => (
                   <Fragment key={name}>

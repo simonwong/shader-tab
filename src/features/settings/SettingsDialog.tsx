@@ -116,7 +116,7 @@ export function SettingsDialog(props: Props) {
         <Dialog.Backdrop className="settings-overlay" />
         <Dialog.Popup
           ref={popup}
-          render={<LiquidGlassPanel slab />}
+          render={<LiquidGlassPanel sheet />}
           className="settings-dialog ui-surface"
           finalFocus={props.returnFocus}
           aria-busy={props.saving}
@@ -142,7 +142,7 @@ export function SettingsDialog(props: Props) {
               </Tabs.List>
             </div>
             <Dialog.Close className="icon-button close-settings" aria-label={t('closeSettings')}>
-              <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} />
+              <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={18} strokeWidth={2} />
             </Dialog.Close>
             <Dialog.Description className="sr-only">{t('settingsDescription')}</Dialog.Description>
             <div className="settings-body" ref={setBody}>

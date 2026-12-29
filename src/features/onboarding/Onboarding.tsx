@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { GridViewIcon, StarIcon } from '@hugeicons/core-free-icons';
+import { GridViewIcon, StarIcon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
-import { GlassPanel } from '../../components/GlassPanel';
-import { SelectionMark } from '../../components/SelectionMark';
+import { LiquidGlassPanel } from '../../components/LiquidGlassPanel';
 import { SiteMark } from '../../components/SiteMark';
 import type { BookmarkNode } from '../bookmarks/model';
 import type { FavoriteAction } from '../favorites/model';
@@ -29,7 +28,7 @@ interface Props {
 /** A dock sketch: favorites as icons in it, or a tray above a star. */
 function LayoutPreview({ layout }: { layout: FavoritesLayout }) {
   return (
-    <span className="layout-preview" aria-hidden="true">
+    <span className="layout-preview picture" aria-hidden="true">
       {layout === 'tray' && (
         <span className="preview-tray">
           <i />
@@ -51,6 +50,9 @@ function LayoutPreview({ layout }: { layout: FavoritesLayout }) {
           <HugeiconsIcon icon={StarIcon} size={11} strokeWidth={2} />
         )}
         <HugeiconsIcon icon={GridViewIcon} size={11} strokeWidth={2} />
+      </span>
+      <span className="picture-check">
+        <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} />
       </span>
     </span>
   );
@@ -103,7 +105,8 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
 
   if (step === 'layout')
     return (
-      <GlassPanel
+      <LiquidGlassPanel
+        sheet
         ref={card}
         className="onboarding ui-surface"
         role="region"
@@ -112,7 +115,6 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
       >
         <h2 id="onboarding-title">{t('onboardingLayout')}</h2>
         <div className="layout-options" role="radiogroup" aria-labelledby="onboarding-title">
-          <SelectionMark className="layout-option-mark" selector=".layout-option:has(:checked)" />
           {LAYOUTS.map(([value, label, hint]) => (
             <label key={value} className="layout-option">
               <input
@@ -146,11 +148,12 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
             {t(empty ? 'next' : 'gotIt')}
           </button>
         </div>
-      </GlassPanel>
+      </LiquidGlassPanel>
     );
 
   return (
-    <GlassPanel
+    <LiquidGlassPanel
+      sheet
       ref={card}
       className="onboarding ui-surface"
       role="region"
@@ -199,6 +202,6 @@ export function Onboarding({ tree, empty, hidden, onPreferenceChange, onFavorite
           </button>
         )}
       </div>
-    </GlassPanel>
+    </LiquidGlassPanel>
   );
 }

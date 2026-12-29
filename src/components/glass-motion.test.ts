@@ -43,15 +43,13 @@ describe('springs', () => {
   });
 
   it('overshoot only where they bounce', () => {
-    expect(Math.max(...run(SPRINGS.hoverX).path)).toBeGreaterThan(1.1);
+    expect(Math.max(...run(SPRINGS.release).path)).toBeGreaterThan(1);
     expect(Math.max(...run(SPRINGS.lightFade).path)).toBeLessThanOrEqual(1);
   });
 
-  it('swell width and height out of phase, so the glass wobbles as it grows', () => {
-    const x = run(SPRINGS.hoverX).path;
-    const y = run(SPRINGS.hoverY).path;
-    const apart = Math.max(...x.slice(0, y.length).map((value, i) => Math.abs(value - y[i]!)));
-    expect(apart).toBeGreaterThan(0.1);
+  it('come to rest without a wobble that shows', () => {
+    for (const shape of [SPRINGS.hover, SPRINGS.press, SPRINGS.release])
+      expect(Math.max(...run(shape).path)).toBeLessThan(1.03);
   });
 });
 
@@ -66,12 +64,12 @@ describe('rubberBand', () => {
 });
 
 describe('swellOf', () => {
-  it('grows small glass by its share and caps wide glass at 8 px a side', () => {
-    expect(swellOf(42).hover).toBeCloseTo(0.05);
-    expect(swellOf(42).press).toBeCloseTo(0.1);
+  it('grows small glass by its share and caps wide glass at 3 px a side', () => {
+    expect(swellOf(42).hover).toBeCloseTo(0.02);
+    expect(swellOf(42).press).toBeCloseTo(0.04);
     const wide = swellOf(400);
-    expect(wide.hover * 400).toBeCloseTo(16);
-    expect(wide.press * 400).toBeCloseTo(16);
+    expect(wide.hover * 400).toBeCloseTo(6);
+    expect(wide.press * 400).toBeCloseTo(6);
   });
 });
 
@@ -91,16 +89,16 @@ describe('pull', () => {
     const small = pullOf(42);
     const large = pullOf(400);
     expect(small.small).toBe(true);
-    expect(small.limit).toBeCloseTo(4 + 0.15 * 42);
+    expect(small.limit).toBeCloseTo(2 + 0.07 * 42);
     expect(large.small).toBe(false);
-    expect(large.limit).toBe(10);
+    expect(large.limit).toBe(5);
   });
 
   it('stretches along the pull, thins across it and stops at its cap', () => {
     const some = pulledBy(6);
     expect(some.sx).toBeGreaterThan(1);
     expect(some.sy).toBeLessThan(1);
-    expect(pulledBy(10_000).sx).toBeCloseTo(1.2);
+    expect(pulledBy(10_000).sx).toBeCloseTo(1.08);
     expect(pulledBy(0)).toEqual({ sx: 1, sy: 1 });
   });
 });

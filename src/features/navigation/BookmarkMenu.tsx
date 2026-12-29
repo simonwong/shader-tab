@@ -4,6 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Folder01Icon, GridViewIcon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
 import { titleWhenCut } from '../../components/cut-title';
+import { LiquidGlassPanel } from '../../components/LiquidGlassPanel';
 import { SiteMark } from '../../components/SiteMark';
 import type { MenuEntry } from '../bookmarks/model';
 import { bookmarkClick, type OpenUrl } from './open-bookmark';
@@ -63,7 +64,8 @@ export function BookmarkMenuItems({ entries, onEnter, onLeave, onOpenUrl }: Item
             <Menu.Portal>
               <Menu.Positioner className="menu-positioner" sideOffset={13} collisionPadding={16}>
                 <Menu.Popup
-                  className="glass bookmark-menu submenu ui-surface"
+                  render={<LiquidGlassPanel sheet />}
+                  className="bookmark-menu submenu ui-surface"
                   onPointerEnter={onEnter}
                   onPointerLeave={onLeave}
                 >
@@ -161,7 +163,8 @@ export function BookmarkMenu({
           collisionPadding={16}
         >
           <Menu.Popup
-            className="glass bookmark-menu ui-surface"
+            render={<LiquidGlassPanel sheet />}
+            className="bookmark-menu ui-surface"
             id="bookmark-menu"
             aria-label={t('allBookmarks')}
             // Escape returns focus to the dock button; pointer dismissals leave focus alone.

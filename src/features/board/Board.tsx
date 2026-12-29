@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { MessageKey } from '../../i18n/en';
 import { useI18n } from '../../i18n/react';
-import { GlassPanel } from '../../components/GlassPanel';
+import { LiquidGlassPanel } from '../../components/LiquidGlassPanel';
 import { UndoToast } from '../../components/UndoToast';
 import type { BookmarkNode } from '../bookmarks/model';
 import type { OpenUrl } from '../navigation/open-bookmark';
@@ -240,7 +240,8 @@ export function Board({
   const spare = editing && columns.length < Math.min(fit, MAX_COLUMNS);
   return (
     <div className="board-zone" ref={setZone} data-editing={editing || undefined} {...zoneState}>
-      <GlassPanel
+      <LiquidGlassPanel
+        sheet
         className="board ui-surface"
         role="navigation"
         aria-label={t('pageBoard')}
@@ -280,7 +281,7 @@ export function Board({
             </div>
           ))
         )}
-      </GlassPanel>
+      </LiquidGlassPanel>
       {toast}
     </div>
   );

@@ -97,7 +97,7 @@ function EffectGrid({ preferences, disabled, onChange }: Props) {
         return (
           <button
             key={effect.id}
-            className="effect-card"
+            className="effect-card picture"
             type="button"
             role={shuffle ? 'checkbox' : 'radio'}
             aria-checked={selected}
@@ -119,12 +119,9 @@ function EffectGrid({ preferences, disabled, onChange }: Props) {
               <span className="effect-name">{effect.name}</span>
               <span className="effect-count">{variants}</span>
             </span>
-            {/* Choosing several, every card shows its box; choosing one, only the chosen card is marked. */}
-            {(shuffle || selected) && (
-              <span className="effect-check" aria-hidden="true">
-                {selected && <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} />}
-              </span>
-            )}
+            <span className="picture-check" aria-hidden="true">
+              <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} />
+            </span>
           </button>
         );
       })}

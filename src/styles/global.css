@@ -90,8 +90,7 @@ small {
 .settings-legal a:focus-visible,
 .primary-button:focus-visible,
 .switch:focus-visible,
-.effect-card:focus-visible,
-.layout-option:has(:focus-visible) {
+.effect-card:focus-visible {
   outline-offset: 2px;
 }
 
@@ -202,7 +201,7 @@ small {
 .dock.glass::before,
 .source-glass::before,
 .favorites-tray::before,
-.settings-dialog::before,
+.glass-sheet::before,
 .glass::after {
   content: '';
   position: absolute;
@@ -239,19 +238,52 @@ small {
   --slab-fill: rgb(30 30 36 / 30%);
 }
 
-/* Backgrounds with near-black areas by day: the dialog's dark text needs a thicker wash over them. */
+/*
+ * Sheets by day. Backgrounds with near-black areas need a thicker wash under
+ * dark text; over one that stays black it would still turn gray. Menus and the
+ * settings lie outside <main> and follow the theme; the rest follows the tone.
+ */
 :root[data-theme='day']:has(
     .new-tab:is(
       [data-effect='dithering'],
       [data-effect='fluted-glass'],
       [data-effect='data-pixel-arc']
     )
+  ),
+.new-tab[data-tone='light']:is(
+    [data-effect='dithering'],
+    [data-effect='fluted-glass'],
+    [data-effect='data-pixel-arc']
   ) {
-  --dialog-fill: rgb(255 255 255 / 58%);
+  --sheet-fill: rgb(255 255 255 / 62%);
 }
-/* A background that stays black by day would turn it gray. */
 :root[data-theme='day']:has(.new-tab[data-tone='dark']) {
-  --dialog-fill: rgb(255 255 255 / 74%);
+  --sheet-fill: rgb(255 255 255 / 74%);
+}
+
+/* By night the same goes for wide bright areas under light text. Only the wash differs, so that a change of background can fade. */
+:root[data-theme='night']:has(
+    .new-tab[data-effect='dithering'],
+    [data-effect='gradient-ribbon'] [data-variant='smoke'],
+    [data-effect='gradient-ribbon'] [data-variant='grain']
+  ),
+.new-tab[data-tone='dark']:is(
+    [data-effect='dithering'],
+    [data-effect='gradient-ribbon']:has([data-variant='smoke'], [data-variant='grain'])
+  ) {
+  --sheet-fill: rgb(36 36 44 / 54%);
+}
+
+/* The veil under the settings already dims what is behind them. */
+:root[data-theme='night'] .settings-dialog {
+  --sheet-tone: saturate(1.8) brightness(0.86);
+}
+/* Over the navigation page a menu has rows of icons and names behind it, not a background: they must not show between its own. */
+:root[data-theme]:has(.new-tab[data-page='board']) .bookmark-menu {
+  --sheet-fill: rgb(255 255 255 / 62%);
+}
+:root[data-theme='night']:has(.new-tab[data-page='board']) .bookmark-menu {
+  --sheet-fill: rgb(30 30 38 / 62%);
 }
 
 /* The source pill is small text over whatever reaches the corner, bright or dark: more wash, and brights held down by night. */
@@ -270,6 +302,9 @@ small {
 .new-tab[data-effect='dithering'][data-tone='dark'] {
   --fill-control: rgb(24 25 31 / 62%);
 }
+.new-tab[data-effect='dithering'] :is(.dock, .source-glass, .favorites-tray) {
+  --liquid-fill: var(--fill-control);
+}
 
 .dock.glass::before,
 .source-glass::before {
@@ -284,42 +319,64 @@ small {
 /*
  * Liquid glass: a light blur and a lift in color, then an SVG map bends the
  * backdrop inward at the rim. The map's specular stroke and side shade replace the gloss and
- * inner highlights. Reduced transparency keeps the solid fallback below.
+ * inner highlights. With reduced transparency the panel never gets ready and
+ * keeps the solid fallback below; a media query around these rules would hide
+ * them from Chrome before 118, which does not know the feature.
  */
-@media not (prefers-reduced-transparency: reduce) {
-  .liquid-glass[data-liquid='ready'] {
-    background: var(--liquid-fill);
-    border-color: transparent;
-    box-shadow: var(--liquid-shadow);
-    -webkit-backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone) var(--liquid-filter);
-    backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone) var(--liquid-filter);
+.liquid-glass[data-liquid='ready'] {
+  background: var(--liquid-fill);
+  border-color: transparent;
+  box-shadow: var(--liquid-shadow);
+  -webkit-backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone) var(--liquid-filter);
+  backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone) var(--liquid-filter);
+}
+
+.liquid-glass[data-liquid='ready']::before {
+  /* Out to the edge of the glass, over its transparent border. */
+  inset: -1px;
+  background: none;
+  /* Drawn over the whole box, whatever the width of the border; without a style there is none to draw. */
+  border: 0 solid transparent;
+  border-image: var(--liquid-rim) var(--liquid-slice) fill / var(--liquid-corner) stretch;
+  opacity: var(--liquid-light-opacity);
+  transition: opacity 240ms ease;
+}
+
+/* Over the panes and rows that reach the edge of a sheet, or they would cut its rim. */
+.glass-sheet[data-liquid='ready']::before {
+  z-index: 8;
+}
+
+/* Under the pointer the rim catches more light. */
+@media (hover: hover) {
+  .liquid-glass.dock[data-liquid='ready']:hover {
+    box-shadow:
+      var(--liquid-shadow),
+      inset 0 0 0 1px var(--rim-hover);
   }
 
-  /* Dithers keep their thicker backing (see above), or light-tone icons lose contrast. */
-  .new-tab[data-effect='dithering'] .liquid-glass[data-liquid='ready'] {
-    background: var(--fill-control);
+  .liquid-glass.dock[data-liquid='ready']:hover::before {
+    opacity: 1;
   }
+}
 
-  .liquid-glass[data-liquid='ready']::before {
-    background:
-      var(--liquid-light) 0 0 / 100% 100%,
-      var(--liquid-shade) 0 0 / 100% 100%;
-    opacity: var(--liquid-light-opacity);
-    transition: opacity 240ms ease;
-  }
+/* A slab with rows of small text on it: softer and thicker glass, and stronger secondary text. */
+.glass-sheet {
+  --blur-liquid: var(--blur-sheet);
+  --liquid-tone: var(--sheet-tone);
+  --liquid-fill: var(--sheet-fill);
+  --liquid-shadow: var(--sheet-shadow);
+  --fg-muted: var(--sheet-muted);
+}
 
-  /* Under the pointer the rim catches more light. */
-  @media (hover: hover) {
-    .liquid-glass.dock[data-liquid='ready']:hover {
-      box-shadow:
-        var(--liquid-shadow),
-        inset 0 0 0 1px var(--rim-hover);
-    }
-
-    .liquid-glass.dock[data-liquid='ready']:hover::before {
-      opacity: 1;
-    }
-  }
+/* Slabs wear their own material from the start, so that only the rim is added once the maps are ready. */
+.favorites-tray,
+.glass-sheet {
+  background: var(--liquid-fill);
+  border-color: transparent;
+  box-shadow: var(--liquid-shadow);
+  -webkit-backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone);
+  backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone);
 }
 
 /*
@@ -479,7 +536,8 @@ small {
 .source-zone {
   left: auto;
   right: var(--dock-bottom);
-  bottom: calc(var(--dock-bottom) + 6 * var(--u));
+  /* Centered on the dock beside it. */
+  bottom: calc(var(--dock-bottom) + 11 * var(--u));
   transform: none;
 }
 
@@ -495,8 +553,8 @@ small {
   position: relative;
   display: grid;
   place-items: center;
-  width: calc(34 * var(--u));
-  height: calc(34 * var(--u));
+  width: calc(38 * var(--u));
+  height: calc(38 * var(--u));
   border-radius: 50%;
   transition:
     background-color 200ms ease,
@@ -504,14 +562,14 @@ small {
 }
 
 .dock-button svg {
-  width: calc(17 * var(--u));
-  height: calc(17 * var(--u));
+  width: calc(19 * var(--u));
+  height: calc(19 * var(--u));
   filter: drop-shadow(0 0 2px var(--ink-halo));
 }
 
 .settings-zone .dock-button svg {
-  width: calc(15 * var(--u));
-  height: calc(15 * var(--u));
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
 }
 
 .dock-button:hover,
@@ -531,9 +589,13 @@ small {
 }
 
 @media (hover: hover) {
-  .dock-button:hover > svg,
+  .dock-button:hover > svg {
+    scale: 1.06;
+  }
+
+  /* A bookmark has no lens behind it, so it rises a little more. */
   .dock-button:hover > .site-mark {
-    scale: 1.14;
+    scale: 1.1;
   }
 }
 
@@ -554,7 +616,7 @@ small {
 }
 
 .dock-favorite:focus-visible > .site-mark {
-  scale: 1.14;
+  scale: 1.1;
 }
 
 .dock-favorite:focus-visible::after {
@@ -564,10 +626,10 @@ small {
 
 /* Favorites tiled in the dock: one icon per button, the title in a tooltip above. */
 .dock-favorite .site-mark--dock {
-  width: calc(24 * var(--u));
-  height: calc(24 * var(--u));
-  border-radius: calc(7 * var(--u));
-  font-size: max(var(--text-xs), calc(12 * var(--u)));
+  width: calc(27 * var(--u));
+  height: calc(27 * var(--u));
+  border-radius: calc(8 * var(--u));
+  font-size: max(var(--text-xs), calc(13 * var(--u)));
   box-shadow: 0 1px 3px rgb(0 0 0 / 16%);
 }
 
@@ -621,7 +683,7 @@ small {
 .dock-divider {
   align-self: center;
   width: 1px;
-  height: calc(18 * var(--u));
+  height: calc(20 * var(--u));
   margin-inline: calc(3 * var(--u));
   background: var(--fg-muted);
   opacity: 0.3;
@@ -732,14 +794,6 @@ small {
 }
 
 /* ---------- Favorites tray ---------- */
-
-/* Slabs wear their own material from the start, so that only the rim is added once the maps are ready. */
-.favorites-tray,
-.settings-dialog {
-  background: var(--liquid-fill);
-  -webkit-backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone);
-  backdrop-filter: blur(var(--blur-liquid)) var(--liquid-tone);
-}
 
 .favorites-tray {
   position: absolute;
@@ -904,8 +958,6 @@ small {
   flex-direction: column;
   border-radius: var(--radius-lg);
   outline: none;
-  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
-  backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
   transform-origin: var(--transform-origin, bottom center);
   transition:
     opacity 140ms ease,
@@ -1093,7 +1145,7 @@ small {
   position: fixed;
   z-index: 11;
   left: 50%;
-  bottom: calc(var(--dock-bottom) + 64 * var(--u));
+  bottom: calc(var(--dock-bottom) + 68 * var(--u));
   translate: -50% 0;
   display: flex;
   flex-direction: column;
@@ -1101,7 +1153,6 @@ small {
   width: min(400px, calc(100vw - 2 * var(--space-4)));
   padding: var(--space-4);
   border-radius: 22px;
-  background-color: var(--panel);
   font-size: var(--text-sm);
   line-height: 1.5;
   transform-origin: bottom center;
@@ -1119,54 +1170,16 @@ small {
 }
 
 .layout-options {
-  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
 
 .layout-option {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
   cursor: pointer;
-  transition:
-    background-color 200ms ease,
-    scale var(--duration-spring) var(--ease-spring);
-}
-
-.layout-option:hover:not(:has(:checked)) {
-  background: var(--field);
-}
-
-.layout-option:active {
-  scale: 0.98;
-  transition-duration: 200ms, 100ms;
-}
-
-/* The choice is a plate of glass under the cards, which slides to the chosen one. */
-.layout-option-mark {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: var(--radius-md);
-  background: var(--plate);
-  box-shadow:
-    var(--plate-shadow),
-    0 8px 20px -10px rgb(0 0 0 / 28%);
-  pointer-events: none;
-  transition:
-    translate var(--duration-spring) var(--ease-spring),
-    width var(--duration-spring) var(--ease-spring),
-    height var(--duration-spring) var(--ease-spring);
-}
-
-.layout-option:has(:focus-visible) {
-  outline: 1.5px solid color-mix(in srgb, var(--fg) 75%, transparent);
 }
 
 .layout-option-text small {
@@ -1183,7 +1196,7 @@ small {
   gap: 5px;
   height: 64px;
   padding-bottom: var(--space-2);
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   background: var(--field);
 }
 
@@ -1323,12 +1336,10 @@ small {
   translate: -50% -50%;
   width: min(880px, calc(100vw - 40px));
   height: min(640px, calc(100dvh - 48px));
-  overflow: hidden;
+  /* Clipped at the outside of the border, where the rim is drawn. */
+  overflow: clip;
+  overflow-clip-margin: 1px;
   border-radius: 26px;
-  --blur-liquid: var(--blur-dialog);
-  --liquid-tone: var(--dialog-tone);
-  --liquid-fill: var(--dialog-fill);
-  --fg-muted: var(--dialog-muted);
   transition:
     opacity 180ms ease,
     scale var(--duration-spring) var(--ease-spring),
@@ -1364,7 +1375,7 @@ small {
   min-width: 0;
   padding: var(--space-5) var(--space-3);
   border-right: 1px solid var(--line);
-  background: var(--dialog-nav);
+  background: var(--sheet-nav);
 }
 
 .settings-header {
@@ -1427,12 +1438,25 @@ small {
   color: var(--fg);
 }
 
+/* A drop of glass on the sheet, on the line of the section's title. */
 .close-settings {
   position: absolute;
   z-index: 1;
-  top: var(--space-4);
-  right: var(--space-4);
-  background: var(--field);
+  top: var(--space-6);
+  right: var(--space-6);
+  background: var(--lens-fill);
+  box-shadow: var(--plate-shadow);
+  transition:
+    background-color 200ms ease,
+    transform 200ms var(--ease-out);
+}
+
+.close-settings:hover {
+  background: var(--plate);
+}
+
+.close-settings:active {
+  transform: scale(0.94);
 }
 
 .settings-body {
@@ -1618,158 +1642,258 @@ small {
   color: var(--fg-muted);
 }
 
-/* The two page styles, each a small sketch of the page over its name. */
-.page-styles {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
 /*
- * The choice is a plate of glass lying under the two cards, lit like the
- * dock's lens, which slides to the chosen one on a spring. The cards are clear,
- * so their sketch and text ride over it; a check lands on the chosen sketch.
+ * Options shown as pictures: backgrounds and first-run layouts. A
+ * picture lies bare on the glass, in full colour. The chosen one gets a mount,
+ * a narrow white frame that grows out of its edge, and a check in its corner.
  */
-.page-style {
+.picture {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 7px 7px 13px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  text-align: left;
-  transition: scale var(--duration-spring) var(--ease-spring);
-}
-
-.page-style:active:not(:disabled) {
-  scale: 0.98;
-  transition-duration: 100ms;
-}
-
-.page-style-mark {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 16px;
-  background: var(--plate);
   box-shadow:
-    var(--plate-shadow),
-    0 12px 26px -12px rgb(0 0 0 / 30%);
-  pointer-events: none;
+    0 0 0 0 var(--mount),
+    0 0 0 0.5px var(--mount-edge),
+    0 2px 6px -2px rgb(0 0 0 / 0%);
   transition:
-    translate var(--duration-spring) var(--ease-spring),
-    width var(--duration-spring) var(--ease-spring),
-    height var(--duration-spring) var(--ease-spring),
-    scale var(--duration-spring) var(--ease-spring),
-    background-color var(--duration-theme) ease;
+    box-shadow var(--duration-spring) var(--ease-spring),
+    scale var(--duration-spring) var(--ease-spring);
 }
 
-/* The plate gives with the chosen card under a press. */
-.page-styles:has(.page-style[aria-checked='true']:active:not(:disabled)) > .page-style-mark {
+/* The light on the picture's own edge, over whatever it shows. */
+.picture::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 30%),
+    inset 0 1px 0 rgb(255 255 255 / 28%);
+  content: '';
+  pointer-events: none;
+}
+
+.picture[aria-checked='true'],
+[aria-checked='true'] > .picture,
+:checked + .picture {
+  box-shadow:
+    0 0 0 3px var(--mount),
+    0 0 0 3.5px var(--mount-edge),
+    0 8px 18px -4px rgb(0 0 0 / 28%);
+}
+
+/* Named one by one: a bare `:active >` would also match the grid around the pressed card, and move them all. */
+.effect-card:active:not(:disabled),
+.layout-option:active > .picture {
   scale: 0.98;
   transition-duration: 100ms;
 }
 
-.page-style-check {
+.picture-check {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  z-index: 1;
+  top: var(--space-2);
+  right: var(--space-2);
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: var(--radius-full);
-  background: var(--fg);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 22%);
-  color: var(--bg);
+  background: rgb(20 20 26 / 34%);
+  -webkit-backdrop-filter: blur(6px) saturate(1.6);
+  backdrop-filter: blur(6px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 42%),
+    inset 0 1px 1px rgb(255 255 255 / 50%),
+    0 1px 4px rgb(0 0 0 / 22%);
+  color: #fff;
   opacity: 0;
   scale: 0.5;
   transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
     opacity 120ms var(--ease-out),
     scale 160ms var(--ease-out);
 }
 
-/* The check lands last and overshoots more than the app's spring: it is small. */
-.page-style[aria-checked='true'] > .page-style-check {
+/* On a sketch as pale as the card, the disc needs more ink of its own. */
+.layout-preview > .picture-check {
+  background: rgb(20 20 26 / 62%);
+}
+
+/* The tick is drawn as a stroke, 21 units long. */
+.picture-check path {
+  stroke-dasharray: 21;
+  stroke-dashoffset: 21;
+  transition: stroke-dashoffset 120ms var(--ease-out);
+}
+
+[aria-checked='true'] > .picture-check path,
+:checked + .picture > .picture-check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 260ms var(--ease-out) 80ms;
+}
+
+[aria-checked='true'] > .picture-check,
+:checked + .picture > .picture-check {
   opacity: 1;
   scale: 1;
   transition:
-    opacity 120ms var(--ease-out) 110ms,
-    scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 110ms;
+    opacity 120ms var(--ease-out),
+    scale var(--duration-spring) var(--ease-spring);
+}
+
+/*
+ * The two page styles share one trough, like the segments below them. The
+ * choice is a slip of glass in two layers that slide as one: a lit plate under
+ * the options, and over them a clear lens that bends what its rim passes.
+ */
+.page-styles {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--trough);
+  box-shadow: var(--trough-shadow);
+}
+
+.page-style {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  /* Wider than the lens bends (15 px), so it only distorts what it passes, never what it rests on. */
+  padding: 16px;
+  border-radius: 20px;
+  text-align: left;
+}
+
+.page-style-text {
+  min-width: 0;
+}
+
+.page-style-plate,
+.page-style-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 20px;
+  pointer-events: none;
+  transition:
+    translate var(--duration-slide) var(--ease-spring),
+    width var(--duration-slide) var(--ease-spring),
+    height var(--duration-slide) var(--ease-spring);
+}
+
+.page-style-plate {
+  background: var(--slip);
+  box-shadow: var(--slip-shadow);
+}
+
+.page-style-lens > .glass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* Clear, and nothing at all where glass cannot bend: the plate below is the mark. */
+.page-style-lens > .glass:not([data-liquid]) {
+  visibility: hidden;
+}
+
+.page-style-lens > .glass[data-liquid] {
+  --blur-liquid: 0px;
+  --liquid-tone: saturate(1.15);
+  --liquid-fill: transparent;
+  --liquid-shadow: var(--slip-rim);
+}
+
+/* The keyboard's line goes around the picture, clear of the mount. */
+.layout-option :focus-visible {
+  outline: none;
+}
+
+.layout-option :focus-visible + .picture {
+  outline: 1.5px solid color-mix(in srgb, var(--fg) 75%, transparent);
+  outline-offset: 2px;
+}
+
+.effect-card[aria-checked='true']:focus-visible,
+.layout-option :checked:focus-visible + .picture {
+  outline-offset: 5.5px;
 }
 
 /* Forced colours drop fills and shadows; the system's outline stands in for the plate. */
 @media (forced-colors: active) {
-  .page-style-mark,
-  .layout-option-mark,
   .segmented-mark,
+  .page-style-plate,
   .settings-tab-indicator {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
 
-  .setting-select > select {
-    border: 1px solid;
+  .picture[aria-checked='true']:not(:focus-visible),
+  [aria-checked='true']:not(:focus-visible) > .picture,
+  :checked:not(:focus-visible) + .picture {
+    outline: 3px solid Highlight;
   }
 }
 
 /* Options that cannot be changed dim their mark as they dim themselves. */
 .segmented:has(:disabled) > .segmented-mark,
-.page-styles:has(:disabled) > .page-style-mark {
+.page-styles:has(:disabled) > :is(.page-style-plate, .page-style-lens) {
   opacity: 0.4;
 }
 
-.page-style-name,
-.page-style small {
-  padding: 0 6px;
-}
-
 .page-style-name {
+  display: block;
   font-size: var(--text-md);
   font-weight: 500;
 }
 
 .page-style small {
+  display: block;
+  margin-top: 2px;
   font-size: var(--text-sm);
   line-height: 1.4;
   color: var(--fg-muted);
 }
 
+/* On the slip, which is lighter than the trough by night. */
+.page-style[aria-checked='true'] small {
+  color: var(--fg);
+}
+
 .page-sketch {
   display: flex;
+  flex-shrink: 0;
   justify-content: center;
-  gap: 6px;
-  height: 88px;
-  margin-bottom: var(--space-2);
-  padding: 10px 14px;
-  border-radius: 10px;
+  gap: 4px;
+  width: 96px;
+  height: 60px;
+  padding: 8px;
+  border-radius: 11px;
   background: linear-gradient(135deg, #8fa8e8, #d6a4c9 55%, #f0c9a0);
-  opacity: 0.72;
-  filter: saturate(0.7);
-  transition:
-    opacity 240ms ease,
-    filter 240ms ease;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 40%),
+    0 1px 4px rgb(0 0 0 / 12%);
+  transition: scale var(--duration-spring) var(--ease-spring);
 }
 
-/* The sketch of the style not in use sits back; it comes forward under the pointer and when chosen. */
-.page-style:hover:not(:disabled) > .page-sketch {
-  opacity: 0.9;
+.page-style:active:not(:disabled) > .page-sketch {
+  scale: 0.96;
+  transition-duration: 100ms;
 }
 
-.page-style[aria-checked='true'] > .page-sketch {
-  opacity: 1;
-  filter: none;
+:root[data-theme='night'] .page-sketch {
+  background: linear-gradient(135deg, #5f76bd, #a3769c 55%, #bb9271);
 }
 
 .page-sketch i {
   flex: 1;
-  border-radius: 5px;
-  background: rgb(255 255 255 / 72%);
 }
 
-/* Minimal: nothing but the dock at the bottom. */
+/* Minimal: nothing but the dock at the bottom, with a few icons in it. */
 .page-sketch[data-kind='ambient'] {
   align-items: flex-end;
 }
@@ -1780,29 +1904,47 @@ small {
 
 .page-sketch[data-kind='ambient'] i:first-child {
   display: block;
-  flex: 0 0 46%;
-  height: 12px;
+  flex: 0 0 38px;
+  height: 11px;
   border-radius: var(--radius-full);
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 95%) 1.75px, transparent 2.25px) 0 0 / 7px 100%
+      content-box,
+    rgb(255 255 255 / 42%);
+  padding-inline: 5px;
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 60%);
 }
 
 /* Navigation page: columns of groups, each column two cards of its own heights. */
 .page-sketch[data-kind='board'] i {
-  background: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 72%) 0 var(--cut, 44%),
-    transparent var(--cut, 44%) calc(var(--cut, 44%) + 8%),
-    rgb(255 255 255 / 72%) calc(var(--cut, 44%) + 8%)
-  );
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.page-sketch[data-kind='board'] i::before,
+.page-sketch[data-kind='board'] i::after {
+  flex: 1;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 56%);
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 60%);
+  content: '';
 }
 
 .page-sketch[data-kind='board'] i:nth-child(2) {
-  --cut: 62%;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
+}
+
+.page-sketch[data-kind='board'] i:nth-child(2)::before {
+  flex-grow: 2;
 }
 
 .page-sketch[data-kind='board'] i:nth-child(3) {
-  --cut: 30%;
-  margin-bottom: 26px;
+  margin-bottom: 14px;
+}
+
+.page-sketch[data-kind='board'] i:nth-child(3)::after {
+  flex-grow: 2;
 }
 
 /* Setting rows */
@@ -1955,7 +2097,17 @@ small {
 
 .setting-select > select:disabled {
   cursor: default;
+}
+
+.setting-select > select:disabled,
+.setting-select > select:disabled + svg {
   opacity: 0.4;
+}
+
+@media (forced-colors: active) {
+  .setting-select > select {
+    border: 1px solid;
+  }
 }
 
 .setting-select option {
@@ -1977,42 +2129,54 @@ small {
 .effect-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: var(--space-1) 0;
 }
 
-/* Choosing several: the ones left out step back, so the chosen set reads at a glance. */
+/* Choosing several: the ones left out lose their color, all over and none of their depth, and get some back under the pointer. */
+.effect-half {
+  transition: filter 240ms ease;
+}
+
 .effect-grid[data-mode='multiple'] .effect-card[aria-checked='false'] .effect-half {
-  opacity: 0.4;
-  transition: opacity 200ms ease;
+  filter: var(--picture-off);
+}
+
+.effect-label {
+  transition: opacity 240ms ease;
+}
+
+.effect-grid[data-mode='multiple'] .effect-card[aria-checked='false'] .effect-label {
+  opacity: 0.8;
+}
+
+@media (hover: hover) {
+  .effect-grid[data-mode='multiple']
+    .effect-card[aria-checked='false']:hover:not(:disabled)
+    .effect-half {
+    filter: none;
+  }
 }
 
 .effect-card {
-  position: relative;
   display: flex;
   flex-shrink: 0;
   height: 72px;
   padding: 0;
   overflow: hidden;
-  border: 2px solid var(--line);
   border-radius: 14px;
   text-align: left;
-  transition:
-    border-color 200ms ease,
-    transform 200ms var(--ease-out);
 }
 
-.effect-card:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.effect-card[aria-checked='true'] {
-  border-color: var(--fg);
-}
-
+/* Day runs into night across the middle, with no seam under the name. */
 .effect-half {
-  flex: 1;
-  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+.effect-half + .effect-half {
+  -webkit-mask-image: linear-gradient(100deg, transparent 38%, #000 62%);
+  mask-image: linear-gradient(100deg, transparent 38%, #000 62%);
 }
 
 /* Scrim under the name, so it reads on light thumbnails. */
@@ -2040,33 +2204,22 @@ small {
   color: rgb(255 255 255 / 78%);
 }
 
-.effect-check {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1.5px solid rgb(255 255 255 / 75%);
-  border-radius: 50%;
-  background: rgb(0 0 0 / 18%);
-  transition:
-    background-color 200ms ease,
-    border-color 200ms ease;
+/*
+ * Choosing several, the color and the checks carry the choice: a mount around
+ * most of the grid would be a cage. A card left out keeps an empty ring.
+ */
+.effect-grid[data-mode='multiple'] .effect-card[aria-checked='true'] {
+  box-shadow:
+    0 0 0 0 var(--mount),
+    0 0 0 0.5px var(--mount-edge),
+    0 4px 10px -4px rgb(0 0 0 / 28%);
 }
 
-/* Shuffle mode selects several: square checkboxes. Fixed mode selects one: a round mark on it. */
-.effect-grid[data-mode='multiple'] .effect-check {
-  border-radius: 6px;
-}
-
-/* The same in both themes: it lies on the thumbnail's dark half. */
-.effect-card[aria-checked='true'] .effect-check {
-  border-color: transparent;
-  color: #1f1e1b;
-  background: #fff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+.effect-grid[data-mode='multiple'] [aria-checked='false'] > .picture-check {
+  background: rgb(20 20 26 / 12%);
+  box-shadow: inset 0 0 0 1.25px rgb(255 255 255 / 60%);
+  opacity: 1;
+  scale: 0.86;
 }
 
 /* Favorites list and picker */
@@ -2320,6 +2473,11 @@ details[open] > .picker-folder .folder-chevron,
     backdrop-filter: none !important;
   }
 
+  .favorites-tray,
+  .glass-sheet {
+    border-color: var(--rim);
+  }
+
   .source-glass {
     background: var(--bg);
     -webkit-backdrop-filter: none;
@@ -2390,6 +2548,21 @@ details[open] > .picker-folder .folder-chevron,
   }
 }
 
+/* No room beside the sketches: the names go under them. */
+@media (max-width: 560px) {
+  .page-style {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .page-sketch {
+    width: auto;
+    height: 72px;
+  }
+}
+
 @media (max-width: 480px) {
   :root {
     --dock-bottom: 40px;
@@ -2402,7 +2575,7 @@ details[open] > .picker-folder .folder-chevron,
   /* The pill sits on the dock's row, right-aligned, and truncates before reaching the dock. */
   .source-zone {
     right: var(--space-4);
-    bottom: calc(var(--dock-bottom) + 9px);
+    bottom: calc(var(--dock-bottom) + 11px);
     max-width: calc(50vw - 64px);
   }
 
@@ -2478,8 +2651,6 @@ details[open] > .picker-folder .folder-chevron,
   padding: var(--space-4) var(--space-3);
   border-radius: var(--radius-xl);
   pointer-events: auto;
-  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
-  backdrop-filter: blur(var(--blur-surface)) saturate(1.5);
   /* Towards the dock: the sheet rises from there and sinks back to it. */
   transform-origin: 50% 100%;
   animation: board-enter var(--duration-enter) var(--ease-out);
@@ -2631,6 +2802,11 @@ details[open] > .picker-folder .folder-chevron,
   background: var(--on);
 }
 
+/* As in the bookmark menu, the fill shows the focus. The clear line is for forced colors, which drop fills. */
+.board-row:focus-visible {
+  outline-color: transparent;
+}
+
 .board-row > svg:last-child {
   opacity: 0.55;
 }
@@ -2709,12 +2885,11 @@ details[open] > .picker-folder .folder-chevron,
   padding-left: 328px;
 }
 
-/* Solid enough to read as a work surface; columns run its full height, so a group can be dropped below a short one. */
+/* Columns run its full height, so a group can be dropped below a short one. */
 .board[data-editing] {
   align-items: stretch;
   /* Where it stood when editing began, under the zone's padding: centered, it would jump with every group that goes. */
   margin-top: max(0px, var(--board-top) - 48px);
-  background-color: var(--fill-surface);
 }
 
 .board[data-editing] > .board-tools {
@@ -2906,7 +3081,6 @@ details[open] > .picker-folder .folder-chevron,
   width: 280px;
   padding: var(--space-4) var(--space-3) var(--space-3);
   border-radius: var(--radius-xl);
-  background-color: var(--fill-surface);
   pointer-events: auto;
   animation: source-enter var(--duration-enter) var(--ease-out);
 }
