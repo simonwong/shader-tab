@@ -37,6 +37,7 @@
   --blur-liquid: 2px;
   /* A card of liquid glass has text on it, so what lies behind is softer. */
   --blur-slab: 5px;
+  --blur-dialog: 8px;
   --blur-surface: 32px;
 
   /* Motion */
@@ -168,6 +169,15 @@
   --liquid-tone: saturate(1.8) brightness(1.06);
   --liquid-fill: rgb(255 255 255 / 14%);
   --slab-fill: rgb(255 255 255 / 34%);
+  /*
+   * The settings dialog holds rows of small text, so its backdrop is also
+   * flattened (contrast below 1), as in Glasswork's Frosted, and its secondary
+   * text is stronger than on a panel. The list of sections lies on a second pane.
+   */
+  --dialog-tone: saturate(1.8) contrast(0.72) brightness(1.13);
+  --dialog-fill: rgb(255 255 255 / 34%);
+  --dialog-nav: rgb(255 255 255 / 22%);
+  --dialog-muted: rgb(31 30 27 / 76%);
   /* The light of a press on liquid glass: stronger over a light backdrop, as Glass HQ's (30% / 16%), a little brighter. */
   --press-light: rgb(255 255 255 / 40%);
   /* The dock's sliding lens: clearer glass with a rim of its own. */
@@ -218,6 +228,10 @@
   --liquid-tone: saturate(1.8) brightness(1.25);
   --liquid-fill: rgb(255 255 255 / 7%);
   --slab-fill: rgb(255 255 255 / 9%);
+  --dialog-tone: saturate(1.8) contrast(0.78) brightness(0.83);
+  --dialog-fill: rgb(30 30 34 / 48%);
+  --dialog-nav: rgb(20 20 24 / 26%);
+  --dialog-muted: rgb(244 242 236 / 76%);
   --press-light: rgb(255 255 255 / 22%);
   --lens-fill: rgb(255 255 255 / 7%);
   --lens-rim:

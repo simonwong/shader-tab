@@ -1,4 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
 import { SelectionMark } from '../../components/SelectionMark';
 
 const RADIO_STEPS: Record<string, number | undefined> = {
@@ -104,5 +106,34 @@ export function Segmented<Value extends string | number>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** A native select, whose list the system draws, in the shape of the other controls. */
+export function Select({
+  id,
+  value,
+  disabled,
+  onChange,
+  children,
+}: {
+  id: string;
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <span className="setting-select">
+      <select
+        id={id}
+        value={value}
+        disabled={disabled}
+        onChange={event => onChange(event.target.value)}
+      >
+        {children}
+      </select>
+      <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={2} />
+    </span>
   );
 }

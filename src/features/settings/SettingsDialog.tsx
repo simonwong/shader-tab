@@ -9,6 +9,7 @@ import {
   Image01Icon,
   Settings02Icon,
 } from '@hugeicons/core-free-icons';
+import { LiquidGlassPanel } from '../../components/LiquidGlassPanel';
 import { keepFocus } from '../../components/keep-focus';
 import { useI18n } from '../../i18n/react';
 import type { Bookmark, BookmarkNode } from '../bookmarks/model';
@@ -115,7 +116,8 @@ export function SettingsDialog(props: Props) {
         <Dialog.Backdrop className="settings-overlay" />
         <Dialog.Popup
           ref={popup}
-          className="glass settings-dialog ui-surface"
+          render={<LiquidGlassPanel slab />}
+          className="settings-dialog ui-surface"
           finalFocus={props.returnFocus}
           aria-busy={props.saving}
         >

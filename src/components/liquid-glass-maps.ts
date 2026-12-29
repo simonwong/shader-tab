@@ -80,6 +80,8 @@ const RIM_FLOOR = 0.5;
 /** Light gathered on the far side of the glass, and the shade it leaves on the near side: strength at the rim. */
 const CAUSTIC = 0.34;
 const NEAR_SHADE = 0.09;
+/** Depth in CSS pixels of the soft light inside the stroke. */
+const DIFFUSE_DEPTH = 4.5;
 const SPECULAR_SPREAD = Math.cos(1.35);
 const DIM_SPREAD = 0.6;
 const SHADE_OPACITY = 0.3;
@@ -117,12 +119,20 @@ export function createLiquidMaps(input: LiquidShape): LiquidMaps {
     shade = new Uint8ClampedArray(size);
   // One map pixel, in CSS pixels: the antialiasing width.
   const aa = w / mapWidth;
+  // Past this depth a map holds nothing; most of a large pane lies there.
+  const flat = -Math.max(bevel, glow, DIFFUSE_DEPTH, aa + 1);
   for (let row = 0; row < mapHeight; row++) {
     for (let column = 0; column < mapWidth; column++) {
       const offset = (row * mapWidth + column) * 4;
       const x = ((column + 0.5) * w) / mapWidth,
         y = ((row + 0.5) * h) / mapHeight;
       const { distance: d, nx, ny } = roundedRectField(x, y, w, h, radius);
+      if (d <= flat) {
+        displacement[offset] = displacement[offset + 1] = displacement[offset + 2] = 128;
+        displacement[offset + 3] = 255;
+        light[offset] = light[offset + 1] = light[offset + 2] = 255;
+        continue;
+      }
       const bend = edgeBend(d, bevel);
       displacement[offset] = 127.5 * (1 - nx * bend) + 0.5;
       displacement[offset + 1] = 127.5 * (1 - ny * bend) + 0.5;
@@ -135,7 +145,7 @@ export function createLiquidMaps(input: LiquidShape): LiquidMaps {
       const reach = RIM_FLOOR + (1 - RIM_FLOOR) * facing;
       let specular = reach * stroke;
       specular /= 1 + 0.5 * (1 - specular);
-      const diffuse = reach * 0.18 * Math.pow(1 - sat(-d / 4.5), 2) * coverage;
+      const diffuse = reach * 0.18 * Math.pow(1 - sat(-d / DIFFUSE_DEPTH), 2) * coverage;
       // Starts inside the stroke, so the rim facing the light stays the brightest, and fades with depth.
       const inner = Math.pow(1 - sat(-d / glow), 2) * coverage * (1 - stroke);
       const through = lightThrough(nx, ny);
