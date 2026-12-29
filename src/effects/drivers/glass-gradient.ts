@@ -22,7 +22,7 @@ type Colors = readonly [string, string, string, string, string];
  * one and only `BRIGHTNESS` differs.
  */
 export const COLORS: Record<string, Colors> = {
-  rain: ['#12103c', '#2c2fae', '#6d86f6', '#f5b2c4', '#f0482f'],
+  rain: ['#12103c', '#2b2db4', '#617ffa', '#f5b2c4', '#f0482f'],
   crackle: ['#0a1a55', '#1f49f5', '#7fd6f9', '#f7f0e2', '#1f44e8'],
   hammered: ['#1c4fae', '#2f8fec', '#6fc4fa', '#d5ebfb', '#1f55b4'],
   wave: ['#3b1470', '#a52d9c', '#fb4a6c', '#fd9440', '#fce5ae'],
@@ -106,27 +106,42 @@ export const PANES: Record<string, string> = {
   // long drops. A drop bends the view most in its middle and not at all at its
   // edge, so the colours close around it in soft rings.
   rain: `
-vec3 drops(vec2 q, float wide, float tall, float seed, float share) {
+// Wet and quiet stretches of glass, so the eye finds rest between the drops.
+float wetness(vec2 q) {
+  return smoothstep(-.16, .22, noise(vec2(q.x / 210.0, q.y / 330.0 + 5.0)));
+}
+// 'share' of the places hold a drop: the first number where it is quiet, both where it is wet.
+vec3 drops(vec2 q, float wide, float tall, float seed, vec2 share) {
   q.x += .35 * wide * noise(vec2(q.x / (wide * 5.0), q.y / 70.0 + seed));
   float column = floor(q.x / wide);
-  float at = q.y / (tall * (.6 + .9 * hash(vec2(column, seed + 5.0)))) + hash(vec2(column, seed)) * 17.0;
+  float reach = tall * (.6 + .9 * hash(vec2(column, seed + 5.0)));
+  float from = hash(vec2(column, seed)) * 17.0;
+  float at = q.y / reach + from;
   vec2 pick = hash2(vec2(column + seed * 13.0, floor(at)));
   float x = (fract(q.x / wide) - .5) * 2.0 / (.55 + .45 * pick.y);
   float y = (fract(at) - .5) * 2.0;
-  float body = max(0.0, 1.0 - x * x - y * y) * step(pick.x, share);
+  float wet = wetness(vec2(column + .5, 0.0) * wide + vec2(0.0, (floor(at) + .5 - from) * reach));
+  float body = max(0.0, 1.0 - x * x - y * y) * step(pick.x, share.x + share.y * wet);
   body *= body;
   return vec3(-x * wide * .5 * body, (fract(pick.x * 57.0) - .5) * body, body);
 }
 vec4 pane(vec2 q, float page) {
+  float wet = wetness(q);
   float smear = noise(vec2(q.x / 90.0, q.y / 500.0)) * .12;
-  smear += noise(vec2(q.x / 20.0, q.y / 150.0 + 9.0)) * .11;
-  smear += noise(vec2(q.x / 7.0, q.y / 90.0 + 3.0)) * .05;
-  vec3 slim = drops(q, 12.0, 84.0, 1.0, .6);
-  vec3 wide = drops(q + 31.0, 22.0, 150.0, 2.0, .5);
-  vec2 shift = vec2(slim.x + wide.x, (smear + slim.y * .3 + wide.y * .42) * page);
-  float ring = smoothstep(.0, .12, wide.z) * (1.0 - smoothstep(.12, .4, wide.z));
-  float streak = max(0.0, noise(vec2(q.x / 9.0, q.y / 120.0 + 21.0)) - .2);
-  return vec4(shift, noise(vec2(q.x / 11.0, q.y / 160.0 + 40.0)) * .14, .05 * ring + .28 * streak);
+  smear += noise(vec2(q.x / 20.0, q.y / 170.0 + 9.0)) * mix(.05, .13, wet);
+  smear += noise(vec2(q.x / 7.0, q.y / 100.0 + 3.0)) * mix(.015, .06, wet);
+  vec3 slim = drops(q, 11.0, 80.0, 1.0, vec2(.08, .55));
+  vec3 wide = drops(q + 31.0, 23.0, 160.0, 2.0, vec2(.08, .45));
+  vec3 large = drops(q + 77.0, 46.0, 300.0, 3.0, vec2(.12, .16));
+  vec2 shift = vec2(slim.x + wide.x + large.x, (smear + slim.y * .3 + wide.y * .42 + large.y * .46) * page);
+  float body = max(wide.z, large.z);
+  float ring = smoothstep(.0, .1, body) * (1.0 - smoothstep(.1, .36, body));
+  // Towards the right a few slim drops catch the light.
+  float side = q.x * uUnit / uSize.x + .5;
+  float low = .5 - q.y / page;
+  float light = drops(q + 13.0, 9.0, 130.0, 4.0, vec2(.12, .4)).z;
+  light *= smoothstep(.55, .95, side) * smoothstep(.3, .6, low);
+  return vec4(shift, noise(vec2(q.x / 11.0, q.y / 160.0 + 40.0)) * .12, .07 * ring + .6 * light);
 }`,
   // Broken panes: every facet shows one spot of the view, so it is nearly flat,
   // and a few catch a far one. The shards they belong to are edged with a crack.
@@ -193,15 +208,15 @@ export const VIEWS: Record<string, string> = {
   // climbs towards the right.
   rain: `
 vec3 view(vec2 u) {
-  float middle = exp(-pow((u.x - .44) / .2, 2.0));
-  vec3 lab = mix(uStops[0], uStops[1], smoothstep(.0, .36, u.y));
-  lab = mix(lab, uStops[2], smoothstep(.14, .54, u.y + .1 * (u.x - .5)));
-  lab = mix(lab, uStops[3], smoothstep(.42, .96, u.y + .1 - .22 * middle));
-  float left = 1.0 - smoothstep(-.05, .3, u.x);
-  lab = mix(lab, uStops[4], .5 * left * smoothstep(.4, .9, u.y));
-  float low = u.y + .42 * (u.x - .86);
-  lab = mix(lab, uStops[4], .9 * smoothstep(.6, .92, low));
-  return mix(lab, uStops[5], smoothstep(.76, 1.0, low));
+  float middle = exp(-pow((u.x - .42) / .2, 2.0));
+  vec3 lab = mix(uStops[0], uStops[1], smoothstep(.0, .34, u.y));
+  lab = mix(lab, uStops[2], smoothstep(.16, .5, u.y + .12 * (u.x - .5)));
+  lab = mix(lab, uStops[3], smoothstep(.44, .88, u.y + .1 - .24 * middle));
+  float left = 1.0 - smoothstep(-.06, .2, u.x);
+  lab = mix(lab, mix(vec3(.4, .13, -.13), vec3(.68, .13, .0), smoothstep(.4, .8, u.y)), .8 * left * smoothstep(.2, .55, u.y));
+  float low = u.y + .4 * (u.x - .82);
+  lab = mix(lab, uStops[4], .92 * smoothstep(.68, .9, low));
+  return mix(lab, uStops[5], smoothstep(.8, .98, low));
 }`,
   // Black, blue and a burst of light two thirds down, then blue again.
   crackle: `
