@@ -161,5 +161,7 @@ const messages: Messages = {
   'effect.god-rays': 'Luz suave caindo de cima em raios lentos',
   'effect.water': 'Luz ondulante no fundo de uma piscina',
   'effect.gradient-ribbon': 'Uma larga fita de cor em grão, fios, fumaça ou metal líquido',
+  'effect.glass-gradient':
+    'Um degradê suave atrás de vidro com chuva, rachaduras, textura martelada ou anéis',
 };
 export default messages;

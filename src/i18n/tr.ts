@@ -162,5 +162,7 @@ const messages: Messages = {
   'effect.god-rays': 'Yukarıdan yavaş huzmeler halinde süzülen yumuşak ışık',
   'effect.water': 'Bir havuzun tabanında dalgalanan ışık',
   'effect.gradient-ribbon': 'Gren, iplik, duman ya da sıvı metal dokulu geniş bir renk şeridi',
+  'effect.glass-gradient':
+    'Yağmurlu, çatlak, dövme ya da halkalı camın ardında yumuşak bir renk geçişi',
 };
 export default messages;

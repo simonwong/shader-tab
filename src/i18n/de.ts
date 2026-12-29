@@ -160,5 +160,7 @@ const messages: Messages = {
   'effect.god-rays': 'Weiches Licht, das in langsamen Strahlen von oben fällt',
   'effect.water': 'Bewegtes Licht auf dem Grund eines Pools',
   'effect.gradient-ribbon': 'Ein breites Farbband aus Körnung, Fäden, Rauch oder flüssigem Metall',
+  'effect.glass-gradient':
+    'Ein weicher Verlauf hinter Glas mit Regen, Rissen, Hammerschlag oder Ringen',
 };
 export default messages;

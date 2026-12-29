@@ -6,10 +6,10 @@
 - React / TypeScript 负责组件和交互状态。
 - Base UI（`@base-ui/react` 1.8.0）提供设置对话框与书签菜单的定位、键盘导航、弹层和模态焦点管理，替代原 Radix 组件；视觉由本项目 CSS 实现。
 - dnd-kit 支持指针与键盘收藏排序。
-- Paper Shaders、移植的 ShaderGradient 着色器、ThreeUI 官方渲染核心及自研 Pixel Field、Gradient Ribbon 着色器负责 16 类背景，CSS 自定义属性负责日夜玻璃材质。
+- Paper Shaders、移植的 ShaderGradient 着色器、ThreeUI 官方渲染核心及自研 Pixel Field、Gradient Ribbon、Glass Gradient 着色器负责 17 类背景，CSS 自定义属性负责日夜玻璃材质。
 - Hugeicons 官方免费包统一操作图标；Space Grotesk 字体随扩展本地打包。
 
-背景依赖按渲染器动态导入。Paper Shaders 来自 npm 包；Shader Gradient、Pixel Field 与 Predictive Arc 系列直接使用 WebGL，无额外依赖，不打包 three.js。Fluted Glass 的示例照片作为独立资源随渲染器加载。
+背景依赖按渲染器动态导入。Paper Shaders 来自 npm 包；Shader Gradient、Pixel Field、Predictive Arc 系列、Gradient Ribbon 与 Glass Gradient 直接使用 WebGL，无额外依赖，不打包 three.js。Fluted Glass 的示例照片作为独立资源随渲染器加载。
 
 ## 数据
 
@@ -71,11 +71,11 @@
 
 ## 背景
 
-`presets.ts` 定义全部背景类别与配色，9 个新 Paper 类别的逐变体配色在 `PAPER_PALETTES`，Gradient Ribbon 的底色和代表色在 `RIBBON_PALETTES`（其余颜色随驱动加载，不占首屏），`drivers/` 连接框架，`vendor/` 保留官方渲染核心及来源说明。`ambient.ts` 管理单个场景的帧循环、12 秒呼吸时钟、指针与尺寸；React 层处理主题、效果、静止画面和静态降级。
+`presets.ts` 定义全部背景类别与配色，9 个新 Paper 类别的逐变体配色在 `PAPER_PALETTES`，Gradient Ribbon 和 Glass Gradient 的底色和代表色在 `RIBBON_PALETTES`、`GLASS_PALETTES`（其余颜色随驱动加载，不占首屏），`drivers/` 连接框架，`vendor/` 保留官方渲染核心及来源说明。`ambient.ts` 管理单个场景的帧循环、12 秒呼吸时钟、指针与尺寸；React 层处理主题、效果、静止画面和静态降级。
 
 ### 变体清单
 
-`src/effects/variants.ts` 的 `EFFECT_VARIANTS` 是全部变体的唯一清单，当前 46 种，分属 16 个类别。每项记录稳定 id、来源徽标名称与链接、日夜静态背景、明暗基调、可选像素密度上限和按需加载的渲染器。洗牌存储、渲染器分派、来源徽标、CSS 降级和 `scripts/` 下的验证脚本（经 `variantIdsByEffect`）都从这里读取；新增或移除变体只改这一处。
+`src/effects/variants.ts` 的 `EFFECT_VARIANTS` 是全部变体的唯一清单，当前 50 种，分属 17 个类别。每项记录稳定 id、来源徽标名称与链接、日夜静态背景、明暗基调、可选像素密度上限和按需加载的渲染器。洗牌存储、渲染器分派、来源徽标、CSS 降级和 `scripts/` 下的验证脚本（经 `variantIdsByEffect`）都从这里读取；新增或移除变体只改这一处。
 
 ### 切换与淡入
 
@@ -113,7 +113,7 @@
 
 ### 动效强度
 
-设置里的动效分静、柔、活三档，默认柔，存于 `preference:v1:motion`。档位同时改变呼吸时钟的推进速度（`MOTION_SPEED`：0.35 / 1 / 1.8 倍）和默认帧率（`MOTION_RATES`：10 / 20 / 30 fps）。静档不响应指针，光斑和涟漪都不出现。驱动可实现可选的 `setMotion` 得知当前档位；目前只有 Gradient Ribbon 用它在活档换一套更快的流速。`review-motion.mjs --motion <档位>` 测量各档的像素变化；预算只约束柔和静。
+设置里的动效分静、柔、活三档，默认柔，存于 `preference:v1:motion`。档位同时改变呼吸时钟的推进速度（`MOTION_SPEED`：0.35 / 1 / 1.8 倍）和默认帧率（`MOTION_RATES`：10 / 20 / 30 fps）。静档不响应指针，光斑和涟漪都不出现。驱动可实现可选的 `setMotion` 得知当前档位；目前 Gradient Ribbon 和 Glass Gradient 用它在活档换一套更快的流速。`review-motion.mjs --motion <档位>` 测量各档的像素变化；预算只约束柔和静。
 
 ### 随机
 

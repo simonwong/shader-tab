@@ -157,5 +157,6 @@ const messages: Messages = {
   'effect.god-rays': '上から差し込むやわらかな光の筋',
   'effect.water': 'プールの底で揺れる水の光',
   'effect.gradient-ribbon': '粒子、糸、煙、液体金属の質感をまとう幅広い色の帯',
+  'effect.glass-gradient': '雨、ひび、槌目、同心円のガラス越しに見えるやわらかなグラデーション',
 };
 export default messages;

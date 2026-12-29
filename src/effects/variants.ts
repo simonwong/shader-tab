@@ -9,6 +9,7 @@ import {
   EFFECT_IDS,
   effectBackground,
   getEffect,
+  GLASS_PALETTES,
   PAPER_PALETTES,
   paletteBackground,
   RIBBON_PALETTES,
@@ -196,6 +197,10 @@ export const EFFECT_VARIANTS: Record<EffectId, readonly VariantDef[]> = {
   'gradient-ribbon': withPalettes('gradient-ribbon', RIBBON_PALETTES, id => ({
     density: { grain: GRAIN_DENSITY, smoke: SOFT_DENSITY }[id],
     load: () => import('./drivers/gradient-ribbon').then(module => module.createDriver),
+  })),
+  // Glass Gradient: an original shader; the variants are panes of glass over one gradient.
+  'glass-gradient': withPalettes('glass-gradient', GLASS_PALETTES, () => ({
+    load: () => import('./drivers/glass-gradient').then(module => module.createDriver),
   })),
 };
 

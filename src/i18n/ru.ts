@@ -161,5 +161,6 @@ const messages: Messages = {
   'effect.god-rays': 'Мягкий свет, падающий сверху медленными лучами',
   'effect.water': 'Колышущиеся блики света на дне бассейна',
   'effect.gradient-ribbon': 'Широкая цветная лента: зерно, нити, дым или жидкий металл',
+  'effect.glass-gradient': 'Мягкий градиент за стеклом: дождь, трещины, чеканка или кольца',
 };
 export default messages;

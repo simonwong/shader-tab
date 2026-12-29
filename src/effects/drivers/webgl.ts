@@ -81,6 +81,10 @@ export function loseContext(gl: GL | null | undefined): void {
 const FULLSCREEN_VERTEX =
   'attribute vec2 position;\nvoid main() { gl_Position = vec4(position, 0.0, 1.0); }';
 
+/** The same for fragment shaders in GLSL ES 3.00; both shaders of a program must share a version. */
+export const FULLSCREEN_VERTEX_300 =
+  '#version 300 es\nin vec2 position;\nvoid main() { gl_Position = vec4(position, 0.0, 1.0); }';
+
 export interface ShaderSurface {
   /** Backing-store size in device pixels. */
   pixelWidth: number;

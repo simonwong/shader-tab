@@ -10,7 +10,8 @@
  * the band has no edges and no grey middle.
  */
 import { RIBBON_PALETTES, THEME_BRIGHTNESS, type Theme } from '../presets';
-import { hexColor, mountShader } from './webgl';
+import { flowClock, NOISE, oklab, RAMP } from './color-ramp';
+import { FULLSCREEN_VERTEX_300, mountShader } from './webgl';
 import type { DriverFactory } from './types';
 
 type Colors = readonly [string, string, string, string];
@@ -75,7 +76,7 @@ export const GLOW: Record<string, Record<Theme, number>> = {
   metal: { day: 0.1, night: 0.08 },
 };
 
-/** Shared by every surface: noise, the band, the colour list and OKLab. */
+/** Shared by every surface. The colour list is the ground, four colours and the ground again. */
 const COMMON = `#version 300 es
 precision highp float;
 
@@ -83,33 +84,13 @@ uniform vec2 uResolution;
 uniform float uTime;
 uniform float uClock; // unscaled time, for the light, which moves no edge
 uniform float uGlow;
-uniform vec3 uStops[6]; // OKLab: ground, four colours, ground
 uniform float uThreads;
 uniform float uBrightness;
 
 out vec4 color;
 
-float hash(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * .1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-
-vec2 grad(vec2 cell) {
-  float angle = hash(cell) * 6.2831853;
-  return vec2(cos(angle), sin(angle));
-}
-
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  float a = dot(grad(i), f);
-  float b = dot(grad(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
-  float c = dot(grad(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
-  float d = dot(grad(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
+${NOISE}
+${RAMP}
 
 // The band at x: its middle and half its height, in page heights.
 // One big wave, a smaller and faster one, and a slight tilt.
@@ -119,25 +100,6 @@ vec2 band(float x) {
     + .04 * sin(x * 6.1 - uTime * .7 + 1.0);
   float tall = .25 + .09 * sin(x * 2.2 - uTime * .4 - .5);
   return vec2(middle, tall);
-}
-
-vec3 ramp(float place) {
-  float at = clamp(place, 0.0, 1.0) * 5.0;
-  int index = min(int(at), 4);
-  return mix(uStops[index], uStops[index + 1], smoothstep(0.0, 1.0, at - float(index)));
-}
-
-vec3 toSrgb(vec3 lab) {
-  float l = lab.x + .3963377774 * lab.y + .2158037573 * lab.z;
-  float m = lab.x - .1055613458 * lab.y - .0638541728 * lab.z;
-  float s = lab.x - .0894841775 * lab.y - 1.2914855480 * lab.z;
-  l *= l * l; m *= m * m; s *= s * s;
-  vec3 rgb = clamp(vec3(
-    4.0767416621 * l - 3.3077115913 * m + .2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s,
-    -.0041960863 * l - .7034186147 * m + 1.7076147010 * s
-  ), 0.0, 1.0);
-  return mix(rgb * 12.92, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - .055, step(.0031308, rgb));
 }
 `;
 
@@ -226,28 +188,12 @@ void main() {
 }
 `;
 
-/** `#rrggbb` as OKLab (https://bottosson.github.io/posts/oklab/). */
-export function oklab(hex: string): [number, number, number] {
-  const [r, g, b] = hexColor(hex).map(channel =>
-    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
-  ) as [number, number, number];
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [
-    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-  ];
-}
-
 export const createDriver: DriverFactory = (host, { theme, variant }) => {
   const id = Object.hasOwn(COLORS, variant) ? variant : 'grain';
   return mountShader(host, {
     engine: 'shader-tab-webgl',
     context: 'webgl2',
-    vertex:
-      '#version 300 es\nin vec2 position;\nvoid main() { gl_Position = vec4(position, 0.0, 1.0); }',
+    vertex: FULLSCREEN_VERTEX_300,
     fragment: COMMON + SURFACES[id]! + MAIN,
     setup(gl, uniform) {
       const resolution = uniform('uResolution');
@@ -258,22 +204,15 @@ export const createDriver: DriverFactory = (host, { theme, variant }) => {
       gl.uniform3fv(uniform('uStops'), [ground, ...COLORS[id]![theme], ground].flatMap(oklab));
       gl.uniform1f(uniform('uBrightness'), THEME_BRIGHTNESS[theme]);
       gl.uniform1f(uniform('uGlow'), GLOW[id]![theme]);
-      let speed = FLOW[id]![theme];
-      let last = 0;
-      let flow = 0;
+      const flow = flowClock(FLOW[id]![theme], LIVELY_FLOW[id]!);
       return {
-        // Adds up the time, so a change of level changes the speed and not the picture.
-        setMotion(motion) {
-          speed = motion === 'lively' ? LIVELY_FLOW[id]! : FLOW[id]![theme];
-        },
+        setMotion: flow.setMotion,
         resize({ pixelWidth, pixelHeight, height }) {
           gl.uniform2f(resolution, pixelWidth, pixelHeight);
           gl.uniform1f(threads, Math.max(12, Math.round((BAND * height) / THREAD_CSS)));
         },
         frame(seconds) {
-          flow += (seconds - last) * speed;
-          last = seconds;
-          gl.uniform1f(time, flow);
+          gl.uniform1f(time, flow.at(seconds));
           gl.uniform1f(clock, seconds);
         },
       };

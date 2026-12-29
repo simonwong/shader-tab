@@ -46,6 +46,7 @@ it('keeps the live variant set', () => {
     'god-rays': ['dawn'],
     water: ['pool'],
     'gradient-ribbon': ['grain', 'thread', 'smoke', 'metal'],
+    'glass-gradient': ['rain', 'crackle', 'hammered', 'bullseye'],
   });
 });
 
@@ -124,5 +125,13 @@ it('credits the page Gradient Ribbon follows and gives each surface its own grou
   expect(new Set(grounds).size).toBe(4);
   expect(resolveVariant('gradient-ribbon', 'smoke').source).toBe(
     'https://www.sujin.tech/prompts/gradients',
+  );
+});
+
+it('credits the pictures Glass Gradient follows and gives each pane its own ground', () => {
+  const grounds = EFFECT_VARIANTS['glass-gradient'].map(variant => variant.background('night'));
+  expect(new Set(grounds).size).toBe(4);
+  expect(resolveVariant('glass-gradient', 'rain').source).toBe(
+    'https://x.com/areeshhaa/status/2137552043342701037',
   );
 });

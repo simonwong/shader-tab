@@ -160,5 +160,6 @@ const messages: Messages = {
   'effect.god-rays': 'Miękkie światło padające z góry powolnymi promieniami',
   'effect.water': 'Falujące światło na dnie basenu',
   'effect.gradient-ribbon': 'Szeroka wstęga koloru: ziarno, nici, dym lub płynny metal',
+  'effect.glass-gradient': 'Łagodny gradient za szkłem: deszcz, pęknięcia, młotkowanie lub kręgi',
 };
 export default messages;
