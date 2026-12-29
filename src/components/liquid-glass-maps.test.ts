@@ -97,6 +97,17 @@ describe('liquid glass maps', () => {
     expect([light(60, 22), shade(60, 22)]).toEqual([0, 0]);
   });
 
+  it('keeps the light near the rim where the bend reaches further in', () => {
+    const slab = { width: 440, height: 90, radius: 22, density: 1, bevel: 26 };
+    const wide = createLiquidMaps(slab),
+      near = createLiquidMaps({ ...slab, glow: 10 });
+    // 15 px above the bottom edge: inside the bend, past the shorter glow.
+    expect(pixel(near, 'displacement')(220, 75)).toEqual(pixel(wide, 'displacement')(220, 75));
+    expect(pixel(near, 'displacement')(220, 75)[1]).toBeLessThan(120);
+    expect(pixel(wide, 'light')(220, 75)[3]).toBeGreaterThan(0);
+    expect(pixel(near, 'light')(220, 75)[3]).toBe(0);
+  });
+
   it('scales with density, bounds allocation and handles invalid geometry', () => {
     const dense = createLiquidMaps({ ...capsule, density: 2 });
     expect([dense.width, dense.height]).toEqual([240, 88]);

@@ -54,6 +54,20 @@ interaction of its glass is ported, not its WebGL engine:
   of glass that moves on the page; every spring runs 1.2 times as fast
   (`TEMPO`).
 
+## Glasswork (MIT, copyright Kubai087)
+
+Upstream: https://github.com/kubai087/glasswork (license:
+`public/licenses/glasswork.txt`), read at
+`4f0b6744b898b3a9b98fbd913ab24fdb83c53162` (2026-11-06). No file is copied:
+
+- `src/components/liquid-glass-maps.ts`: the falloff of the bend (`BEND_POWER`).
+- `src/components/LiquidGlassPanel.tsx`: the size and edge offset of a slab's rim
+  (`SLAB`) and the color split in three passes (`CHANNELS`), from `lens.js`.
+- `src/styles/tokens.css`: the thin tint and the tone of light glass
+  (`--liquid-fill`, `--liquid-tone`), from `glass.css`. Local changes: dark glass
+  lifts the backdrop instead of dimming it, and fixed values per background
+  stand in for its sampling of the wallpaper.
+
 ## Other code
 
 Paper Shaders (Grain Gradient, Dithering, Fluted Glass) is imported from the

@@ -15,7 +15,6 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { GridViewIcon, Settings01Icon, StarIcon } from '@hugeicons/core-free-icons';
 import { useI18n } from '../../i18n/react';
 import { titleWhenCut } from '../../components/cut-title';
-import { GlassPanel } from '../../components/GlassPanel';
 import { LiquidGlassPanel } from '../../components/LiquidGlassPanel';
 import { SiteMark } from '../../components/SiteMark';
 import type { Bookmark, MenuEntry } from '../bookmarks/model';
@@ -262,8 +261,9 @@ export function Dock(props: DockProps) {
           ))}
       </LiquidGlassPanel>
       {trayOpen && (
-        <GlassPanel
+        <LiquidGlassPanel
           ref={tray}
+          slab
           id="favorites-tray"
           className="favorites-tray ui-surface"
           role="region"
@@ -292,7 +292,7 @@ export function Dock(props: DockProps) {
               </button>
             </div>
           )}
-        </GlassPanel>
+        </LiquidGlassPanel>
       )}
     </div>
   );

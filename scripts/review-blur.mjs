@@ -67,7 +67,7 @@ try {
   ev('clearInterval(window.__wake)');
   wait("document.querySelector('.dock-zone').dataset.visible==='false'");
   assert.ok(
-    ev("getComputedStyle(document.querySelector('.dock')).backdropFilter.includes('blur(3px)')"),
+    ev("getComputedStyle(document.querySelector('.dock')).backdropFilter.includes('blur(2px)')"),
   );
   wait("getComputedStyle(document.querySelector('.dock-zone')).visibility==='hidden'");
   run('press', 'Tab');

@@ -31,6 +31,7 @@ const licenseItems = [
   ['GLSL noise / Ashima Arts / Stefan Gustavson', 'glsl-noise.txt', 'MIT'],
   ['Liquid Glass / Glass HQ', 'liquid-glass.txt', 'MIT'],
   ['Liquid Glass UI / Bilal Abdullah Gürşen', 'liquid-glass-ui.txt', 'MIT'],
+  ['Glasswork / Kubai087', 'glasswork.txt', 'MIT'],
   ['Space Grotesk', 'space-grotesk.txt', 'SIL Open Font License 1.1'],
 ];
 
